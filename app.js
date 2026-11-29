@@ -6385,24 +6385,39 @@ function acctForcePwdHtml(){
     + '<div class="acct-msg" id="fpMsg"></div>';
 }
 
-/* ---------- v2.10.0：建议制改密 · 跳过 ----------
+/* ---------- v4.19.4：改密提醒改为「每天一次」 ----------
+   站主要求：跳过改密后，不要每次进页面都弹，改成每天最多弹一次；
+   仅针对「首次登录完仍未改过密码」的用户，改过密码后永不再弹。
    ① 回个人中心（弹窗不关，琥珀色提示条就在眼前，想改随时能改）
-   ② 本地按用户名记一笔：刷新页面、下次登录都不再弹强制态
-   ③ 服务端 mustChangePassword 不动：后台用户列表的「待改密」徽章仍然显示 */
+   ② 本地按用户名记「当天日期」：同一天不再弹，隔天再提醒一次
+   ③ 服务端 mustChangePassword 不动：改过密码后服务端标志清除 → 永不再弹 */
+function todayKey(){
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+}
+/** 自动弹窗出现时记「今天已提醒」——这样即便用户直接关页面，当天也不会再弹 */
+function markPwdRemindToday(){
+  try{
+    if(AUTH.user && AUTH.user.username){
+      localStorage.setItem('cls_pwd_skip_' + AUTH.user.username, todayKey());
+    }
+  }catch(e){}
+}
 function skipForceChangePwd(){
   try{
     if(AUTH.user && AUTH.user.username){
-      localStorage.setItem('cls_pwd_skip_' + AUTH.user.username, '1');
+      /* v4.19.4：存当天日期（旧值 '1' 会被下面按「不是今天」处理，自动兼容） */
+      localStorage.setItem('cls_pwd_skip_' + AUTH.user.username, todayKey());
     }
   }catch(e){}
   ACCT_TAB = 'profile';
   renderAccount();
 }
-/** 这个账号以前有没有跳过过改密（跳过 → 不再强制弹） */
+/** 今天是否已经提醒过（跳过过 / 弹过了）→ 同一天不再弹；改过密码后本函数不会被调用 */
 function pwdSkipped(){
   try{
-    return !!(AUTH.user && AUTH.user.username &&
-      localStorage.getItem('cls_pwd_skip_' + AUTH.user.username) === '1');
+    if(!(AUTH.user && AUTH.user.username)) return false;
+    return localStorage.getItem('cls_pwd_skip_' + AUTH.user.username) === todayKey();
   }catch(e){ return false; }
 }
 
@@ -6660,6 +6675,7 @@ function doLogin(){
          初始密码要在内存里暂存一下，作为改密接口的「原密码」参数。 */
       if(j.mustChangePassword && !pwdSkipped()){
         FORCE_OLD_PWD = p;
+        markPwdRemindToday();   /* v4.19.4：弹窗出现即记今天，直接关页面当天也不再弹 */
         ACCT_TAB = 'forcepwd';
         renderAccount();
         return;
@@ -8828,6 +8844,7 @@ function loadAdminAudit(){
          未跳过的才恢复（表单里可点「暂不修改」跳过）。 */
       AUTH.user.mustChangePassword = !!j.mustChangePassword;
       if(j.mustChangePassword && ACCT_TAB !== 'forcepwd' && !pwdSkipped()){
+        markPwdRemindToday();   /* v4.19.4：弹窗出现即记今天，直接关页面当天也不再弹 */
         ACCT_TAB = 'forcepwd';
         renderAccount();
       }

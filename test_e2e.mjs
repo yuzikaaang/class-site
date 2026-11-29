@@ -14778,6 +14778,36 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       })());
   }
 
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.4 改密提醒改为按天（todayKey + 当天日期存储）',
+      /function todayKey\(\)/.test(app)
+      && /getFullYear\(\) \+ '-' \+ pad2\(d\.getMonth\(\)\+1\)/.test(app)
+      && /localStorage\.setItem\('cls_pwd_skip_' \+ AUTH\.user\.username, todayKey\(\)\)/.test(app));
+    t('★v4.19.4 pwdSkipped 按当天日期判定（兼容旧值1）',
+      /function pwdSkipped\(\)/.test(app)
+      && /localStorage\.getItem\('cls_pwd_skip_' \+ AUTH\.user\.username\) === todayKey\(\)/.test(app));
+    t('★v4.19.4 弹窗出现即记今天（两个自动弹点都挂了 mark）',
+      (app.match(/markPwdRemindToday\(\);/g) || []).length >= 2
+      && /mustChangePassword && !pwdSkipped\(\)\)\{[\s\S]{0,160}markPwdRemindToday/.test(app)
+      && /ACCT_TAB !== 'forcepwd' && !pwdSkipped\(\)\)\{[\s\S]{0,160}markPwdRemindToday/.test(app));
+    t('★v4.19.4 改过密码后清记录（永不再弹）',
+      /removeItem\('cls_pwd_skip_'/.test(app));
+    t('★v4.19.4 版本记录齐全',
+      /version: '4\.19\.4'/.test(adm3) && /改密提醒每天一次/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.4 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.4'"), adm3.indexOf("version: '4.19.3'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
   /* ===== 全量语法自检 =====
      v4.10.2 教训：一次改文案时把中文标点写进了单引号字符串，
      整个 big.js 语法报废 —— 而 e2e 全是正则断言，抓不到。
