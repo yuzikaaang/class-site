@@ -14838,6 +14838,32 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && ver.v === CUR_VER && ver.items.length >= 3);
   }
 
+  /* v4.19.6：修复老 iPad 按钮有动效但点击无反应（带 ?v= 脚本加载失败无缓存兜底） */
+  {
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.6 SW 核心脚本网络失败时回退缓存（ignoreSearch 兜底）',
+      /if \(hasVer\) \{[\s\S]{0,200}cache\.match\(request, \{ ignoreSearch: true \}\)/.test(sw)
+      && /v4\.19\.6/.test(sw));
+    t('★v4.19.6 前端启动自检（核心脚本没加载则自动重试一次 + 重试入口）',
+      /typeof window\.PG!=='undefined' && typeof window\.scSetTab==='function'/.test(idx)
+      && /clsBootRetry/.test(idx)
+      && /var KEY='cls_boot_retry'/.test(idx));
+    t('★v4.19.6 版本记录齐全',
+      /version: '4\.19\.6'/.test(adm3) && /有动效但点击无反应/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.6 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.6'"), adm3.indexOf("version: '4.19.5'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
   /* ===== 全量语法自检 =====
      v4.10.2 教训：一次改文案时把中文标点写进了单引号字符串，
      整个 big.js 语法报废 —— 而 e2e 全是正则断言，抓不到。

@@ -108,7 +108,7 @@
    读 12KB 的 sw.js 比读 600KB 的首页快得多、也省流量
    （线上实测：首页在弱网下 30 秒都下不完，而 sw.js 1~5 秒）。
    e2e 测试里有护栏会校验两者相等，改版本号时别漏。 */
-const SITE_VER = '4.19.5'
+const SITE_VER = '4.19.6'
 
 /* v3.9.16（站主）：缓存桶跟着版本走。
    ------------------------------------------------------------
@@ -438,6 +438,19 @@ self.addEventListener('fetch', (event) => {
       event.waitUntil(netP.catch(() => {}))
       return cached
     }
-    return (await netP) || Response.error()
+    const net = await netP
+    if (net) return net
+    /* v4.19.6（站主 iPad 点击没反应）：带 ?v= 的核心脚本（app.min.js / auth-bus.js 等）
+       在弱网/卡顿时若网络请求失败，此前直接 Response.error() → 脚本(function PG/scSetTab…
+       全没挂上，页面只剩 CSS :active 缩放动效，所有按钮点了没反应。
+       这里在「网络彻底失败」时才回退到忽略查询串的缓存：缓存桶已按版本隔离
+       （class-site-<版本>），桶里那份无参数脚本就是本次 install 抓的当前版本，
+       不会像 v3.15.3 那样把旧脚本递给新页面（那个坑是「缓存命中就优先返回」，
+       而本兜底只在缓存未命中 + 网络失败时触发，网络正常时行为完全不变）。 */
+    if (hasVer) {
+      const fallback = await cache.match(request, { ignoreSearch: true }).catch(() => null)
+      if (fallback) return fallback
+    }
+    return Response.error()
   })())
 })
