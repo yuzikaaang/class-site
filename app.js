@@ -16079,7 +16079,9 @@ var PG = (function(){
      一个弹窗填完：六科分数目标（化学生物含赋分后目标）+ 总分排名目标（赋分前/后×年级/班级）
      + 单科班级排名目标（六科，化学生物含赋分后）。挂到 body，两端入口都能开。 */
   function openGoalSheet(){
-    if(!loaded) load();
+    /* v4.19.5：load() 里读本机数据若遇到损坏的 localStorage（老设备常见）会抛错，
+       以前这里直接中断 → 点"设置目标"完全没反应。加保护后即使读档失败也能弹窗。 */
+    try{ if(!loaded) load(); }catch(err){ try{ console.warn('[目标] 读档失败，按空数据处理：',err); }catch(_){} }
     var old = document.getElementById('pg_goalMask'); if(old && old.parentNode) old.parentNode.removeChild(old);
     var h = '<div class="pg-gmask" id="pg_goalMask"><div class="pg-gsheet">'
       + '<div class="pg-sheet-h"><b>🎯 设置我的目标</b><button onclick="PG.closeGoalSheet()" aria-label="关闭">×</button></div>'
@@ -17380,10 +17382,22 @@ function scRenderPane(){
   for(var i = 0; i < orphan.length; i++){
     if(orphan[i].parentNode) orphan[i].parentNode.removeChild(orphan[i]);
   }
-  if(SC.tab === 'daily'){ if(typeof PG !== 'undefined' && PG && typeof PG.mount === 'function') PG.mount(); }
-  else if(SC.tab === 'me') scRenderMe();
-  else if(SC.tab === 'pk') scRenderPk();
-  else scRenderBoard();
+  /* v4.19.5：整页渲染兜底。老 iPad 上若某个渲染函数因数据异常抛错，
+     以前这里会静默失败 → 页面空白 → 用户以为"点了没反应"。现在给出可见提示与重试。 */
+  try{
+    if(SC.tab === 'daily'){ if(typeof PG !== 'undefined' && PG && typeof PG.mount === 'function') PG.mount(); }
+    else if(SC.tab === 'me') scRenderMe();
+    else if(SC.tab === 'pk') scRenderPk();
+    else scRenderBoard();
+  }catch(err){
+    try{ console.error('[成绩分析] 渲染失败：', err); }catch(_){}
+    try{
+      scPane('<div class="sc-empty"><div class="sc-empty-ico">⚠️</div>'
+        + '<p><b>这一页暂时没能显示</b></p>'
+        + '<p class="sc-dim">可能这台设备缓存的数据不完整。连上网打开一次，或点下面重试。</p>'
+        + '<button class="btn" onclick="scRenderPane()">重试</button></div>');
+    }catch(_){}
+  }
 }
 
 /* ---------- 全班成绩单 ---------- */
@@ -18527,20 +18541,34 @@ function scRenderMe(){
       + '</div>';
   }
 
+  /* ===== v4.19.5：子渲染块分段保护 =====
+     以前这一串 html += xxx() 是"全有或全无"：任何一块遇到异常数据（某场考试的
+     s/subjects/历史项格式不对）抛错，后面的 scPane(html) 就永远不执行——
+     整个"我的画像"空白，连前面已经拼好的"⚙ 设置目标"按钮都出不来，
+      iPad 上的表现就是"点我的画像/设置目标没反应、其他也有问题"。
+     现在每块单独 try：坏的那块降级成一句提示，其余照常渲染，页面永远能出来。 */
+  function safeBlock(label, fn){
+    try{ return fn() || ''; }
+    catch(err){
+      try{ console.warn('[画像] '+label+' 渲染跳过：', err); }catch(_){}
+      return '<div class="sc-card" data-scblk="err"><div class="sc-card-h">'+label+'</div>'
+        + '<div class="sc-dim" style="padding:10px 0">这一块数据暂时读不出来，其他部分不受影响。</div></div>';
+    }
+  }
   /* ⑤b 各科趋势网格（每科一张小卡 + 迷你折线）—— 紧跟「各科情况 / 六科画像」，
      让「各科现状 → 各科走势」连在一起看（v4.18.5 站主要求调整条理） */
-  html += scSubjTrend();
+  html += safeBlock('各科趋势', function(){ return scSubjTrend(); });
   /* ⑤c 各科进退步（近几次分数 + 年级排名逐次对比） */
-  html += scSubjectProgress();
+  html += safeBlock('各科进退步', function(){ return scSubjectProgress(); });
 
   /* ⑥ 总分趋势与进退步（用历次数据） */
-  html += scTrendBlock(meRow);
+  html += safeBlock('总分趋势', function(){ return scTrendBlock(meRow); });
 
   /* ⑧ 年级进退步（靠校排名，和班排名分开看） */
-  html += scGradeTrend();
+  html += safeBlock('年级进退步', function(){ return scGradeTrend(); });
 
   /* ⑨ AI 分析放最后：先看数据，再看结论（v4.18.5 顺序调整） */
-  html += scMeAnalysis(meRow, rk, st, myTotal, myRank, subs);
+  html += safeBlock('学情分析', function(){ return scMeAnalysis(meRow, rk, st, myTotal, myRank, subs); });
 
   /* ⑨ 跨考试上线率 —— v3.5.14 站主要求「我的画像的历史上线率不要了」，已下线。
      （函数 scCutTrend 保留：管理员没有本人成绩时的兜底卡片还在用） */
@@ -21582,9 +21610,13 @@ function scMiniLine(pts, betterIsHigh, fmt){
    v3.2.0（站主要求「各科趋势还可以看排名变化」）：顶部加「分数 / 名次」切换。
    名次口径下折线纵轴翻转（越小越靠上），「较上次」换成名次升降。 */
 function scSubjTrend(){
+  /* v4.19.5：老设备/异常缓存下 SC.me 偶尔不是数组（历史项序列化不完整），
+     items.forEach 会抛 "forEach is not a function" 把整个画像带崩。这里先归位成数组。 */
   var items = SC.me || [];
+  if(!Array.isArray(items)) items = [];
   if(items.length < 1) return '';
   var subs = SC.exam.subjects || [];
+  if(!Array.isArray(subs)) subs = [];
   var mode = (SC.subTrend === 'rank') ? 'rank' : 'score';
   /* v3.5.14 站主要求：名次能看「班级 / 年级」两套，且不一定每次都有数据 */
   var scope = (SC.subRankScope === 'class') ? 'class' : 'grade';

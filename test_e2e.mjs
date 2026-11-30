@@ -10616,7 +10616,9 @@ console.log('\n【91】第七十九轮·v3.5.6 投票管理（建投票 / 一人
   t('★表格下方自动文字总结',
     /function scCareSummary/.test(idxV) && /sc-care-sum/.test(idxV));
   t('★我的画像 AI 分析卡已挂进渲染链',
-    /html \+= scMeAnalysis\(meRow, rk, st, myTotal, myRank, subs\)/.test(idxV)
+    /* v4.19.5：改为 safeBlock 包装，裸调用与包装调用都算挂进渲染链 */
+    (/html \+= scMeAnalysis\(meRow, rk, st, myTotal, myRank, subs\)/.test(idxV)
+      || /safeBlock\('学情分析', function\(\)\{ return scMeAnalysis\(meRow, rk, st, myTotal, myRank, subs\)/.test(idxV))
     && /function scMeAnalysis/.test(idxV));
   /* v3.16.3：文案改成「本地规则 · 不联网」+ 配置弹窗里的「不上传服务器」，
      原文案「不会把成绩发到任何服务器」在接真模型那版就换掉了（发分数这件事必须在弹窗里说清） */
@@ -14305,8 +14307,13 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /班目标前 <b>/.test(appV185));
     /* ④ 画像卡片顺序：各科情况 → 各科趋势 → 总分趋势 → AI 收尾 */
     t('★v4.18.5 画像卡片顺序（各科趋势紧跟各科情况，AI 分析收尾）',
-      /html \+= scSubjTrend\(\);[\s\S]{0,200}html \+= scSubjectProgress\(\);[\s\S]{0,300}html \+= scTrendBlock\(meRow\);[\s\S]{0,200}html \+= scGradeTrend\(\);[\s\S]{0,300}html \+= scMeAnalysis\(/.test(appV185)
-      && !/html \+= scMeAnalysis\([\s\S]{0,200}html \+= scTrendBlock\(meRow\)/.test(appV185));
+      (function(){
+        /* v4.19.5：渲染链包了 safeBlock，先剥掉包装再校验顺序（保持原校验意图） */
+        var s = appV185.replace(/safeBlock\('[^']*', function\(\)\{ return /g, '')
+                       .replace(/; \}\)/g, ';');
+        return /html \+= scSubjTrend\(\);[\s\S]{0,240}html \+= scSubjectProgress\(\);[\s\S]{0,360}html \+= scTrendBlock\(meRow\);[\s\S]{0,240}html \+= scGradeTrend\(\);[\s\S]{0,360}html \+= scMeAnalysis\(/.test(s)
+          && !/html \+= scMeAnalysis\([\s\S]{0,200}html \+= scTrendBlock\(meRow\)/.test(s);
+      })());
     /* ⑤ 平时成绩单科卡班级排名目标 */
     t('★v4.18.5 平时成绩单科卡显示班级排名目标与当前名次',
       /goals\._subRank\[s\] \? goals\._subRank\[s\]\.raw : ''/.test(appV185)
@@ -14806,6 +14813,29 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
           && texts.every(x => !ban.some(w => x.includes(w)));
       })());
+  }
+
+  {
+    /* v4.19.5：修复老 iPad 上成绩分析/我的画像点击无反应（渲染中断兜底） */
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.5 我的画像子渲染分段保护（safeBlock）',
+      /function safeBlock\(label, fn\)/.test(app)
+      && /html \+= safeBlock\('各科趋势'/.test(app)
+      && /html \+= safeBlock\('学情分析'/.test(app));
+    t('★v4.19.5 成绩分析整页渲染兜底（try/catch + 重试）',
+      /function scRenderPane\(\)/.test(app)
+      && /\[成绩分析\] 渲染失败/.test(app)
+      && /onclick="scRenderPane\(\)">重试/.test(app));
+    t('★v4.19.5 scSubjTrend 数组容错（非数组归位）',
+      /if\(!Array\.isArray\(items\)\) items = \[\]/.test(app)
+      && /if\(!Array\.isArray\(subs\)\) subs = \[\]/.test(app));
+    t('★v4.19.5 目标弹窗读档容错（load 抛错也弹窗）',
+      /try\{ if\(!loaded\) load\(\); \}catch\(err\)/.test(app));
+    t('★v4.19.5 版本记录齐全',
+      /version: '4\.19\.5'/.test(adm3) && /点击无反应/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
   }
 
   /* ===== 全量语法自检 =====
