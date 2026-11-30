@@ -14846,7 +14846,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
     t('★v4.19.6 SW 核心脚本网络失败时回退缓存（ignoreSearch 兜底）',
       /if \(hasVer\) \{[\s\S]{0,200}cache\.match\(request, \{ ignoreSearch: true \}\)/.test(sw)
-      && /v4\.19\.6/.test(sw));
+      && /回退到忽略查询串的缓存/.test(sw));
     t('★v4.19.6 前端启动自检（核心脚本没加载则自动重试一次 + 重试入口）',
       /typeof window\.PG!=='undefined' && typeof window\.scSetTab==='function'/.test(idx)
       && /clsBootRetry/.test(idx)
@@ -14857,6 +14857,38 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.19.6 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.19.6'"), adm3.indexOf("version: '4.19.5'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* v4.19.7：修复 iPad 平时成绩弹窗被祖先 overflow 裁剪 + 竖屏侧栏拥挤 */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const pgcss = fs.readFileSync(new URL('./pg.css', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.7 成绩弹窗打开时移到 body（脱离 sc-embed 裁剪）',
+      /if\(m && m\.parentNode!==document\.body\) document\.body\.appendChild\(m\)/.test(app)
+      && /pg_mask/.test(app) && /pg_editMask/.test(app));
+    t('★v4.19.7 mount 前清掉 body 里的旧弹窗（防 ID 重复）',
+      /\['pg_mask','pg_editMask'\]\.forEach/.test(app)
+      && /old\.parentNode===document\.body/.test(app));
+    t('★v4.19.7 pg 弹窗 iPad 居中适配（dvh + margin:auto + overflow-y）',
+      /max-height:92dvh/.test(pgcss) && /margin:auto/.test(pgcss)
+      && /\.pg-mask\{[^}]*overflow-y:auto/.test(pgcss));
+    t('★v4.19.7 iPad 竖屏平板常驻侧栏（700px/900px 断点 + dvh）',
+      /orientation:portrait\) and \(min-width:700px\) and \(min-height:900px\)/.test(idx)
+      && /height:calc\(100dvh - 28px\)/.test(idx));
+    t('★v4.19.7 版本记录齐全',
+      /version: '4\.19\.7'/.test(adm3) && /侧栏拥挤/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.7 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.7'"), adm3.indexOf("version: '4.19.6'"));
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)

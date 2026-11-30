@@ -351,6 +351,32 @@ html.force-landscape header{padding:26px 22px}
 @media(min-width:901px){
   .theme-btn{right:auto;left:16px;top:16px}
 }
+/* ===== v4.19.7（站主）：iPad 竖屏侧栏太挤、显示不全 =====
+   现象：iPad 竖屏（视口约 768~834 宽）落进「≤900px 抽屉」断点，侧栏要点
+   悬浮球才滑出，280px 宽塞 19 个按钮、高度用 100vh（iOS 含地址栏），
+   站主看着就是「特别挤、显示不全」。
+   修法：竖屏平板（宽≥700 且高≥900，手机竖屏高度到不了）也按电脑端常驻，
+   加宽到 240px、高度用 dvh（iOS 真实可视高），按钮间距收紧，19 项能顺下来。
+   抽屉 / 横屏 / 大屏 / 手机都不受影响。 */
+@media (orientation:portrait) and (min-width:700px) and (min-height:900px){
+  html:not(.big-mode) .layout{display:flex;gap:16px;max-width:1200px;margin:0 auto;padding:16px 14px}
+  html:not(.big-mode) .sidebar{
+    position:sticky;top:14px;left:auto;
+    width:240px;max-width:none;
+    height:calc(100vh - 28px);height:calc(100dvh - 28px);
+    transform:none!important;
+    background:rgba(255,253,251,.9);backdrop-filter:blur(12px);
+    border:1px solid rgba(120,53,15,.055);border-radius:18px;
+    padding:14px;z-index:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  }
+  html:not(.big-mode) .sidebar.open{transform:none!important}
+  html:not(.big-mode) .sidebar-mask,
+  html:not(.big-mode) .fab{display:none!important}
+  html:not(.big-mode) .content{padding:0;min-width:0}
+  html:not(.big-mode) .side-btn{padding:9px 12px;margin-bottom:6px;font-size:.88rem}
+  html:not(.big-mode) .side-tip{padding:8px 10px;margin-bottom:10px}
+  html.dark:not(.big-mode) .sidebar{background:rgba(38,34,32,.92)}
+}
 /* ===== v4.16.11（站主）：平板横屏侧栏按电脑端那样常驻 =====
    现象：iPad 横屏时侧栏是浮层抽屉盖在内容上，三个开关又挤，看着很局促。
    根因：抽屉断点是「宽度 ≤900px」。iPad Safari 因地址栏/缩放/分屏，
@@ -362,7 +388,8 @@ html.force-landscape header{padding:26px 22px}
   html:not(.big-mode) .layout{display:flex;gap:16px;max-width:1200px;margin:0 auto;padding:16px 14px}
   html:not(.big-mode) .sidebar{
     position:sticky;top:14px;left:auto;
-    width:220px;max-width:none;height:calc(100vh - 28px);
+    width:220px;max-width:none;
+    height:calc(100vh - 28px);height:calc(100dvh - 28px);
     transform:none!important;
     background:rgba(255,253,251,.9);backdrop-filter:blur(12px);
     border:1px solid rgba(120,53,15,.055);border-radius:18px;
@@ -6684,7 +6711,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=4196">
+<link rel="stylesheet" href="./pg.css?v=4197">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -7779,7 +7806,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.19.6</button>
+        title="点击检查是否为最新版本">v4.19.7</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -8999,22 +9026,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.19.6';
+var SITE_VERSION = '4.19.7';
 var VER_DATE = '2026-11-30';
 </script>
-<script src="./auth-bus.js?v=4196" defer></script>
+<script src="./auth-bus.js?v=4197" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=4196" defer></script>
+<script src="./app.min.js?v=4197" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=4196" defer></script>
-<script src="./big.js?v=4196" defer></script>
+<script src="./fs-keep.js?v=4197" defer></script>
+<script src="./big.js?v=4197" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=4196" defer></script>
+<script src="./pickfx.js?v=4197" defer></script>
 <script>
-/* v4.19.6（站主 iPad「按钮有动效但点了没反应」）：
-   老 iPad 卡顿/弱网时，app.min.js?v=4196 这类带版本参数的脚本若加载失败，
+/* v4.19.7（站主 iPad「按钮有动效但点了没反应」）：
+   老 iPad 卡顿/弱网时，app.min.js?v=4197 这类带版本参数的脚本若加载失败，
    SW 已加「网络失败回退缓存」兜底；这里再加一道前端保险：等所有延迟脚本执行完，
    若核心函数仍未挂上（= 脚本整段没加载成功），自动 reload 一次让 SW 兜底生效。
    用 sessionStorage 计数，最多自动 reload 一次，避免死循环；仍失败则显示重试条。 */

@@ -16166,6 +16166,11 @@ var PG = (function(){
       if(box) box.innerHTML = '<div class="sc-empty"><div class="sc-empty-ico">🔐</div><p>平时成绩需要登录后才能记录与查看（数据仅自己可见）。</p><button class="btn" onclick="needLogin(ClsAuth.here(\'#/scores/daily\'))">去登录</button></div>';
       return;
     }
+    /* v4.19.7：清掉上一次被移到 body 的弹窗，避免 mount 重建后 ID 重复 */
+    ['pg_mask','pg_editMask'].forEach(function(id){
+      var old=document.getElementById(id);
+      if(old && old.parentNode===document.body) document.body.removeChild(old);
+    });
     var box = document.getElementById('scPaneBox');
     if(!box) return;
     box.innerHTML = '<div class="pg-wrap">'
@@ -16302,7 +16307,15 @@ var PG = (function(){
       if(TERM_CUR!=='all' && TERM_KEYS[TERM_CUR] && !isCurTerm(TERM_CUR)) d.value=TERM_KEYS[TERM_CUR].start;
       else d.value=today;
     }
-    renderRows(); var m=document.getElementById('pg_mask'); if(m) m.classList.add('on');
+    renderRows();
+    /* v4.19.7（站主 iPad「按钮有动效但弹窗出不来」）：
+       平时成绩弹窗原本生成在 #scPaneBox 内，祖先 .sc-embed 有 overflow:hidden。
+       Chromium 下 fixed 后代不受祖先 overflow 裁剪，看着正常；但 iOS Safari(WebKit)
+       会把 fixed 弹窗一起裁掉——弹窗其实开了，只是被裁得看不见，用户以为"点了没反应"。
+       打开时把弹窗移到 body（脱离裁剪上下文），跟已正常的"设置目标"弹窗一致。 */
+    var m=document.getElementById('pg_mask');
+    if(m && m.parentNode!==document.body) document.body.appendChild(m);
+    if(m) m.classList.add('on');
   }
   function closeSheet(){ var m=document.getElementById('pg_mask'); if(m) m.classList.remove('on'); }
   function curType(){ var b=document.querySelector('#pg_mask .pg-type-pick button.on'); return b?b.getAttribute('data-t'):'班级性测试'; }
@@ -16356,7 +16369,13 @@ var PG = (function(){
   }
 
   /* ---------- 按科目编辑 ---------- */
-  function openEdit(s){ var sel=document.getElementById('pg_edSubj'); if(sel) sel.value=s; renderEditList(); var m=document.getElementById('pg_editMask'); if(m) m.classList.add('on'); }
+  function openEdit(s){
+    var sel=document.getElementById('pg_edSubj'); if(sel) sel.value=s; renderEditList();
+    /* v4.19.7：同 openSheet —— 编辑弹窗也移到 body，脱离 .sc-embed 的 overflow 裁剪（iOS Safari） */
+    var m=document.getElementById('pg_editMask');
+    if(m && m.parentNode!==document.body) document.body.appendChild(m);
+    if(m) m.classList.add('on');
+  }
   function closeEdit(){ var m=document.getElementById('pg_editMask'); if(m) m.classList.remove('on'); mount(); }
   function renderEditList(){
     var sel=document.getElementById('pg_edSubj'); if(!sel) return;
