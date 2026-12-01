@@ -17086,7 +17086,28 @@ function scLoad(){
   });
 }
 
-function scPickExam(id){
+/* v4.19.9：后端成绩行的学号字段叫 no（student_no），前端画像选人、搜索、
+   排序、姓名展示却一律读 r.studentId —— 这个字段在成绩数据里根本不存在，
+   所以管理员看画像时学号永远是空的、搜索也搜不到。这里在数据源头统一补上，
+   下游所有用 studentId 的地方就都对了（缓存行也走这里）。 */
+function scNormRows(rows){
+  var a = rows || [];
+  for(var i = 0; i < a.length; i++){
+    var r = a[i];
+    if(r && r.studentId == null) r.studentId = (r.no != null && r.no !== '') ? String(r.no) : '';
+  }
+  return a;
+}
+/* v4.19.9：换考试后，画像「看谁」按 id 记会失效（每场行 id 都不同），
+   改按姓名记住，换到场考试里若有同名行就接着看那个人。 */
+function scRestoreView(name){
+  SC.viewAs = null;
+  if(!name) return;
+  for(var i = 0; i < SC.rows.length; i++){
+    if(String(SC.rows[i].name) === String(name)){ SC.viewAs = String(SC.rows[i].id); return; }
+  }
+}
+function scPickExam(id, keepName){
   var ex = null;
   for(var i = 0; i < SC.exams.length; i++) if(SC.exams[i].id === id) ex = SC.exams[i];
   if(!ex) ex = SC.exams[0];
@@ -17098,14 +17119,15 @@ function scPickExam(id){
   ]).then(function(r){
     var d = r[0];
     SC.exam = d.exam;
-    SC.rows = d.rows || [];
+    SC.rows = scNormRows(d.rows);
     /* v2.10.0：换考试后旧的行 id 全部失效，PK 选择重置为默认（我 + 总分第一） */
     SC.pkA = null; SC.pkB = null;
     /* v3.4.0：第二场考试若与新的当前考试相同，也一并清掉 */
     if(SC.pkExam2 != null && SC.pkExam2 === ex.id) SC.pkExam2 = null;
     if(r[1] && r[1].items) SC.me = r[1].items;
-    /* v4.4.0：换了考试，成绩行的 id 全换了，画像「看谁」要跟着复位 */
-    SC.viewAs = null;
+    /* v4.4.0/v4.19.9：换了考试，行 id 全变；画像「看谁」按姓名找回同一个人，
+       找不到（这场没他成绩）才复位。 */
+    scRestoreView(keepName);
     SC.loading = false;
     /* v4.10.5：这场考完就存本机，断网时还能看 */
     scCachePut('board', ex.id, d);
@@ -17119,9 +17141,9 @@ function scPickExam(id){
     if(cb && cb.d && cb.d.rows){
       var d2 = cb.d;
       SC.exam = d2.exam || ex;
-      SC.rows = d2.rows || [];
+      SC.rows = scNormRows(d2.rows);
       SC.pkA = null; SC.pkB = null;
-      SC.viewAs = null;
+      scRestoreView(keepName);
       SC.loading = false;
       SC.offline = true;
       scRenderAll();
@@ -17448,7 +17470,7 @@ function scRenderBoard(){
 
   /* 组装可排序数据 */
   var arr = SC.rows.map(function(r){
-    var o = { row: r, name: r.name, total: r._t = scTotal(r, SC.basis), rank: rk.total[r.id] || null, schoolRank: r.schoolRank, leagueRank: r.leagueRank };
+    var o = { row: r, name: r.name, studentId: r.studentId || r.no || '', total: r._t = scTotal(r, SC.basis), rank: rk.total[r.id] || null, schoolRank: r.schoolRank, leagueRank: r.leagueRank };
     subs.forEach(function(s){ o[s.key] = scSubScore(r, s, SC.basis); });
     return o;
   });
@@ -17463,9 +17485,13 @@ function scRenderBoard(){
     return asc ? x - y : y - x;
   });
 
+  /* v4.19.9：管理员在全班成绩单里也要能看到每个人的学号，和画像里对得上。
+     放在姓名后一列；仅管理员显示，普通同学看不到别人学号。 */
+  var showSid = scIsAdmin();
   var head = '<tr>'
     + '<th class="sc-th-sort" onclick="scSort(\'rank\')">班排' + scArrow('rank') + '</th>'
     + '<th class="sc-th-sort" onclick="scSort(\'name\')">姓名' + scArrow('name') + '</th>'
+    + (showSid ? '<th class="sc-th-sort" onclick="scSort(\'studentId\')">学号' + scArrow('studentId') + '</th>' : '')
     + subs.map(function(s){
         return '<th class="sc-th-sort" onclick="scSort(\'' + s.key + '\')">' + esc(s.name) + scArrow(s.key) + '</th>';
       }).join('')
@@ -17479,6 +17505,7 @@ function scRenderBoard(){
     return '<tr class="' + (isMe ? 'sc-me-row' : '') + '">'
       + '<td class="sc-rank' + medal + '">' + (o.rank == null ? '—' : o.rank) + '</td>'
       + '<td class="sc-name">' + esc(o.name) + (isMe ? '<span class="sc-you">我</span>' : '') + '</td>'
+      + (showSid ? '<td class="sc-sid">' + (o.studentId ? esc(o.studentId) : '<span class="sc-dim">—</span>') + '</td>' : '')
       + subs.map(function(s){
           var v = o[s.key];
           var sr = rk.subj[s.key].rank[o.row.id];
@@ -18382,8 +18409,30 @@ function scVPickChoose(i){
   scRenderPane();
 }
 
+/* v4.19.9：考试切换条原来只放在「全班成绩单」顶部的 scBar 里，
+   切到「我的画像」就被 scBarVisible() 整层藏掉 —— 想看段考成绩得先跑回全班成绩单换。
+   这里在画像页顶部补一条专属考试选择器，复用同一套 scPickExam。 */
+function scMeExamBar(){
+  if((SC.exams || []).length < 1) return '';
+  var opts = SC.exams.map(function(e){
+    return '<option value="' + e.id + '"' + (SC.exam && e.id === SC.exam.id ? ' selected' : '') + '>'
+      + esc(e.name) + '　' + esc(scDateRange(e)) + '</option>';
+  }).join('');
+  return '<div class="sc-me-exam">'
+    + '<label>查看考试</label>'
+    + '<select class="sc-sel" onchange="scMePickExam(this.value)">' + opts + '</select>'
+    + '</div>';
+}
+function scMePickExam(v){
+  /* 只有管理员明确在「看别人」（viewAs 有值）时才按姓名记住，换考试后接着看同一人；
+     看自己 / 普通同学 viewAs 为空，换完自然落回本人 */
+  var keep = null;
+  try{ if(SC.viewAs){ var cur = scViewRow(); if(cur && cur.name) keep = cur.name; } }catch(e){}
+  scPickExam(Number(v), keep);
+}
+
 function scRenderMe(){
-  var bar = scViewBar();
+  var bar = scMeExamBar() + scViewBar();
   var meRow = scViewRow();
   if(!meRow){
     /* v3.4.0 站主：历次上线率开放给管理员。管理员本人可能不在成绩表里

@@ -14923,6 +14923,43 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       })());
   }
 
+  /* v4.19.9：管理员成绩里学号显示不出来 + 画像换考试要跑回全班成绩单 */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.9 成绩行把后端 no 映射成前端 studentId（数据源头修学号）',
+      /function scNormRows\(rows\)/.test(app)
+      && /r\.studentId = \(r\.no != null && r\.no !== ''\) \? String\(r\.no\) : ''/.test(app)
+      && /SC\.rows = scNormRows\(d\.rows\)/.test(app)
+      && /SC\.rows = scNormRows\(d2\.rows\)/.test(app));
+    t('★v4.19.9 全班成绩单给管理员加学号列（仅管理员可见）',
+      /var showSid = scIsAdmin\(\)/.test(app)
+      && /showSid \? '<th class="sc-th-sort" onclick="scSort\(\\'studentId\\'\)">学号/.test(app)
+      && /showSid \? '<td class="sc-sid">'/.test(app));
+    t('★v4.19.9 我的画像顶部加考试切换条 + 切考试保留当前查看的人',
+      /function scMeExamBar\(\)/.test(app)
+      && /var bar = scMeExamBar\(\) \+ scViewBar\(\)/.test(app)
+      && /function scMePickExam\(v\)/.test(app)
+      && /function scRestoreView\(name\)/.test(app)
+      && /scPickExam\(Number\(v\), keep\)/.test(app));
+    t('★v4.19.9 画像考试条 CSS 明暗两套',
+      /\.sc-me-exam\{/.test(idx) && /\.dark \.sc-me-exam\{/.test(idx));
+    t('★v4.19.9 缓存参数与版本记录齐全',
+      (idx.match(/v=4199/g) || []).length >= 5
+      && /version: '4\.19\.9'/.test(adm3) && /修复成绩学号显示与画像换考试/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.9 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.9'"), adm3.indexOf("version: '4.19.8'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
   /* ===== 全量语法自检 =====
      v4.10.2 教训：一次改文案时把中文标点写进了单引号字符串，
      整个 big.js 语法报废 —— 而 e2e 全是正则断言，抓不到。
