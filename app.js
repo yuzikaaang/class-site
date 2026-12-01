@@ -5016,6 +5016,10 @@ function mkFix(root){
   for(var i = 0; i < els.length; i++){
     var el = els[i];
     if(el.nodeType !== 1) continue;
+    /* v4.19.8：模式切换 tab（按日期/按科目）的颜色完全交给 CSS 变量管理，
+       跳过自动修复——否则它按选中态橙底算出近黑字写进 inline style，
+       切换后选中态转移，残留的黑字压在深色透明底上会隐形。 */
+    if(el.closest && el.closest('.pg-mode-tabs')) continue;
     var isField = /^(INPUT|TEXTAREA|SELECT|BUTTON|OPTION)$/.test(el.tagName);
     if(!mkHasText(el) && !isField) continue;
     var cs;
@@ -15612,7 +15616,7 @@ var PG = (function(){
     var g = readLS(GKEY, null);
     goals = normalizeGoals(g);
     /* 兼容旧样本里用 v/f 字段、新结构用 got/full；统一到 v/full */
-    recs.forEach(function(x){ if(x.got != null && x.v == null) x.v = x.got; if(x.full == null) x.full = SUBJG[x.subj]; });
+    recs.forEach(function(x){ if(x.got != null && x.v == null) x.v = x.got; if(x.full == null) x.full = SUBJG[x.subj]||100; });
     var mx = 0; recs.forEach(function(x){ var m = /^r(\d+)$/.exec(x.id||''); if(m) mx = Math.max(mx, +m[1]); });
     seq = mx;
     buildTerms();
@@ -16240,6 +16244,11 @@ var PG = (function(){
   function setMode(m){
     pgMode = (m==='subj') ? 'subj' : 'date';
     Array.prototype.forEach.call(document.querySelectorAll('#pg_mask .pg-mode-tabs button'), function(b){
+      /* v4.19.8：清掉 mkFix 对比度自动修复写死的 inline color——
+         它按「当时选中态的橙底」算出近黑字写进 style，切换 tab 后选中态转移到
+         另一个按钮，旧 inline color 残留 → 未选中按钮变成黑字压深色底、看不见。
+         清掉后完全交给 CSS（.on 白字 / 未选中 var(--fg-2)），切换始终正确。 */
+      if(b.style && b.style.color) b.style.color='';
       b.classList.toggle('on', b.getAttribute('data-m')===pgMode);
     });
     var bd=document.getElementById('pg_modeByDate'), bs=document.getElementById('pg_modeBySubj');
@@ -16269,7 +16278,15 @@ var PG = (function(){
   }
   function renderMsRows(){ var el=document.getElementById('pg_msRows'); if(el) el.innerHTML=msRows.map(msRowHtml).join(''); }
   function msSet(i,k,v){ if(msRows[i]) msRows[i][k]=v; }
-  function msAddRow(){ msRows.push(msBlank()); renderMsRows(); }
+  /* v4.19.8：修复「语文第一场150、添加第二场却默认100」——
+     原来 msAddRow() 调 msBlank() 不传科目，SUBJG[undefined] 落空就 fallback 到 100。
+     现在取当前选中科目传入，新增场次满分与前几场一致。 */
+  function msAddRow(){
+    var sel=document.getElementById('pg_msSubj');
+    var s=sel ? sel.value : (msRows.length ? msRows[msRows.length-1].s : '语文');
+    if(!s) s='语文';
+    msRows.push(msBlank(s)); renderMsRows();
+  }
   function msDelRow(i){ if(msRows.length>1) msRows.splice(i,1); renderMsRows(); }
   function msSubjChange(){ var s=document.getElementById('pg_msSubj').value; msRows.forEach(function(r){ r.f=SUBJG[s]||100; }); renderMsRows(); }
   function curTypeIn(prefix){
@@ -16289,12 +16306,12 @@ var PG = (function(){
   /* 暴露给内联 oninput 用：内联脚本里的 sheetRows 需要指向模块内的数组 */
   function setRows(arr){ sheetRows = arr; }
   function renderRows(){ var el=document.getElementById('pg_sheetRows'); if(el) el.innerHTML=sheetRows.map(rowHtml).join(''); }
-  function rowSubj(i,v){ sheetRows[i].s=v; sheetRows[i].f=SUBJG[v]; renderRows(); }
+  function rowSubj(i,v){ sheetRows[i].s=v; sheetRows[i].f=SUBJG[v]||100; renderRows(); }
   function addRow(){ var used=sheetRows.map(function(r){ return r.s; }); var next=SUBJ.find(function(s){ return used.indexOf(s)<0; })||'语文'; sheetRows.push({s:next,v:'',f:SUBJG[next],rf:''}); renderRows(); }
   function delRow(i){ if(sheetRows.length>1) sheetRows.splice(i,1); renderRows(); }
   function openSheet(){
     if(typeof isLoggedIn==='function' && !isLoggedIn()){ if(typeof needLogin==='function') needLogin(); return; }
-    setRows([{s:'语文',v:'',f:150,rf:''},{s:'数学',v:'',f:150,rf:''}]);
+    setRows([{s:'语文',v:'',f:SUBJG['语文'],rf:''},{s:'数学',v:'',f:SUBJG['数学'],rf:''}]);
     /* v4.19.0：默认按日期模式；按科目模式预置两场空白行 */
     setMode('date');
     var msSel=document.getElementById('pg_msSubj');

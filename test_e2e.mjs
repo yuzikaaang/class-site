@@ -14896,6 +14896,33 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       })());
   }
 
+  /* v4.19.8：修复按科目记新增场次满分变 100 + 深色模式 tab 切换黑字 */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.8 新增场次沿用当前科目满分（msAddRow 传科目）',
+      /function msAddRow\(\)\s*\{\s*var sel=document\.getElementById\('pg_msSubj'\)/.test(app)
+      && /msRows\.push\(msBlank\(s\)\)/.test(app));
+    t('★v4.19.8 满分 fallback 统一带 ||100 兜底',
+      /x\.full = SUBJG\[x\.subj\]\|\|100/.test(app)
+      && /sheetRows\[i\]\.f=SUBJG\[v\]\|\|100/.test(app));
+    t('★v4.19.8 tab 切换清除 inline color + mkFix 跳过 mode-tabs',
+      /if\(b\.style && b\.style\.color\) b\.style\.color=''/.test(app)
+      && /el\.closest\('\.pg-mode-tabs'\)/.test(app));
+    t('★v4.19.8 版本记录齐全',
+      /version: '4\.19\.8'/.test(adm3) && /记一次成绩满分与标签字色/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.8 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.8'"), adm3.indexOf("version: '4.19.7'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
   /* ===== 全量语法自检 =====
      v4.10.2 教训：一次改文案时把中文标点写进了单引号字符串，
      整个 big.js 语法报废 —— 而 e2e 全是正则断言，抓不到。
