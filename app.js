@@ -17086,9 +17086,9 @@ function scLoad(){
   });
 }
 
-/* v4.19.9：后端成绩行的学号字段叫 no（student_no），前端画像选人、搜索、
+/* v4.19.9：后端成绩行的准考证号字段叫 no（student_no），前端画像选人、搜索、
    排序、姓名展示却一律读 r.studentId —— 这个字段在成绩数据里根本不存在，
-   所以管理员看画像时学号永远是空的、搜索也搜不到。这里在数据源头统一补上，
+   所以管理员看画像时准考证号永远是空的、搜索也搜不到。这里在数据源头统一补上，
    下游所有用 studentId 的地方就都对了（缓存行也走这里）。 */
 function scNormRows(rows){
   var a = rows || [];
@@ -17485,13 +17485,12 @@ function scRenderBoard(){
     return asc ? x - y : y - x;
   });
 
-  /* v4.19.9：管理员在全班成绩单里也要能看到每个人的学号，和画像里对得上。
-     放在姓名后一列；仅管理员显示，普通同学看不到别人学号。 */
+  /* v4.19.10：准考证号不单独占一列，跟在姓名下方用小字显示（仅管理员）。
+     字段名沿用后端 no / 前端 studentId，只是展示位置与叫法按站主要求调整。 */
   var showSid = scIsAdmin();
   var head = '<tr>'
     + '<th class="sc-th-sort" onclick="scSort(\'rank\')">班排' + scArrow('rank') + '</th>'
     + '<th class="sc-th-sort" onclick="scSort(\'name\')">姓名' + scArrow('name') + '</th>'
-    + (showSid ? '<th class="sc-th-sort" onclick="scSort(\'studentId\')">学号' + scArrow('studentId') + '</th>' : '')
     + subs.map(function(s){
         return '<th class="sc-th-sort" onclick="scSort(\'' + s.key + '\')">' + esc(s.name) + scArrow(s.key) + '</th>';
       }).join('')
@@ -17504,8 +17503,8 @@ function scRenderBoard(){
     var medal = o.rank === 1 ? ' sc-r1' : o.rank === 2 ? ' sc-r2' : o.rank === 3 ? ' sc-r3' : '';
     return '<tr class="' + (isMe ? 'sc-me-row' : '') + '">'
       + '<td class="sc-rank' + medal + '">' + (o.rank == null ? '—' : o.rank) + '</td>'
-      + '<td class="sc-name">' + esc(o.name) + (isMe ? '<span class="sc-you">我</span>' : '') + '</td>'
-      + (showSid ? '<td class="sc-sid">' + (o.studentId ? esc(o.studentId) : '<span class="sc-dim">—</span>') + '</td>' : '')
+      + '<td class="sc-name">' + esc(o.name) + (isMe ? '<span class="sc-you">我</span>' : '')
+      +   (showSid && o.studentId ? '<span class="sc-sid">' + esc(o.studentId) + '</span>' : '') + '</td>'
       + subs.map(function(s){
           var v = o[s.key];
           var sr = rk.subj[s.key].rank[o.row.id];
@@ -18214,10 +18213,10 @@ function scViewPick(id){
 }
 /* v4.14.0（站主第 1 条）：「查看画像」改成可搜索的自动补全。
    站主原话：「管理员查看他人画像的时候，使用自动补全搜索可以直接查看对应人的姓名，
-              排序方式采用学号排序，不采用姓名排序」
+              排序方式采用准考证号排序，不采用姓名排序」
    以前是 <select>：全班六十来号人要从头翻到尾，手机上更难找。
-   现在点一下弹出搜索框，输姓名或学号即时筛；列表恒按学号从小到大，
-   没学号的（老师 / 旁听）排最后，与成绩单顺序一致。 */
+   现在点一下弹出搜索框，输姓名或准考证号即时筛；列表恒按准考证号从小到大，
+   没准考证号的（老师 / 旁听）排最后，与成绩单顺序一致。 */
 function scViewSort(a, b){
   var x = String(a.studentId == null ? '' : a.studentId).trim();
   var y = String(b.studentId == null ? '' : b.studentId).trim();
@@ -18254,7 +18253,7 @@ function scViewBar(){
     +     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
     +   '</button>'
     +   '<div class="sc-vpick-pop" id="scVPickPop" hidden>'
-    +     '<div class="sc-vpick-search"><input id="scVPickInp" type="search" placeholder="输入姓名或学号…" autocomplete="off" oninput="scVPickType(this.value)" onkeydown="scVPickKey(event)"></div>'
+    +     '<div class="sc-vpick-search"><input id="scVPickInp" type="search" placeholder="输入姓名或准考证号…" autocomplete="off" oninput="scVPickType(this.value)" onkeydown="scVPickKey(event)"></div>'
     +     '<div class="sc-vpick-list" id="scVPickList" role="listbox" aria-label="选择要查看画像的同学"></div>'
     +     '<div class="sc-vpick-foot" id="scVPickFoot"></div>'
     +   '</div>'
@@ -18362,13 +18361,13 @@ function scVPickType(q){
           var on = cur && String(cur.id) === String(r.id);
           return '<button type="button" class="sc-vpick-item' + (on ? ' on' : '') + '" role="option" aria-selected="' + (on ? 'true' : 'false') + '" data-i="' + i + '" onclick="scVPickChoose(' + i + ')">'
             + '<span class="sc-vpick-nm">' + scVPickHi(r.name, raw) + '</span>'
-            + '<span class="sc-vpick-sid">' + (sid ? scVPickHi(sid, raw) : '无学号') + '</span>'
+            + '<span class="sc-vpick-sid">' + (sid ? scVPickHi(sid, raw) : '无准考证号') + '</span>'
             + (on ? '<span class="sc-vpick-ok">当前</span>' : '')
             + '</button>';
         }).join('');
   }
   var foot = document.getElementById('scVPickFoot');
-  if(foot) foot.textContent = '共 ' + SC.rows.length + ' 人 · 按学号排序' + (key ? ' · 匹配 ' + list.length + ' 人' : '');
+  if(foot) foot.textContent = '共 ' + SC.rows.length + ' 人 · 按准考证号排序' + (key ? ' · 匹配 ' + list.length + ' 人' : '');
 }
 function scVPickNav(){
   var box = document.getElementById('scVPickList');
@@ -19622,12 +19621,12 @@ function aiResultHtml(md, model, scene) {
  * v3.17.0：导出 / 导入
  * ----------------------------------------------------------------------------
  * 站主要求：「能把这次诊断导出，也能把设置（包括 Key）导到另一台设备；
- * 顺便把提示词、选项都列出来；自己部署了本地 AI 的人，用接口按学号查即可。」
+ * 顺便把提示词、选项都列出来；自己部署了本地 AI 的人，用接口按准考证号查即可。」
  *
  * 三条路各管一段：
  *   · aiSceneMd  —— 一份诊断的快照（元信息 + 正文 + 当时喂进去的数据）
  *   · aiCfgPack  —— 可迁移的设置包，Key 默认不进去，要勾
- *   · aiGuideMd  —— 给本地模型的说明书：接口怎么调、学号多少、提示词什么
+ *   · aiGuideMd  —— 给本地模型的说明书：接口怎么调、准考证号多少、提示词什么
  * ========================================================================== */
 
 function aiStamp(d) {
@@ -19814,7 +19813,7 @@ function aiCfgPack(includeKey) {
 }
 
 /* 给本地模型的说明书。
-   站主的场景：同学跑 Ollama / LM Studio，没有云端 Key，让模型自己按学号查。 */
+   站主的场景：同学跑 Ollama / LM Studio，没有云端 Key，让模型自己按准考证号查。 */
 function aiGuideMd() {
   var apiBase = (typeof API_BASE !== 'undefined' && API_BASE ? API_BASE : '') + '/api/scores?action=ai';
   var akey = (SC.config && SC.config.aiKey) || '';
@@ -19841,16 +19840,16 @@ function aiGuideMd() {
   L.push('| 参数 | 必填 | 说明 |');
   L.push('|---|---|---|');
   L.push('| `k` | 是 | 访问密钥，见下面第三节 |');
-  L.push('| `no` | 查个人时必填 | 学号，如 `07` |');
+  L.push('| `no` | 查个人时必填 | 准考证号，如 `07` |');
   L.push('| `what` | 否 | `me` 个人（默认）/ `class` 班级概况 / `exams` 考试列表 |');
   L.push('| `exam` | 否 | 考试 id，不填取最近一场 |');
   L.push('| `fmt` | 否 | `md` 返回 Markdown（推荐，省 token）/ `json` 给程序读 |');
   L.push('');
-  L.push('示例：`' + apiBase + '&k=' + (akey || '密钥') + '&what=me&no=' + (no || '学号') + '&fmt=md`');
+  L.push('示例：`' + apiBase + '&k=' + (akey || '密钥') + '&what=me&no=' + (no || '准考证号') + '&fmt=md`');
   L.push('');
-  L.push('## 二、我的学号');
+  L.push('## 二、我的准考证号');
   L.push('');
-  L.push('`' + (no || '（未查询到，请填写成绩表上的学号）') + '`');
+  L.push('`' + (no || '（未查询到，请填写成绩表上的准考证号）') + '`');
   L.push('');
   L.push('## 三、访问密钥');
   L.push('');
@@ -19858,7 +19857,7 @@ function aiGuideMd() {
   L.push('');
   L.push('## 四、使用方需执行的操作');
   L.push('');
-  L.push('1. 先用 `what=me&no=' + (no || '学号') + '&fmt=md` 拉这个人的成绩；');
+  L.push('1. 先用 `what=me&no=' + (no || '准考证号') + '&fmt=md` 拉这个人的成绩；');
   L.push('2. 如果还想看班级整体，再拉 `what=class&fmt=md`；');
   L.push('3. 然后严格按第五节的提示词分析。**不要编造数据里没有的数字**；');
   L.push('4. 若接口无法访问（网络受限），可在浏览器中打开该链接，将内容整段粘贴。');
@@ -19891,7 +19890,7 @@ var AI_EXPORT_ITEMS = [
   { key: 'all',   t: '导出全部诊断',   s: '把这个考试下所有场景合成一份' },
   { key: 'cfg',   t: '导出 AI 设置',   s: 'JSON，换设备导入就能用；默认不含密钥' },
   { key: 'imp',   t: '导入 AI 设置',   s: '读一份之前导出的 JSON' },
-  { key: 'guide', t: '给本地 AI 的说明书', s: '接口地址 + 学号 + 提示词，直接发给本地模型' },
+  { key: 'guide', t: '给本地 AI 的说明书', s: '接口地址 + 准考证号 + 提示词，直接发给本地模型' },
   { key: 'copy',  t: '复制这份诊断',   s: '纯文本，粘到哪儿都行' }
 ];
 

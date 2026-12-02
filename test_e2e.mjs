@@ -3646,7 +3646,10 @@ console.log('\n【37】第二十九轮·审计签名修复 + 文案 + 版本号�
     adminHtml.indexOf("'智学网账号','智学网号','智学网准考证号','准考证号'") >= 0,
     '未找到兼容键数组');
   t('★前台已改为「智学网账号」', indexHtml.indexOf('智学网账号') >= 0);
-  t('前台资料页不再出现「准考证号」', indexHtml.indexOf('准考证号') < 0);
+  /* v4.19.10：资料页仍不出现「准考证号」（成绩模块 app.js 里按站主要求改叫的那个是另一回事，
+     只查 index.html 骨架里的资料查询文案，不拼接 app.js）。 */
+  const idxOnly = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  t('前台资料页不再出现「准考证号」', idxOnly.indexOf('准考证号') < 0);
   /* 后台只允许 **Excel 兼容键数组**里保留旧名（老模板照样能导），
      其余一律应为「智学网账号」。注释里提到旧名不算违规。 */
   const admCodeLines = adminHtml.split('\n').filter((l) => {
@@ -14934,10 +14937,9 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /r\.studentId = \(r\.no != null && r\.no !== ''\) \? String\(r\.no\) : ''/.test(app)
       && /SC\.rows = scNormRows\(d\.rows\)/.test(app)
       && /SC\.rows = scNormRows\(d2\.rows\)/.test(app));
-    t('★v4.19.9 全班成绩单给管理员加学号列（仅管理员可见）',
+    t('★v4.19.9 管理员可见编号（v4.19.10 起改为姓名下方小字）',
       /var showSid = scIsAdmin\(\)/.test(app)
-      && /showSid \? '<th class="sc-th-sort" onclick="scSort\(\\'studentId\\'\)">学号/.test(app)
-      && /showSid \? '<td class="sc-sid">'/.test(app));
+      && /showSid && o\.studentId \? '<span class="sc-sid">'/.test(app));
     t('★v4.19.9 我的画像顶部加考试切换条 + 切考试保留当前查看的人',
       /function scMeExamBar\(\)/.test(app)
       && /var bar = scMeExamBar\(\) \+ scViewBar\(\)/.test(app)
@@ -14946,13 +14948,46 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /scPickExam\(Number\(v\), keep\)/.test(app));
     t('★v4.19.9 画像考试条 CSS 明暗两套',
       /\.sc-me-exam\{/.test(idx) && /\.dark \.sc-me-exam\{/.test(idx));
-    t('★v4.19.9 缓存参数与版本记录齐全',
-      (idx.match(/v=4199/g) || []).length >= 5
-      && /version: '4\.19\.9'/.test(adm3) && /修复成绩学号显示与画像换考试/.test(adm3)
-      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.9 版本记录齐全',
+      /version: '4\.19\.9'/.test(adm3) && /修复成绩学号显示与画像换考试/.test(adm3));
     t('★v4.19.9 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.19.9'"), adm3.indexOf("version: '4.19.8'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* v4.19.10：成绩里的学号改叫准考证号 + 放到姓名下方不单独占列 */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.10 成绩单不再有独立学号列，编号跟在姓名下方小字',
+      /<td class="sc-name">' \+ esc\(o\.name\)/.test(app)
+      && /showSid && o\.studentId \? '<span class="sc-sid">' \+ esc\(o\.studentId\)/.test(app)
+      && !/scSort\(\\'studentId\\'\)">学号/.test(app));
+    t('★v4.19.10 姓名下方准考证号 CSS（block 小字，明暗两套）',
+      /\.sc-tbl \.sc-name \.sc-sid\{display:block/.test(idx)
+      && /\.dark \.sc-tbl \.sc-name \.sc-sid\{/.test(idx));
+    t('★v4.19.10 成绩相关文案统一叫准考证号',
+      /placeholder="输入姓名或准考证号…"/.test(app)
+      && /'无准考证号'/.test(app)
+      && /按准考证号排序/.test(app)
+      && /'## 二、我的准考证号'/.test(app));
+    t('★v4.19.10 班级资料/账号认领里的学号保留不变',
+      /mpPush\('学号', p\.studentId/.test(app)
+      && /<label>学号<\/label><input id="mpSid"/.test(app));
+    t('★v4.19.10 缓存参数与版本记录齐全',
+      (idx.match(/v=41910/g) || []).length >= 5
+      && /version: '4\.19\.10'/.test(adm3) && /编号改叫法并放到姓名下方/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.10 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.10'"), adm3.indexOf("version: '4.19.9'"));
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)

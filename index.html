@@ -3191,7 +3191,7 @@ html[data-lite="1"] .video-mask{background:rgba(0,0,0,.75)}
   border:1px solid #ffd591;border-radius:9px;padding:7px 10px;margin:0 0 8px;
   font-weight:600}
 .sc-hint{font-size:.78rem;color:#6e635a;background:#fdf8f3;border:1px solid #f0e7de;border-radius:10px;padding:9px 12px;line-height:1.7;margin-bottom:12px}
-/* v4.19.9：个人画像里的考试切换条（和「查看画像」并排，放在画像最上方） */
+/* v4.19.10：个人画像里的考试切换条（和「查看画像」并排，放在画像最上方） */
 .sc-me-exam{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#fff;border:1px solid #f0e7de;border-radius:12px;padding:8px 12px;margin-bottom:12px}
 .sc-me-exam label{font-size:.76rem;font-weight:700;color:#6e635a;white-space:nowrap}
 .sc-me-exam .sc-sel{flex:1 1 220px;min-width:180px;height:38px}
@@ -3300,9 +3300,9 @@ html[data-lite="1"] .video-mask{background:rgba(0,0,0,.75)}
 .sc-tbl.sc-fix2 th:nth-child(2){z-index:4;background:#fdf8f3}
 .sc-tbl .sc-me-row td{background:#fff8f2}
 .sc-tbl .sc-name{font-weight:700;text-align:left;padding-left:10px;white-space:nowrap}
-/* v4.19.9：管理员成绩单里的学号列 */
-.sc-tbl .sc-sid{font-variant-numeric:tabular-nums;color:#6e635a;white-space:nowrap}
-.dark .sc-tbl .sc-sid{color:#c9b8aa}
+/* v4.19.10：管理员成绩单里编号跟在姓名下方，做成小字、不单独占列 */
+.sc-tbl .sc-name .sc-sid{display:block;font-weight:400;font-size:.64rem;line-height:1.1;color:#8a7a6c;font-variant-numeric:tabular-nums;margin-top:1px}
+.dark .sc-tbl .sc-name .sc-sid{color:#a8a29e}
 .sc-tbl .sc-total{font-weight:800;color:#b45309}
 .sc-me-row{background:#fff8f2}
 .sc-you{display:inline-block;margin-left:5px;font-size:.62rem;font-weight:800;color:#fff;background:#c2410c;border-radius:999px;padding:1px 6px;vertical-align:middle}
@@ -6720,7 +6720,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=4199">
+<link rel="stylesheet" href="./pg.css?v=41910">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -7815,7 +7815,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.19.9</button>
+        title="点击检查是否为最新版本">v4.19.10</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -9035,22 +9035,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.19.9';
+var SITE_VERSION = '4.19.10';
 var VER_DATE = '2026-12-01';
 </script>
-<script src="./auth-bus.js?v=4199" defer></script>
+<script src="./auth-bus.js?v=41910" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=4199" defer></script>
+<script src="./app.min.js?v=41910" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=4199" defer></script>
-<script src="./big.js?v=4199" defer></script>
+<script src="./fs-keep.js?v=41910" defer></script>
+<script src="./big.js?v=41910" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=4199" defer></script>
+<script src="./pickfx.js?v=41910" defer></script>
 <script>
 /* v4.19.8（站主 iPad「按钮有动效但点了没反应」）：
-   老 iPad 卡顿/弱网时，app.min.js?v=4199 这类带版本参数的脚本若加载失败，
+   老 iPad 卡顿/弱网时，app.min.js?v=41910 这类带版本参数的脚本若加载失败，
    SW 已加「网络失败回退缓存」兜底；这里再加一道前端保险：等所有延迟脚本执行完，
    若核心函数仍未挂上（= 脚本整段没加载成功），自动 reload 一次让 SW 兜底生效。
    用 sessionStorage 计数，最多自动 reload 一次，避免死循环；仍失败则显示重试条。 */

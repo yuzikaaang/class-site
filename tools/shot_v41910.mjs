@@ -1,4 +1,4 @@
-/* v4.19.9 视觉验收：管理员成绩里学号显示 + 我的画像考试切换条
+/* v4.19.10 视觉验收：管理员成绩里编号跟在姓名下方小字 + 我的画像考试切换条
    本地起服务 + mock 后端（行带 no 字段）+ 真浏览器截图 */
 import { chromium } from '/root/.nvm/versions/node/v22.13.1/lib/node_modules/playwright/index.mjs';
 
@@ -67,23 +67,46 @@ const me = await page.evaluate(() => ({
   sel: (document.querySelector('.sc-me-exam select') || {}).value || '',
   viewName: (document.getElementById('scVPickCur') || {}).textContent || '',
   tabMe: (document.querySelector('#scTabs .on') || {}).textContent || '',
+  searchHint: (document.getElementById('scVPickInp') || {}).placeholder || '',
 }));
 console.log('画像页:', JSON.stringify(me));
-await page.screenshot({ path: OUT + '/我的画像-考试切换条与学号.png', fullPage: true });
+/* 关掉首次进入的站弹窗 / 引导遮罩，让截图露出内容本身 */
+await page.evaluate(() => {
+  document.querySelectorAll('body > div, body > section').forEach(function(el){
+    var cs = getComputedStyle(el);
+    if((cs.position === 'fixed' && parseFloat(cs.zIndex || 0) > 100) || /mask|overlay|splash|popup|modal/i.test(el.className || '')){
+      try{ el.remove(); }catch(e){}
+    }
+  });
+});
+await page.waitForTimeout(200);
+await page.screenshot({ path: OUT + '/我的画像-考试切换条与准考证号.png', fullPage: true });
 
-/* ② 全班成绩单：管理员学号列 */
+/* ② 全班成绩单：编号跟在姓名下方小字，表头无独立列 */
 await page.evaluate(() => { if (typeof scSetTab === 'function') scSetTab('board'); });
 await page.waitForTimeout(800);
 const board = await page.evaluate(() => ({
   headers: [...document.querySelectorAll('.sc-tbl.sc-fix2 thead th')].map((t) => t.textContent.trim()),
   firstRow: [...document.querySelectorAll('.sc-tbl.sc-fix2 tbody tr:first-child td')].map((t) => t.textContent.trim()),
+  nameCellNo: (document.querySelector('.sc-tbl.sc-fix2 tbody tr:first-child .sc-name .sc-sid') || {}).textContent || '',
 }));
 console.log('成绩单:', JSON.stringify(board));
-await page.screenshot({ path: OUT + '/全班成绩单-管理员学号列.png', fullPage: true });
+await page.evaluate(() => {
+  document.querySelectorAll('body > div, body > section').forEach(function(el){
+    var cs = getComputedStyle(el);
+    if((cs.position === 'fixed' && parseFloat(cs.zIndex || 0) > 100) || /mask|overlay|splash|popup|modal/i.test(el.className || '')){
+      try{ el.remove(); }catch(e){}
+    }
+  });
+});
+await page.waitForTimeout(200);
+await page.screenshot({ path: OUT + '/全班成绩单-姓名下方准考证号.png', fullPage: true });
 
 console.log('JS 报错:', errs.length ? errs.join(' | ') : '无');
 const ok = me.opts.length === 2 && me.sel === '2' && /250518/.test(me.viewName)
-  && board.headers.some((h) => h.includes('学号')) && board.firstRow.some((c) => c === '250518') && errs.length === 0;
+  && /准考证号/.test(me.searchHint)
+  && !board.headers.some((h) => h.includes('学号') || h.includes('准考证'))
+  && board.nameCellNo === '250518' && errs.length === 0;
 console.log(ok ? '\n✓ 视觉验收通过' : '\n✗ 视觉验收有失败项');
 await browser.close();
 process.exit(ok ? 0 : 1);
