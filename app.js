@@ -18274,12 +18274,24 @@ function scVPickOpen(){
   }
   document.body.appendChild(pop);
   pop.hidden = false;
+  SC._vpOpenAt = Date.now();
   btn.setAttribute('aria-expanded', 'true');
   var inp = document.getElementById('scVPickInp');
   if(inp) inp.value = '';
   scVPickType('');
+  scVPickPlace();
+  if(inp) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 20);
+}
+/* v4.19.12：弹层定位抽出来复用。手机软键盘弹出时视口高度会变（Android 改 innerHeight、
+   iOS 改 visualViewport.height），按钮位置也可能被顶起 —— 重新贴合，弹层不跑偏。 */
+function scVPickPlace(){
+  var pop = document.getElementById('scVPickPop');
+  var btn = document.getElementById('scVPickBtn');
+  if(!pop || !btn || pop.hidden) return;
   var r = btn.getBoundingClientRect();
-  var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+  var vw = window.innerWidth || 360;
+  var vv = window.visualViewport;
+  var vh = (vv && vv.height) || window.innerHeight || 640;
   var w = Math.max(Math.min(r.width, 420), Math.min(260, vw - 16));
   var below = vh - r.bottom - 10;
   var above = r.top - 10;
@@ -18294,11 +18306,11 @@ function scVPickOpen(){
   pop.style.zIndex = '9990';
   var list = document.getElementById('scVPickList');
   if(list) list.style.maxHeight = Math.max(96, avail - 96) + 'px';
-  if(inp) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 20);
 }
 function scVPickClose(){
   var pop = document.getElementById('scVPickPop');
   if(pop) pop.hidden = true;
+  SC._vpOpenAt = 0;
   var b = document.getElementById('scVPickBtn');
   if(b) b.setAttribute('aria-expanded', 'false');
 }
@@ -18319,17 +18331,38 @@ try{
     if(pop && pop.contains(e.target)) return;
     scVPickClose();
   });
-  /* 页面一滚，按钮就跑了，fixed 弹层会脱节 —— 直接收起最省事 */
+  /* v4.19.12：手机软键盘弹出的瞬间会连发 resize / scroll。以前这里
+     无条件收起，结果「键盘刚弹出、选择框就没了，选不了人」。
+     判定弹层内输入框仍聚焦（或刚打开 1 秒内）时放过：键盘弹出是输入
+     的一部分，不该把选择框关掉，只需按新视口重新贴合位置。 */
+  function scVPickIsTyping(){
+    var pop = document.getElementById('scVPickPop');
+    var ae = document.activeElement;
+    if(pop && ae && pop.contains(ae)) return true;
+    return !!(SC._vpOpenAt && Date.now() - SC._vpOpenAt < 1000);
+  }
   window.addEventListener('scroll', function(e){
     var pop = document.getElementById('scVPickPop');
     if(!pop || pop.hidden) return;
-    if(pop.contains(e.target)) return;
+    /* resize/scroll 的 target 可能是 window（非 Node），contains 会抛错 */
+    if(e.target && e.target.nodeType && pop.contains(e.target)) return;
+    if(scVPickIsTyping()) return;
     scVPickClose();
   }, true);
   window.addEventListener('resize', function(){
     var pop = document.getElementById('scVPickPop');
-    if(pop && !pop.hidden) scVPickClose();
+    if(!pop || pop.hidden) return;
+    if(scVPickIsTyping()){ scVPickPlace(); return; }
+    scVPickClose();
   });
+  /* iOS Safari 弹键盘只触发 visualViewport 的 resize，不触发 window 的。
+     这条只负责重新贴合（输入中），绝不关闭 —— 关了就又选不了人了。 */
+  try{
+    if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){
+      var pop = document.getElementById('scVPickPop');
+      if(pop && !pop.hidden && scVPickIsTyping()) scVPickPlace();
+    });
+  }catch(_e){}
 }catch(e){}
 
 function scVPickHi(text, q){

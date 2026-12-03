@@ -15000,13 +15000,44 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
     t('★v4.19.11 姓名列固定窄宽度 70px（历史自适应留白过多）',
       /\.sc-tbl\.sc-fix2 th:nth-child\(2\),\.sc-tbl\.sc-fix2 td:nth-child\(2\)\{[^}]*width:70px;min-width:70px;max-width:70px/.test(idx));
-    t('★v4.19.11 缓存参数与版本记录齐全',
-      (idx.match(/v=41911/g) || []).length >= 5
-      && /version: '4\.19\.11'/.test(adm3) && /成绩单姓名列收窄贴合内容/.test(adm3)
-      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.11 版本记录齐全',
+      /version: '4\.19\.11'/.test(adm3) && /成绩单姓名列收窄贴合内容/.test(adm3));
     t('★v4.19.11 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.19.11'"), adm3.indexOf("version: '4.19.10'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* v4.19.12：手机画像选人弹层不被软键盘关掉 + 成绩姓名修正 */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.12 选人弹层抽出定位函数（键盘弹出后重新贴合）',
+      /function scVPickPlace\(\)/.test(app)
+      && /scVPickPlace\(\);/.test(app)
+      && /visualViewport/.test(app));
+    t('★v4.19.12 输入状态下放过 resize/scroll，不关闭弹层',
+      /function scVPickIsTyping\(\)/.test(app)
+      && /scVPickIsTyping\(\)\)\s*return;/.test(app)
+      && /if\(scVPickIsTyping\(\)\)\{ scVPickPlace\(\); return; \}/.test(app)
+      && /SC\._vpOpenAt = Date\.now\(\)/.test(app)
+      && /SC\._vpOpenAt = 0/.test(app));
+    t('★v4.19.12 scroll 事件 target 类型保护 + iOS visualViewport 监听',
+      /e\.target && e\.target\.nodeType && pop\.contains\(e\.target\)/.test(app)
+      && /visualViewport\.addEventListener\('resize'/.test(app));
+    t('★v4.19.12 缓存参数与版本记录齐全',
+      (idx.match(/v=41912/g) || []).length >= 5
+      && /version: '4\.19\.12'/.test(adm3) && /修复手机画像选人与成绩姓名/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.12 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.12'"), adm3.indexOf("version: '4.19.11'"));
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
