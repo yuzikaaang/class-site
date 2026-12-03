@@ -14981,13 +14981,32 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.19.10 班级资料/账号认领里的学号保留不变',
       /mpPush\('学号', p\.studentId/.test(app)
       && /<label>学号<\/label><input id="mpSid"/.test(app));
-    t('★v4.19.10 缓存参数与版本记录齐全',
-      (idx.match(/v=41910/g) || []).length >= 5
-      && /version: '4\.19\.10'/.test(adm3) && /编号改叫法并放到姓名下方/.test(adm3)
-      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.10 版本记录齐全',
+      /version: '4\.19\.10'/.test(adm3) && /编号改叫法并放到姓名下方/.test(adm3));
     t('★v4.19.10 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.19.10'"), adm3.indexOf("version: '4.19.9'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* v4.19.11：成绩单姓名列收窄贴合内容 */
+  {
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.11 姓名列固定窄宽度 70px（历史自适应留白过多）',
+      /\.sc-tbl\.sc-fix2 th:nth-child\(2\),\.sc-tbl\.sc-fix2 td:nth-child\(2\)\{[^}]*width:70px;min-width:70px;max-width:70px/.test(idx));
+    t('★v4.19.11 缓存参数与版本记录齐全',
+      (idx.match(/v=41911/g) || []).length >= 5
+      && /version: '4\.19\.11'/.test(adm3) && /成绩单姓名列收窄贴合内容/.test(adm3)
+      && ver.v === CUR_VER && ver.items.length >= 3);
+    t('★v4.19.11 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.11'"), adm3.indexOf("version: '4.19.10'"));
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
