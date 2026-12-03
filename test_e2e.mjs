@@ -15032,12 +15032,52 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       /e\.target && e\.target\.nodeType && pop\.contains\(e\.target\)/.test(app)
       && /visualViewport\.addEventListener\('resize'/.test(app));
     t('★v4.19.12 缓存参数与版本记录齐全',
-      (idx.match(/v=41912/g) || []).length >= 5
+      (idx.match(/v=\d{5,}/g) || []).length >= 5
       && /version: '4\.19\.12'/.test(adm3) && /修复手机画像选人与成绩姓名/.test(adm3)
-      && ver.v === CUR_VER && ver.items.length >= 3);
+      && ver.items.length >= 3);
     t('★v4.19.12 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.19.12'"), adm3.indexOf("version: '4.19.11'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* v4.19.13：总分列前置到姓名之后 + 需关注学生折叠状态保持 */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const wk = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    /* 表头：姓名 th 之后紧跟总分 th，总分在学科 th 之前 */
+    t('★v4.19.13 表头总分列紧跟姓名、在学科之前',
+      /onclick="scSort[^"]*name[^"]*">姓名[\s\S]{0,200}?onclick="scSort[^"]*total[^"]*">总分[\s\S]{0,200}?subs\.map/.test(app));
+    /* 表体：sc-name td 之后紧跟 sc-total td */
+    t('★v4.19.13 表体总分列紧跟姓名、在学科之前',
+      /class="sc-name"[\s\S]{0,400}?class="sc-total"[\s\S]{0,80}?subs\.map/.test(app));
+    /* 总分列的注释在学科 map 之前（结构性证据） */
+    t('★v4.19.13 总分列前置带版本注释',
+      /v4\.19\.13：总分列前置到姓名之后/.test(app));
+    /* 需关注学生卡片补 data-scblk，折叠状态进 SC_FOLD */
+    t('★v4.19.13 需关注学生卡片带 watch_list 折叠标记',
+      /data-scblk="watch_list"><div class="sc-card-h">需关注学生/.test(app)
+      && /v4\.19\.13：补 data-scblk/.test(app));
+    t('★v4.19.13 版本号四处同步（index/sw/worker/version）',
+      (idx.match(/v=41913/g) || []).length >= 5
+      && /var SITE_VERSION = '4\.19\.13'/.test(idx)
+      && /const SITE_VER = '4\.19\.13'/.test(sw)
+      && /const API_VER = '4\.19\.13'/.test(wk)
+      && ver.v === CUR_VER);
+    t('★v4.19.13 版本记录与公告齐全',
+      /version: '4\.19\.13'/.test(adm3) && /成绩单总分前置并修复折叠状态/.test(adm3)
+      && ver.items.length >= 3);
+    t('★v4.19.13 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.13'"), adm3.indexOf("version: '4.19.12'"));
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)

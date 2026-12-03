@@ -17491,10 +17491,11 @@ function scRenderBoard(){
   var head = '<tr>'
     + '<th class="sc-th-sort" onclick="scSort(\'rank\')">班排' + scArrow('rank') + '</th>'
     + '<th class="sc-th-sort" onclick="scSort(\'name\')">姓名' + scArrow('name') + '</th>'
+    /* v4.19.13：总分列前置到姓名之后、各科之前（站主要求「先总分，再语数英物化生排过去」） */
+    + '<th class="sc-th-sort" onclick="scSort(\'total\')">总分' + scArrow('total') + '</th>'
     + subs.map(function(s){
         return '<th class="sc-th-sort" onclick="scSort(\'' + s.key + '\')">' + esc(s.name) + scArrow(s.key) + '</th>';
       }).join('')
-    + '<th class="sc-th-sort" onclick="scSort(\'total\')">总分' + scArrow('total') + '</th>'
     + '<th class="sc-th-sort" onclick="scSort(\'schoolRank\')">年级排名<span class="sc-subrank" style="font-weight:400">物理方向</span>' + scArrow('schoolRank') + '</th>'
     + '</tr>';
 
@@ -17505,13 +17506,14 @@ function scRenderBoard(){
       + '<td class="sc-rank' + medal + '">' + (o.rank == null ? '—' : o.rank) + '</td>'
       + '<td class="sc-name">' + esc(o.name) + (isMe ? '<span class="sc-you">我</span>' : '')
       +   (showSid && o.studentId ? '<span class="sc-sid">' + esc(o.studentId) + '</span>' : '') + '</td>'
+      /* v4.19.13：总分紧跟姓名（表体与表头同序） */
+      + '<td class="sc-total">' + (o.total == null ? '—' : o.total) + '</td>'
       + subs.map(function(s){
           var v = o[s.key];
           var sr = rk.subj[s.key].rank[o.row.id];
           return '<td>' + (v == null ? '<span class="sc-dim">—</span>' : v)
             + (v != null && sr ? '<span class="sc-subrank">' + sr + '</span>' : '') + '</td>';
         }).join('')
-      + '<td class="sc-total">' + (o.total == null ? '—' : o.total) + '</td>'
       + '<td>' + (o.schoolRank == null ? '<span class="sc-dim">—</span>' : o.schoolRank) + '</td>'
       + '</tr>';
   }).join('');
@@ -23550,7 +23552,9 @@ function scWatchList(){
       + '<em>' + f.n + '</em></button>';
   }).join('') + '</div>';
 
-  return '<div class="sc-card sc-card-admin"><div class="sc-card-h">需关注学生'
+  /* v4.19.13：补 data-scblk，让这张卡的折叠状态进 SC_FOLD —— 
+     以前没 key，切换进退步榜口径触发整块重绘后会被 scFoldInit 当成新卡展开。 */
+  return '<div class="sc-card sc-card-admin" data-scblk="watch_list"><div class="sc-card-h">需关注学生'
     + '<span class="sc-h-note">总分低于 ' + fmtNum(thr) + ' 分，或某科低于该科班均 ' + (SC_ALERT_RATIO * 100).toFixed(1) + '% 满分</span>'
     + '<span class="sc-only-admin">仅站主可见</span></div>'
     + chips
