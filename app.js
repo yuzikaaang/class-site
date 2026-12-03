@@ -18214,12 +18214,22 @@ function scViewPick(id){
   scRenderPane();
 }
 /* v4.14.0（站主第 1 条）：「查看画像」改成可搜索的自动补全。
-   站主原话：「管理员查看他人画像的时候，使用自动补全搜索可以直接查看对应人的姓名，
-              排序方式采用准考证号排序，不采用姓名排序」
    以前是 <select>：全班六十来号人要从头翻到尾，手机上更难找。
-   现在点一下弹出搜索框，输姓名或准考证号即时筛；列表恒按准考证号从小到大，
-   没准考证号的（老师 / 旁听）排最后，与成绩单顺序一致。 */
+   现在点一下弹出搜索框，输姓名或准考证号即时筛。
+   v4.19.14（站主）：列表排序改成按**本次考试的排名**（班排，跟成绩单同一口径 SC.basis），
+                    不再按准考证号从小到大 —— 排名靠前的同学一眼就能看到。
+                    没成绩/缺考的排最后，同排名再按准考证号兜底保持稳定。 */
+function scViewRankMap(){
+  try{ return (scRankMap(SC.basis) || {}).total || {}; }catch(e){ return {}; }
+}
 function scViewSort(a, b){
+  var rk = SC._vpRank || scViewRankMap();
+  var ra = rk[a.id], rb = rk[b.id];
+  var ha = (ra != null), hb = (rb != null);
+  if(ha && hb && ra !== rb) return ra - rb;
+  if(ha && !hb) return -1;
+  if(!ha && hb) return 1;
+  /* 同排名 / 都没有排名：准考证号从小到大兜底，最后才比姓名 */
   var x = String(a.studentId == null ? '' : a.studentId).trim();
   var y = String(b.studentId == null ? '' : b.studentId).trim();
   if(x && y && x !== y){
@@ -18378,6 +18388,8 @@ function scVPickHi(text, q){
 function scVPickType(q){
   var raw = String(q == null ? '' : q);
   var key = raw.trim().toLowerCase().replace(/\s+/g, '');
+  /* v4.19.14：按本次考试排名排序，排名表算一次缓存到 SC._vpRank，避免每次比较重算 */
+  SC._vpRank = scViewRankMap();
   var list = SC.rows.slice().sort(scViewSort).filter(function(r){
     if(!key) return true;
     var n = String(r.name || '').toLowerCase().replace(/\s+/g, '');
@@ -18393,8 +18405,11 @@ function scVPickType(q){
       ? '<div class="sc-vpick-none">没有找到「' + esc(raw.trim()) + '」</div>'
       : list.map(function(r, i){
           var sid = r.studentId == null ? '' : String(r.studentId);
+          var rk = SC._vpRank[r.id];
           var on = cur && String(cur.id) === String(r.id);
           return '<button type="button" class="sc-vpick-item' + (on ? ' on' : '') + '" role="option" aria-selected="' + (on ? 'true' : 'false') + '" data-i="' + i + '" onclick="scVPickChoose(' + i + ')">'
+            /* v4.19.14：名次徽章放姓名前，排序依据一眼可见；无成绩显示「—」 */
+            + '<span class="sc-vpick-rk">' + (rk != null ? rk : '—') + '</span>'
             + '<span class="sc-vpick-nm">' + scVPickHi(r.name, raw) + '</span>'
             + '<span class="sc-vpick-sid">' + (sid ? scVPickHi(sid, raw) : '无准考证号') + '</span>'
             + (on ? '<span class="sc-vpick-ok">当前</span>' : '')
@@ -18402,7 +18417,7 @@ function scVPickType(q){
         }).join('');
   }
   var foot = document.getElementById('scVPickFoot');
-  if(foot) foot.textContent = '共 ' + SC.rows.length + ' 人 · 按准考证号排序' + (key ? ' · 匹配 ' + list.length + ' 人' : '');
+  if(foot) foot.textContent = '共 ' + SC.rows.length + ' 人 · 按本次考试排名排序' + (key ? ' · 匹配 ' + list.length + ' 人' : '');
 }
 function scVPickNav(){
   var box = document.getElementById('scVPickList');

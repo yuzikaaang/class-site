@@ -14976,7 +14976,6 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.19.10 成绩相关文案统一叫准考证号',
       /placeholder="输入姓名或准考证号…"/.test(app)
       && /'无准考证号'/.test(app)
-      && /按准考证号排序/.test(app)
       && /'## 二、我的准考证号'/.test(app));
     t('★v4.19.10 班级资料/账号认领里的学号保留不变',
       /mpPush\('学号', p\.studentId/.test(app)
@@ -15066,18 +15065,59 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.19.13 需关注学生卡片带 watch_list 折叠标记',
       /data-scblk="watch_list"><div class="sc-card-h">需关注学生/.test(app)
       && /v4\.19\.13：补 data-scblk/.test(app));
-    t('★v4.19.13 版本号四处同步（index/sw/worker/version）',
-      (idx.match(/v=41913/g) || []).length >= 5
-      && /var SITE_VERSION = '4\.19\.13'/.test(idx)
-      && /const SITE_VER = '4\.19\.13'/.test(sw)
-      && /const API_VER = '4\.19\.13'/.test(wk)
-      && ver.v === CUR_VER);
+    t('★v4.19.13 版本记录齐全（缓存参数由当前版本块断言）',
+      /version: '4\.19\.13'/.test(adm3) && ver.items.length >= 3);
     t('★v4.19.13 版本记录与公告齐全',
       /version: '4\.19\.13'/.test(adm3) && /成绩单总分前置并修复折叠状态/.test(adm3)
       && ver.items.length >= 3);
     t('★v4.19.13 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.19.13'"), adm3.indexOf("version: '4.19.12'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* v4.19.14：画像选人列表按本次考试排名排序（不再按准考证号） */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const wk = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.14 排序函数按本次考试排名（scRankMap(sc.basis)）',
+      /function scViewRankMap\(\)/.test(app)
+      && /scRankMap\(SC\.basis\) \|\| \{\}\)\.total/.test(app)
+      && /var rk = SC\._vpRank \|\| scViewRankMap\(\)/.test(app)
+      && /if\(ha && hb && ra !== rb\) return ra - rb/.test(app));
+    t('★v4.19.14 无排名排最后 + 准考证号兜底',
+      /if\(ha && !hb\) return -1/.test(app)
+      && /if\(!ha && hb\) return 1/.test(app)
+      && /同排名 \/ 都没有排名：准考证号从小到大兜底/.test(app));
+    t('★v4.19.14 排序前算一次排名缓存（避免每次比较重算）',
+      /SC\._vpRank = scViewRankMap\(\)/.test(app));
+    t('★v4.19.14 列表项姓名前显示名次徽章',
+      /class="sc-vpick-rk"/.test(app)
+      && /rk != null \? rk : '—'/.test(app)
+      && /\.sc-vpick-rk\{/.test(idx)
+      && /\.dark \.sc-vpick-rk\{/.test(idx));
+    t('★v4.19.14 底部提示改为按考试排名排序',
+      /按本次考试排名排序/.test(app) && !/按准考证号排序/.test(app));
+    t('★v4.19.14 版本号四处同步（index/sw/worker/version）',
+      (idx.match(/v=41914/g) || []).length >= 5
+      && /var SITE_VERSION = '4\.19\.14'/.test(idx)
+      && /const SITE_VER = '4\.19\.14'/.test(sw)
+      && /const API_VER = '4\.19\.14'/.test(wk)
+      && ver.v === CUR_VER);
+    t('★v4.19.14 版本记录与公告齐全',
+      /version: '4\.19\.14'/.test(adm3) && /画像选人按考试排名排序/.test(adm3)
+      && ver.items.length >= 3);
+    t('★v4.19.14 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.14'"), adm3.indexOf("version: '4.19.13'"));
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
