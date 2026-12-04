@@ -213,10 +213,16 @@ async function getMe(req, res) {
 
   const sql = getSql();
   const isAdmin = u.role === 'admin';
-  /* 认人认两路：绑好的 user_id，以及「姓名（含别名）对得上」。
-     后者是为了兜住 uid 没绑上的情况（改过名、历史导入），学生照样能看到自己。 */
+  /* v4.19.15：管理员在「查看画像」里切到别的同学时，要能像用那个人账号登录一样
+     看到完整历史（趋势 / 进退步 / 上线情况）。所以管理员可传 who=姓名 或 uid=数字
+     指定要查谁；非管理员传了也一律忽略，仍旧只返回本人的数据。 */
+  const whoName = String(req.query.who || '').trim();
+  const whoUid = Number(req.query.uid || 0);
   const cfg = await loadConfig(sql);
-  const myNames = namesOfUser(u, cfg.nameMap);
+  const myNames = (isAdmin && (whoName || whoUid))
+    ? namesOfTarget(whoName, whoUid, cfg.nameMap)
+    : namesOfUser(u, cfg.nameMap);
+  const targetUid = (isAdmin && whoUid) ? whoUid : null;
   /* 管理员能看到草稿（方便发布前自查趋势），学生只看已发布 —— 与 list 一致。
      另外把每次考试的分数线与年级参照一并返回：前端的「跨考试上线率趋势」
      和「年级百分位」都要用，省得前端为每次考试再跑一趟 board。 */
@@ -226,7 +232,7 @@ async function getMe(req, res) {
            s.scores, s.school_rank, s.league_rank, s.student_name
       from exam_scores s
       join exams e on e.id = s.exam_id
-     where (s.user_id = ${u.id} or s.student_name = any(${myNames}::text[]))
+     where (s.user_id = ${targetUid || u.id} or s.student_name = any(${myNames}::text[]))
        and (e.status = 'published' or ${isAdmin})
      order by e.exam_date asc, e.id asc`;
 
@@ -2399,6 +2405,25 @@ function namesOfUser(u, nameMap) {
   };
   push(u && u.displayName);
   push(u && u.username);
+  const base = out.slice();
+  const map = nameMap || {};
+  Object.keys(map).forEach((alias) => {
+    const target = String(map[alias] || '').trim();
+    if (target && base.indexOf(target) >= 0) push(alias);
+  });
+  return out;
+}
+
+/** v4.19.15：管理员「查看画像」指定的人，可能是谁（姓名 + 所有指向它的别名）。
+ *  与 namesOfUser 同源逻辑：显示名 + nameMap 里 target 等于该姓名的别名都算同一人，
+ *  这样历史导入写错过名字的行也能归到同一个人名下。 */
+function namesOfTarget(name, uid, nameMap) {
+  const out = [];
+  const push = (v) => {
+    const s = String(v || '').trim();
+    if (s && out.indexOf(s) < 0) out.push(s);
+  };
+  push(name);
   const base = out.slice();
   const map = nameMap || {};
   Object.keys(map).forEach((alias) => {

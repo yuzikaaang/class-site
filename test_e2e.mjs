@@ -6356,7 +6356,7 @@ console.log('\n【59】第五十二轮·姓名对照：同一个人两个名字�
   t('★导入时先过姓名对照再绑账号', /byName\.get\(canonName\(r\.name, nameMap\)\)/.test(sc));
   t('★「我」由后端标（mine），别名也认得出', /mine: r\.user_id == null/.test(sc));
   t('★我的历次成绩也认别名（any 数组）',
-    /s\.user_id = \$\{u\.id\} or s\.student_name = any\(\$\{myNames\}::text\[\]\)/.test(sc));
+    /(s\.user_id = \$\{u\.id\}|s\.user_id = \$\{targetUid \|\| u\.id\}) or s\.student_name = any\(\$\{myNames\}::text\[\]\)/.test(sc));
   t('★有 unbound 接口（列出没对上的姓名）', /case 'unbound':\s+return await unboundNames/.test(sc));
   t('★有 name-bind 接口（关联 / 取消关联）', /case 'name-bind':\s+return await nameBind/.test(sc));
   t('★姓名对照只给站主看（学生拿不到 nameMap）', /delete safe\.nameMap/.test(sc));
@@ -13382,8 +13382,11 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     && !/html\.big-mode \.content>header\{padding:30px/.test(idx12));
   t('★v4.10.1 作业页隐藏标题卡也要认新位置（big-hw header.big-brand-top）',
     /html\.big-hw header\.big-brand-top,/.test(idx12));
-  t('v4.10.1 功能栏 sticky 位置避开课表（top:46px）',
-    /position:sticky;top:46px;z-index:900/.test(idx12));
+  /* v4.19.15 起大屏导航条取消置顶（改 relative），历史断言放宽为两种都算通过，
+     精确的新样式断言放在 v4.19.15 块里。 */
+  t('v4.10.1 功能栏位置规则存在（sticky 或 v4.19.15 取消置顶）',
+    /position:sticky;top:46px;z-index:900/.test(idx12)
+    || /html\.big-mode \.sidebar\{[\s\S]{0,300}?position:relative;top:auto/.test(idx12));
   t('★v4.10.1 作业页顶栏取站名兼容新位置',
     /header\.big-brand-top h1'\) \|\| document\.querySelector\('\.content>header h1'\)/.test(big12));
 
@@ -15106,18 +15109,59 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /\.dark \.sc-vpick-rk\{/.test(idx));
     t('★v4.19.14 底部提示改为按考试排名排序',
       /按本次考试排名排序/.test(app) && !/按准考证号排序/.test(app));
-    t('★v4.19.14 版本号四处同步（index/sw/worker/version）',
-      (idx.match(/v=41914/g) || []).length >= 5
-      && /var SITE_VERSION = '4\.19\.14'/.test(idx)
-      && /const SITE_VER = '4\.19\.14'/.test(sw)
-      && /const API_VER = '4\.19\.14'/.test(wk)
-      && ver.v === CUR_VER);
+    t('★v4.19.14 版本记录齐全（缓存参数由当前版本块断言）',
+      /version: '4\.19\.14'/.test(adm3) && ver.items.length >= 3);
     t('★v4.19.14 版本记录与公告齐全',
       /version: '4\.19\.14'/.test(adm3) && /画像选人按考试排名排序/.test(adm3)
       && ver.items.length >= 3);
     t('★v4.19.14 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.19.14'"), adm3.indexOf("version: '4.19.13'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* v4.19.15：大屏导航条取消置顶 + 管理员看别人画像显示完整历史 */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const wk = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
+    const scores = fs.readFileSync(new URL('./api/scores.js', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.15 大屏板块导航条取消置顶（不再 sticky 挡按钮）',
+      /html\.big-mode \.sidebar\{[\s\S]{0,300}?position:relative;top:auto;z-index:auto/.test(idx)
+      && !/html\.big-mode \.sidebar\{[\s\S]{0,300}?position:sticky;top:46px/.test(idx));
+    t('★v4.19.15 后端 me 支持管理员按 who/uid 指定查谁',
+      /const whoName = String\(req\.query\.who/.test(scores)
+      && /const whoUid = Number\(req\.query\.uid/.test(scores)
+      && /isAdmin && \(whoName \|\| whoUid\)/.test(scores)
+      && /function namesOfTarget/.test(scores)
+      && /s\.user_id = \$\{targetUid \|\| u\.id\}/.test(scores));
+    t('★v4.19.15 前端管理员切画像时拉目标人完整历史',
+      /function scApplyViewMe\(\)/.test(app)
+      && /meSelf: null/.test(app) && /viewMeCache: \{\}/.test(app)
+      && /\/scores\?action=me&who=/.test(app)
+      && /scApplyViewMe\(\);/.test(app));
+    t('★v4.19.15 切回本人恢复自己的历史数据',
+      /if\(!SC\.viewAs \|\| !row \|\| \(me && String\(me\.id\) === String\(row\.id\)\)\)/.test(app)
+      && /SC\.me = SC\.meSelf \|\| SC\.me/.test(app));
+    t('★v4.19.15 版本号四处同步（index/sw/worker/version）',
+      (idx.match(/v=41915/g) || []).length >= 5
+      && /var SITE_VERSION = '4\.19\.15'/.test(idx)
+      && /const SITE_VER = '4\.19\.15'/.test(sw)
+      && /const API_VER = '4\.19\.15'/.test(wk)
+      && ver.v === CUR_VER);
+    t('★v4.19.15 版本记录与公告齐全',
+      /version: '4\.19\.15'/.test(adm3) && /大屏导航不挡按钮与管理员看他人完整画像/.test(adm3)
+      && ver.items.length >= 3);
+    t('★v4.19.15 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.15'"), adm3.indexOf("version: '4.19.14'"));
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)

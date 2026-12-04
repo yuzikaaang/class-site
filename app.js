@@ -15501,6 +15501,9 @@ var SC = {
   exam: null,     /* 当前选中的考试 */
   rows: [],       /* 当前考试的全部成绩行 */
   me: null,       /* 我的历次成绩（趋势用） */
+  meSelf: null,   /* v4.19.15：管理员本人的历次成绩备份（切别人画像时 SC.me 会临时指向别人） */
+  viewMeCache: {},/* v4.19.15：管理员看别人画像时，按 uid|name 缓存那个人的历次成绩 */
+  viewMeKey: null,/* v4.19.15：当前 SC.me 指向的人（null=本人）；换考试后据此重新应用 */
   tab: 'board',   /* board 全班成绩单 | me 我的画像 */
   trendN: 'all',  /* 趋势看几次：3 | 5 | 'all'（只录大考，默认全部） */
   basis: 'graded',/* graded 总分赋分 | raw 总分原始 */
@@ -17124,7 +17127,7 @@ function scPickExam(id, keepName){
     SC.pkA = null; SC.pkB = null;
     /* v3.4.0：第二场考试若与新的当前考试相同，也一并清掉 */
     if(SC.pkExam2 != null && SC.pkExam2 === ex.id) SC.pkExam2 = null;
-    if(r[1] && r[1].items) SC.me = r[1].items;
+    if(r[1] && r[1].items){ SC.me = r[1].items; SC.meSelf = r[1].items; }
     /* v4.4.0/v4.19.9：换了考试，行 id 全变；画像「看谁」按姓名找回同一个人，
        找不到（这场没他成绩）才复位。 */
     scRestoreView(keepName);
@@ -18211,7 +18214,38 @@ function scViewRow(){
 function scViewPick(id){
   if(!scIsAdmin()) return;
   SC.viewAs = id ? String(id) : null;
+  scApplyViewMe();
   scRenderPane();
+}
+/* v4.19.15：管理员切到别人画像时，要让「我的画像」里的趋势 / 进退步 / 上线情况
+   都显示那个人的完整历史 —— 就像用那个人的账号登录一样。
+   后端 /scores?action=me 支持管理员传 who=姓名 & uid=数字 指定查谁；
+   这里按 uid|name 缓存，切回本人时恢复 SC.meSelf。 */
+function scApplyViewMe(){
+  if(!scIsAdmin()){ SC.me = SC.meSelf || SC.me; SC.viewMeKey = null; return; }
+  var row = scViewRow();
+  var me = scMyRow();
+  /* 看本人 / 没选中别人 → 用本人历次 */
+  if(!SC.viewAs || !row || (me && String(me.id) === String(row.id))){
+    SC.me = SC.meSelf || SC.me;
+    SC.viewMeKey = null;
+    return;
+  }
+  var key = (row.uid ? 'u' + row.uid : '') + '|' + String(row.name || '');
+  if(SC.viewMeKey === key && SC.me) return;      /* 已经是指定的这个人 */
+  if(SC.viewMeCache[key]){ SC.me = SC.viewMeCache[key]; SC.viewMeKey = key; return; }
+  /* 异步拉这个人的历次成绩 */
+  SC.viewMeCache[key] = null;                    /* 占位，避免重复请求 */
+  SC.viewMeKey = key;
+  var q = '/scores?action=me&who=' + encodeURIComponent(String(row.name || ''))
+        + (row.uid ? '&uid=' + encodeURIComponent(String(row.uid)) : '');
+  api(q).then(function(j){
+    SC.viewMeCache[key] = (j && j.items) ? j.items : [];
+    if(SC.viewMeKey === key){ SC.me = SC.viewMeCache[key]; scRenderPane(); }
+  }).catch(function(){
+    delete SC.viewMeCache[key];
+    if(SC.viewMeKey === key){ SC.me = SC.meSelf || SC.me; scRenderPane(); }
+  });
 }
 /* v4.14.0（站主第 1 条）：「查看画像」改成可搜索的自动补全。
    以前是 <select>：全班六十来号人要从头翻到尾，手机上更难找。
@@ -18455,6 +18489,7 @@ function scVPickChoose(i){
   /* 选中自己就把 viewAs 清掉：否则顶部会挂一条「正在看别人的画像」 */
   SC.viewAs = (me && String(me.id) === String(r.id)) ? null : String(r.id);
   scVPickClose();
+  scApplyViewMe();
   scRenderPane();
 }
 
@@ -18481,6 +18516,8 @@ function scMePickExam(v){
 }
 
 function scRenderMe(){
+  /* v4.19.15：管理员看别人画像时，先把 SC.me 切到那个人的完整历史（异步拉取后重绘） */
+  if(typeof scApplyViewMe === 'function') scApplyViewMe();
   var bar = scMeExamBar() + scViewBar();
   var meRow = scViewRow();
   if(!meRow){
