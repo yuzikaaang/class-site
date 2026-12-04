@@ -18213,7 +18213,10 @@ function scViewRow(){
 }
 function scViewPick(id){
   if(!scIsAdmin()) return;
-  SC.viewAs = id ? String(id) : null;
+  /* v4.19.15：和选人弹层 scVPickChoose 保持一致——选到本人就清空 viewAs，
+     否则顶部会一直挂「正在看别人的画像」，且 SC.me 也切不回本人数据。 */
+  var me = scMyRow();
+  SC.viewAs = (id && me && String(me.id) !== String(id)) ? String(id) : null;
   scApplyViewMe();
   scRenderPane();
 }

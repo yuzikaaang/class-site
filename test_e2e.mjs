@@ -15150,6 +15150,9 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.19.15 切回本人恢复自己的历史数据',
       /if\(!SC\.viewAs \|\| !row \|\| \(me && String\(me\.id\) === String\(row\.id\)\)\)/.test(app)
       && /SC\.me = SC\.meSelf \|\| SC\.me/.test(app));
+    t('★v4.19.15 两个切换入口选到本人都清空 viewAs',
+      /SC\.viewAs = \(id && me && String\(me\.id\) !== String\(id\)\) \? String\(id\) : null/.test(app)
+      && /SC\.viewAs = \(me && String\(me\.id\) === String\(r\.id\)\) \? null : String\(r\.id\)/.test(app));
     t('★v4.19.15 版本号四处同步（index/sw/worker/version）',
       (idx.match(/v=41915/g) || []).length >= 5
       && /var SITE_VERSION = '4\.19\.15'/.test(idx)
