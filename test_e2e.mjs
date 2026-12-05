@@ -15153,18 +15153,47 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.19.15 两个切换入口选到本人都清空 viewAs',
       /SC\.viewAs = \(id && me && String\(me\.id\) !== String\(id\)\) \? String\(id\) : null/.test(app)
       && /SC\.viewAs = \(me && String\(me\.id\) === String\(r\.id\)\) \? null : String\(r\.id\)/.test(app));
-    t('★v4.19.15 版本号四处同步（index/sw/worker/version）',
-      (idx.match(/v=41915/g) || []).length >= 5
-      && /var SITE_VERSION = '4\.19\.15'/.test(idx)
-      && /const SITE_VER = '4\.19\.15'/.test(sw)
-      && /const API_VER = '4\.19\.15'/.test(wk)
-      && ver.v === CUR_VER);
+    t('★v4.19.15 版本记录存在（历史版本，缓存参数由当前版断言）',
+      /version: '4\.19\.15'/.test(adm3)
+      && /大屏导航不挡按钮与管理员看他人完整画像/.test(adm3));
     t('★v4.19.15 版本记录与公告齐全',
       /version: '4\.19\.15'/.test(adm3) && /大屏导航不挡按钮与管理员看他人完整画像/.test(adm3)
       && ver.items.length >= 3);
     t('★v4.19.15 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.19.15'"), adm3.indexOf("version: '4.19.14'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
+          && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* ===== v4.19.16 —— 修复时钟音量调到零后滑块锁死 ===== */
+  {
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const wk = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    t('★v4.19.16 音量条变灰不再屏蔽鼠标事件',
+      /\.vol-row\.is-off\{opacity:\.42\}/.test(readClock())
+      && !/\.vol-row\.is-off\{[^}]*pointer-events/.test(readClock()));
+    t('★v4.19.16 翻页音效音量条仅音色关闭时灰化、可交互',
+      /paintFlipSnd/.test(readClock())
+      && /flipSndKey\(\) === 'off' \? ' is-off' : ''/.test(readClock()));
+    t('★v4.19.16 版本号四处同步（index/sw/worker/version）',
+      (idx.match(/v=\d{5,}/g) || []).length >= 5
+      && RE_SITE.test(idx)
+      && /const SITE_VER = '4\.19\.16'/.test(sw)
+      && /const API_VER = '4\.19\.16'/.test(wk)
+      && ver.v === CUR_VER);
+    t('★v4.19.16 版本记录与公告齐全',
+      /version: '4\.19\.16'/.test(adm3) && /修复时钟音量调到零后滑块锁死/.test(adm3)
+      && ver.items.length >= 3);
+    t('★v4.19.16 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.19.16'"), adm3.indexOf("version: '4.19.15'"));
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)

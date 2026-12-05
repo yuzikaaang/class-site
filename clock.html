@@ -473,8 +473,11 @@ body.bg-dark #hint,body.bg-black #hint,body.bg-navy #hint,body.bg-green #hint,bo
 .vol-row input[type=range]:focus-visible::-webkit-slider-thumb{
   box-shadow:0 0 0 4px rgba(224,138,76,.28);
 }
-/* 关掉音效后，音量条变灰 —— 免得让人以为拖了没用 */
-.vol-row.is-off{opacity:.42;pointer-events:none}
+/* 关掉音效后，音量条变灰 —— 免得让人以为拖了没用。
+   v4.19.16：去掉 pointer-events:none —— 站主把音量拖到 0 后会变灰，
+   但 pointer-events:none 让整行再也点不到，音量就调不回来了。
+   灰化只做视觉提示，滑块照常可拖，拖回大于 0 自动恢复。 */
+.vol-row.is-off{opacity:.42}
 
 .name-grid{display:grid;gap:8px}
 .name-grid label{display:flex;align-items:center;gap:8px;font-size:13px}
@@ -1323,7 +1326,7 @@ body.bg-dark .al-row .tx input,body.bg-black .al-row .tx input,body.bg-navy .al-
 </div>
 
 <script src="./auth-bus.js"></script>
-<script src="./fs-keep.js?v=41915" defer></script>
+<script src="./fs-keep.js?v=41916" defer></script>
 <script>
 /* ============================================================================
  * 全屏时钟逻辑（ES5，无依赖）
