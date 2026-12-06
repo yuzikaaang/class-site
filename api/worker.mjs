@@ -46,7 +46,7 @@ import { cors } from './_lib/http.js';
    于是回查永远对不上提交号、每次都红了 120 秒后判失败：job 红，线上其实是新的。
    所以加一个**由代码本身带出去**的版本号：只要线上换了代码，它就会变。
    纪律：每轮发布与前台 SITE_VERSION 同步（测试里有断言锁死两者相等）。 */
-const API_VER = '4.20.0';
+const API_VER = '4.21.0';
 
 /** 把 Workers 的 Request 适配成业务代码熟悉的形状 */
 async function adaptRequest(request, env) {
@@ -126,7 +126,11 @@ function makeResCollector() {
               每个 >127 的字节都变成替换字符（89 50 4E 47 → EF BF BD …），
               文件「看着有 200KB」却根本不是图片，浏览器解码失败、canvas 也画不上。
               Response 构造器原生支持 ArrayBuffer / Uint8Array（Buffer 属于后者）。 */
+        /* v4.21.0：分片文件下载走 ReadableStream 逐片吐，别把流 String 化 ——
+           否则 256MB 文件会被拼成一个巨型字符串，直接把 Worker 内存撑爆。 */
         if (body instanceof ArrayBuffer || body instanceof Uint8Array || ArrayBuffer.isView(body)) {
+          state.body = body;
+        } else if (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream) {
           state.body = body;
         } else {
           state.body = typeof body === 'string' ? body : String(body);

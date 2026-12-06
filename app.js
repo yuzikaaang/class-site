@@ -26763,6 +26763,11 @@ function openFiles(){
   var admTab = flEl('flTabAdmin');
   if(admTab) admTab.style.display = isAdmin() ? '' : 'none';
   if(!isAdmin() && FL.tab === 'admin') FL.tab = 'up';
+  /* v4.21.0：管理员提示「不限大小」，普通用户仍显示 24MB 上限 */
+  var dropTip = flEl('flDropTip');
+  if(dropTip) dropTip.textContent = flBigOK()
+    ? '支持批量选取或多文件拖入　·　管理员传大文件自动分片、不限大小　·　单个取件码最多容纳 20 个文件'
+    : '支持批量选取或多文件拖入　·　单个文件不超过 24MB　·　单个取件码最多容纳 20 个文件';
   flShowDone(false);
   flTab(FL.tab || 'up');
   FL.pending = 0;
@@ -27071,6 +27076,16 @@ function flOptMeta(){
    取用设置可以设置 1~50 次或者不限」。
    （600MB 需要 R2，KV 单值硬上限 25MiB，所以先到 24MB，50MB 那条兜底逻辑留在后端。） */
 var FL_MAX = 24 * 1024 * 1024;
+/* v4.21.0：管理员「不限大小」——走分片通道，单片 8MB（与后端 CHUNK_SIZE 一致），
+   最多 512 片 ≈ 4GB。普通用户的 FL_MAX 仍是 24MB，不受影响。 */
+var FL_CHUNK = 8 * 1024 * 1024;
+var FL_ADM_MAX = FL_CHUNK * 512;
+function flBigOK(){ try{ return (typeof isAdmin === 'function') && isAdmin(); }catch(e){ return false; } }
+function flCanUpload(size){
+  var n = Number(size) || 0;
+  if(n <= FL_MAX) return true;
+  return flBigOK() && n <= FL_ADM_MAX;   /* 只有管理员能越过 24MB */
+}
 /* v4.16.6（站主原话）：「有时候我可能是拖两个进去，或者我拖一个进去，但是每次只传了
    一个，另一个没有传进去。我想一个取件码就可以同时取多个文件……你放进去不要立马上传，
    下面再新增一个上传按钮，点击之后才一项一项慢慢上传。文件名可以修改，只支持改前面
@@ -27103,7 +27118,10 @@ function flQueueAdd(files){
     var f = arr[i];
     if(!f) continue;
     if(FL.q.length >= FL_MAX_ITEMS){ skipped.push(f.name + '（一次最多 ' + FL_MAX_ITEMS + ' 个）'); continue; }
-    if(Number(f.size) > FL_MAX){ skipped.push(f.name + '（' + flBytes(f.size) + '，超过 24MB）'); continue; }
+    if(!flCanUpload(f.size)){
+      skipped.push(f.name + '（' + flBytes(f.size) + '，超过 24MB；只有管理员能传更大的文件）');
+      continue;
+    }
     var sp = flSplitName(f.name || '未命名文件');
     FL.q.push({ f: f, main: sp.main, ext: sp.ext, size: Number(f.size) || 0 });
     added++;
@@ -27146,6 +27164,8 @@ function flQueueClear(){
 
 /* 一个文件一个请求。第一个不带 code → 新建取件码；后面的带上 code+delKey 往同一批里加 */
 function flUploadOne(it, opt){
+  /* v4.21.0：管理员的大文件（>24MB）走分片通道 */
+  if(Number(it.f && it.f.size) > FL_MAX && flBigOK()) return flUploadChunked(it, opt);
   return new Promise(function(resolve, reject){
     var memo = (flEl('flMemo') || {}).value || '';
     var qs = 'action=upb'
@@ -27184,6 +27204,86 @@ function flUploadOne(it, opt){
       reject(e);
     };
     xhr.send(it.f);
+  });
+}
+
+/* ---------------- v4.21.0 管理员分片上传（大文件 > 24MB） ----------------
+   后端 KV 单值上限 25MiB，所以大文件必须切成 8MB 一片分次传：
+     upchunk-start（拿 code/itemId）→ 逐片 upchunk（带 Bearer 令牌）→ upchunk-end
+   返回结构和普通 flUploadOne 一致，上面的队列逻辑不用改。 */
+function flAdminToken(){ try{ return (AUTH && AUTH.token) || ''; }catch(e){ return ''; } }
+function flChunkPost(action, body){
+  return fetch(flBase() + '/api/files?action=' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + flAdminToken() },
+    body: JSON.stringify(body || {}),
+  }).then(function(r){ return r.json().then(function(j){ return { s: r.status, j: j }; }).catch(function(){ return { s: r.status, j: null }; }); });
+}
+/* 传单片：XHR 才有上传进度；APP 端把分片切片成 Blob 逐个发 */
+function flChunkPut(code, itemId, part, blob, onProg){
+  return new Promise(function(resolve, reject){
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', flBase() + '/api/files?action=upchunk'
+      + '&code=' + encodeURIComponent(code)
+      + '&item=' + encodeURIComponent(itemId)
+      + '&part=' + part, true);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.setRequestHeader('Authorization', 'Bearer ' + flAdminToken());
+    xhr.upload.onprogress = function(e){
+      if(e.lengthComputable && onProg) onProg(e.loaded / e.total);
+    };
+    xhr.onload = function(){
+      var j = null;
+      try{ j = JSON.parse(xhr.responseText || '{}'); }catch(e){ j = null; }
+      if(xhr.status === 200 && j && j.ok){ resolve(j); return; }
+      var err = new Error((j && j.error) || ('分片上传失败（HTTP ' + xhr.status + '）'));
+      err.status = xhr.status;
+      reject(err);
+    };
+    xhr.onerror = function(){ var e = new Error('网络断了，分片没传上去。'); e.status = 0; reject(e); };
+    xhr.send(blob);
+  });
+}
+function flUploadChunked(it, opt){
+  var file = it.f, size = Number(file.size) || 0;
+  var parts = Math.max(1, Math.ceil(size / FL_CHUNK));
+  var memo = (flEl('flMemo') || {}).value || '';
+  var start = {
+    name: flItemName(it), type: file.type || 'application/octet-stream',
+    size: size, parts: parts, ttl: String(FL.ttl || 3), maxGet: String(FL.maxGet || 0), memo: memo,
+  };
+  if(opt && opt.code){
+    start.code = opt.code; start.delKey = opt.delKey || '';
+  }else{
+    var meta = flOptMeta();
+    start.custom = meta.custom; start.owner = meta.owner; start.edit = meta.edit ? 1 : 0;
+  }
+  return flChunkPost('upchunk-start', start).then(function(o){
+    if(o.s !== 200 || !o.j || !o.j.ok){
+      var e0 = new Error((o.j && o.j.error) || '开始分片上传失败');
+      e0.status = (o.s || 500) === 401 || o.s === 403 ? o.s : 500;  /* 别触发老通道兜底 */
+      throw e0;
+    }
+    var j = o.j, code = j.code, delKey = j.delKey, itemId = j.itemId, p = 0;
+    function next(){
+      if(p >= parts){
+        return flChunkPost('upchunk-end', { code: code, item: itemId }).then(function(e){
+          if(e.s !== 200 || !e.j || !e.j.ok){
+            var ee = new Error((e.j && e.j.error) || '分片收尾失败');
+            ee.status = 500;
+            throw ee;
+          }
+          return j;   /* 结构与 flUploadOne 返回一致 */
+        });
+      }
+      var from = p * FL_CHUNK, to = Math.min(size, from + FL_CHUNK);
+      var blob = file.slice(from, to);
+      var cur = p;
+      return flChunkPut(code, itemId, cur, blob, function(f){
+        if(opt && opt.onProg) opt.onProg((cur + Math.max(0, Math.min(1, f))) / parts);
+      }).then(function(){ p++; return next(); });
+    }
+    return next();
   });
 }
 
@@ -27272,8 +27372,10 @@ function flUploadQueueDo(){
       FL.pending += Number(j.size) || 0;
       idx++; step();
     }).catch(function(e){
-      /* 后端还是老版本（认不出 upb）→ 只有单个文件时才退回老通道 */
-      if(idx === 0 && q.length === 1 && (!e.status || e.status === 400 || e.status === 404
+      /* 后端还是老版本（认不出 upb）→ 只有单个「小文件」时才退回老通道。
+         大文件走分片、老通道也接不住，直接报错别误导。 */
+      if(idx === 0 && q.length === 1 && Number(it.f.size) <= 15 * 1024 * 1024
+          && (!e.status || e.status === 400 || e.status === 404
           || e.status === 405 || e.status === 415)){
         flUploadLegacy(it.f, (flEl('flMemo') || {}).value || '', flItemName(it)).then(function(j){
           ids.code = j.code; ids.delKey = j.delKey; first = j;
@@ -27354,7 +27456,7 @@ function flAppendUpload(files, append){
     if(i >= arr.length){ finish(); return; }
     var f = arr[i];
     if(have + okd.length >= maxItems){ fails.push(f.name + '（超过 ' + maxItems + ' 个）'); i++; step(); return; }
-    if(Number(f.size) > FL_MAX){ fails.push(f.name + '（超过 24MB）'); i++; step(); return; }
+    if(!flCanUpload(f.size)){ fails.push(f.name + '（超过 24MB，只有管理员能传更大的）'); i++; step(); return; }
     var sp = flSplitName(f.name || '未命名文件');
     flUploadOne({ f: f, main: sp.main, ext: sp.ext, size: f.size }, { code: append.code, delKey: append.delKey })
       .then(function(j){
@@ -27463,6 +27565,11 @@ function flQuery(){
       var j = o.j || {};
       if(o.s !== 200 || !j.ok){
         flMsg('flMsg2', 'err', j.error || '没查到这个取件码。');
+        return;
+      }
+      /* v4.21.0：分批文件还没传完，先别放行下载 */
+      if(j.ready === false){
+        flMsg('flMsg2', '', '这个文件正在上传中（还有 ' + (j.pending || 1) + ' 项没传完），传完了再来取。');
         return;
       }
       flMsg('flMsg2', '', '');

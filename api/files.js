@@ -68,6 +68,30 @@ const KBC = 'fbc:';
 const KBT = 'fbt:';
 const MAX_ITEMS = 20;                    /* 一个取件码最多挂 20 个文件 */
 
+/* ============================================================================
+ * v4.21.0：管理员「不限大小」上传 —— 分片直存
+ * ----------------------------------------------------------------------------
+ * 站主原话：「管理员传文件可以不受限制……大于目前的限制……超了单次上传量，
+ *   想办法分步上传。管理员最大256兆。不限制算了，也没有什么最大了。」
+ *
+ * 为什么必须分片：KV 单值硬上限 25MiB，Workers 单次请求体也有上限，所以一个
+ *   256MB 的文件无论怎么「直传」都塞不进一个 KV 值。唯一可行的路子是把它切成
+ *   多片（每片 ≤ CHUNK_SIZE），各自存成一个 KV 键，下载时按序流式拼回去。
+ *
+ * 权限：只有管理员能用分片通道（upchunk-start / upchunk / upchunk-end）。
+ *   普通用户仍走原来的 upb，单件 24MB 上限不变 —— 站主要的就是「管理员不限、
+ *   普通用户仍受限」。分片字节键不带 size 元数据，仍由批次元数据统一计容量，
+ *   所以 kvUsage 不会把它们算两遍。
+ *
+ * 键：KPT + code + ':' + itemId + ':' + partNo —— 第 N 片的原始字节。
+ *   批次 item 记 { chunked:true, parts:总数, size:总大小, up:'open|done' }：
+ *   up='done' 之前取件时提示「还在上传」，避免下到半截文件。
+ * ========================================================================= */
+const KPT = 'kpt:';
+const CHUNK_SIZE = 8 * 1024 * 1024;     /* 每片 8MB，远低于 KV 25MiB 上限 */
+const MAX_PARTS = 512;                  /* 512 片 × 8MB = 4GB，够站主的「不限」 */
+const CHUNK_TTL = 15 * 86400;           /* 未完成分片 15 天后过期，防止烂尾占空间 */
+
 /* v4.16.7：
      FAL — 谁传的（uploader 名 / 登录用户），管理端「按用户分组」要用；
      edit — 是否允许管理员改动（默认开；传了 edit=0 就关）。
@@ -223,6 +247,12 @@ async function dropBatch(kv, code) {
   if (b) {
     for (const it of (b.items || [])) {
       try { await kv.delete(KBI + code + ':' + it.id); } catch (e) {}
+      /* v4.21.0：分片项逐个清掉 KPT 片键，别留下烂尾占空间 */
+      if (it && it.chunked) {
+        for (let p = 0; p < Number(it.parts || 0); p++) {
+          try { await kv.delete(KPT + code + ':' + it.id + ':' + p); } catch (e) {}
+        }
+      }
     }
   }
   try { await kv.delete(KBS + code); } catch (e) {}
@@ -404,11 +434,22 @@ export default async function handler(req, res) {
       if (cur.kind === 'batch') {
         await putBatch(kv, code, cur.rec);
         for (const it of (cur.rec.items || [])) {
-          try {
-            const kk = KBI + code + ':' + it.id;
-            const raw = await kv.get(kk);
-            if (raw) await kv.put(kk, raw, { expirationTtl: batchLeftSec(cur.rec), metadata: { at: base, batch: code } });
-          } catch (e) {}
+          if (it && it.chunked) {
+            /* v4.21.0：分片项的每一片都要续期，否则改天数后文件先没了 */
+            for (let p = 0; p < Number(it.parts || 0); p++) {
+              try {
+                const kk = KPT + code + ':' + it.id + ':' + p;
+                const raw = await kv.get(kk, 'arrayBuffer');
+                if (raw) await kv.put(kk, raw, { expirationTtl: Math.max(60, Math.floor((cur.rec.exp - Date.now()) / 1000)), metadata: { at: base, batch: code } });
+              } catch (e) {}
+            }
+          } else {
+            try {
+              const kk = KBI + code + ':' + it.id;
+              const raw = await kv.get(kk);
+              if (raw) await kv.put(kk, raw, { expirationTtl: batchLeftSec(cur.rec), metadata: { at: base, batch: code } });
+            } catch (e) {}
+          }
         }
       } else {
         await saveLegacy(kv, code, cur.rec);
@@ -430,10 +471,21 @@ export default async function handler(req, res) {
         const b = cur.rec;
         const left = batchLeftSec(b);
         for (const it of (b.items || [])) {
-          try {
-            const raw = await kv.get(KBI + code + ':' + it.id, 'arrayBuffer');
-            if (raw) await kv.put(KBI + newCode + ':' + it.id, raw, { expirationTtl: left, metadata: { at: b.at, batch: newCode } });
-          } catch (e) {}
+          if (it && it.chunked) {
+            /* v4.21.0：分片项的每一片都迁到新取件码下面 */
+            for (let p = 0; p < Number(it.parts || 0); p++) {
+              try {
+                const raw = await kv.get(KPT + code + ':' + it.id + ':' + p, 'arrayBuffer');
+                if (raw) await kv.put(KPT + newCode + ':' + it.id + ':' + p, raw, { expirationTtl: left, metadata: { at: b.at, batch: newCode } });
+                try { await kv.delete(KPT + code + ':' + it.id + ':' + p); } catch (e2) {}
+              } catch (e) {}
+            }
+          } else {
+            try {
+              const raw = await kv.get(KBI + code + ':' + it.id, 'arrayBuffer');
+              if (raw) await kv.put(KBI + newCode + ':' + it.id, raw, { expirationTtl: left, metadata: { at: b.at, batch: newCode } });
+            } catch (e) {}
+          }
         }
         await putBatch(kv, newCode, b);
         let gets = 0;
@@ -567,6 +619,157 @@ export default async function handler(req, res) {
       ttl, maxGet, exp: batch.exp, owner, edit,
       quota: { used: usage.used + size, cap: SOFT_QUOTA },
     });
+  }
+
+  /* ---------------- v4.21.0 管理员分片上传 ----------------
+     三步：start（建批次 / 追加项，拿到 code + itemId）→ put（逐片传字节）
+           → end（标记这项传完，之后才允许取件）。
+     每一步都要管理员令牌；普通用户即使拿到接口也过不了 adminGuard。 */
+
+  /* ① 开一个分片项：新批次（不带 code）或往已有批次追加（带 code+delKey） */
+  if (method === 'POST' && action === 'upchunk-start') {
+    const me = await adminGuard(req, res);
+    if (!me) return;
+    let body = {};
+    try { body = JSON.parse(req.body || '{}'); } catch (e) { return bad(res, 400, '请求格式不对'); }
+    const name = String(body.name || '未命名文件').slice(0, 120);
+    const type = String(body.type || 'application/octet-stream').slice(0, 120);
+    const total = Math.floor(Number(body.size) || 0);
+    const parts = Math.floor(Number(body.parts) || 0);
+    if (total <= 0 || parts <= 0 || parts > MAX_PARTS) {
+      return bad(res, 400, '分片数量不合法（1~' + MAX_PARTS + ' 片）');
+    }
+    if (total > CHUNK_SIZE * MAX_PARTS) return bad(res, 413, '文件超过分片通道上限');
+    const ttl = normTtl(body.ttl, total);
+    const maxGet = normMax(body.maxGet);
+    const memo = String(body.memo || '').slice(0, 60);
+    const at = Date.now();
+    const owner = normOwner(body.owner || (me.displayName || me.username));
+    const edit = String(body.edit || '1') !== '0';
+    const usage = await kvUsage(kv);
+    if (usage.used + total > SOFT_QUOTA) {
+      return bad(res, 507,
+        '存储快满了（已用 ' + mb(usage.used) + 'MB / ' + mb(SOFT_QUOTA) + 'MB），'
+        + '先到「历史」里删掉一些再传。');
+    }
+
+    /* 追加到已有批次：只登记一个「还在传」的分片项，字节随后到 */
+    const addCode = String(body.code || '').toUpperCase().trim();
+    if (addCode) {
+      if (!/^[2-9A-HJ-NP-Z]{6}$/.test(addCode)) return bad(res, 400, '取件码格式不对');
+      const b = await readBatch(kv, addCode);
+      if (!b) return bad(res, 404, '这个取件码不存在或已经过期');
+      if (b.del && b.del !== String(body.delKey || '')) return bad(res, 403, '删除口令不对，不能往这个取件码里加文件');
+      if ((b.items || []).length >= MAX_ITEMS) {
+        return bad(res, 400, '一个取件码最多放 ' + MAX_ITEMS + ' 个文件，分两次传吧');
+      }
+      const item = {
+        id: randStr(4), name, type, size: total, at,
+        chunked: true, parts, up: 'open',
+      };
+      b.items.push(item);
+      await putBatch(kv, addCode, b);
+      return ok(res, {
+        code: addCode, delKey: b.del, itemId: item.id, name, size: total,
+        index: b.items.length - 1, count: b.items.length,
+        ttl: b.ttl, maxGet: Number(b.maxGet || 0), exp: b.exp,
+        owner: b.owner || '未署名', edit: b.edit !== false,
+      });
+    }
+
+    /* 新批次：自定义码（至少两位大写 + 全库查重）或随机码 */
+    const custom = String(body.custom || '').toUpperCase().trim();
+    let code;
+    if (custom) {
+      if (!validCustom(custom)) return bad(res, 400, '自定义取件码要 6 位、至少含两位大写字母');
+      if (await codeTaken(kv, custom)) return bad(res, 409, '这个取件码已经有人用了，换一个吧');
+      code = custom;
+    } else {
+      code = randStr(6);
+    }
+    const delKey = randStr(20);
+    const item = {
+      id: randStr(4), name, type, size: total, at,
+      chunked: true, parts, up: 'open',
+    };
+    const batch = {
+      v: 4, kind: 'files', at, exp: at + ttl * 86400000, ttl, maxGet, memo, del: delKey,
+      owner, edit, items: [item],
+    };
+    await putBatch(kv, code, batch);
+    return ok(res, {
+      code, delKey, itemId: item.id, name, size: total, index: 0, count: 1,
+      ttl, maxGet, exp: batch.exp, owner, edit,
+    });
+  }
+
+  /* ② 传一片：body 是这一片的原始字节（application/octet-stream） */
+  if (method === 'POST' && action === 'upchunk') {
+    const me = await adminGuard(req, res);
+    if (!me) return;
+    const buf = req.__rawBuf;
+    if (!buf || !buf.byteLength) return bad(res, 400, '没有收到分片内容');
+    if (buf.byteLength > CHUNK_SIZE + 1024) return bad(res, 413, '单片超过 8MB');
+    const code = String(q.code || '').toUpperCase().trim();
+    const itemId = String(q.item || '');
+    const part = Math.floor(Number(q.part));
+    if (!/^[2-9A-HJ-NP-Z]{6}$/.test(code) || !itemId || !isFinite(part) || part < 0) {
+      return bad(res, 400, '分片参数不对');
+    }
+    const b = await readBatch(kv, code);
+    if (!b) return bad(res, 404, '取件码不存在或已过期');
+    const it = (b.items || []).find((x) => String(x.id) === itemId);
+    if (!it || !it.chunked) return bad(res, 404, '没有这个分片任务');
+    if (part >= Number(it.parts || 0)) return bad(res, 400, '分片序号越界');
+    try {
+      await kv.put(KPT + code + ':' + itemId + ':' + part, buf, {
+        expirationTtl: CHUNK_TTL,
+        metadata: { at: it.at || b.at, batch: code },
+      });
+    } catch (e) {
+      return bad(res, 500, '分片没存上：' + (e && e.message ? e.message : '未知错误'));
+    }
+    return ok(res, { code, itemId, part, size: buf.byteLength });
+  }
+
+  /* ③ 收尾：全部片都在了才把 item 标成 done，取件时据此放行 */
+  if (method === 'POST' && action === 'upchunk-end') {
+    const me = await adminGuard(req, res);
+    if (!me) return;
+    let body = {};
+    try { body = JSON.parse(req.body || '{}'); } catch (e) { return bad(res, 400, '请求格式不对'); }
+    const code = String(body.code || '').toUpperCase().trim();
+    const itemId = String(body.item || '');
+    if (!/^[2-9A-HJ-NP-Z]{6}$/.test(code) || !itemId) return bad(res, 400, '分片参数不对');
+    const b = await readBatch(kv, code);
+    if (!b) return bad(res, 404, '取件码不存在或已过期');
+    const it = (b.items || []).find((x) => String(x.id) === itemId);
+    if (!it || !it.chunked) return bad(res, 404, '没有这个分片任务');
+    const parts = Number(it.parts || 0);
+    /* 逐片确认已在 KV 里（get 带 arrayBuffer，只探存在，不落盘） */
+    for (let p = 0; p < parts; p++) {
+      let piece = null;
+      try { piece = await kv.get(KPT + code + ':' + itemId + ':' + p, 'arrayBuffer'); } catch (e) { piece = null; }
+      if (!piece) return bad(res, 409, '第 ' + (p + 1) + ' 片还没到，先把它传完');
+    }
+    it.up = 'done';
+    it.at = it.at || Date.now();
+    await putBatch(kv, code, b);
+    return ok(res, {
+      code, delKey: b.del, itemId, name: it.name, size: it.size, parts,
+      count: (b.items || []).length,
+    });
+  }
+
+  /* ④ 取件前检查某一批里有没有还没传完的分片项：
+     有一项 open 就整体拦下，避免对方下到半截文件。 */
+  if (method === 'GET' && action === 'chunk-status') {
+    const code = String(q.code || '').toUpperCase().trim();
+    if (!/^[2-9A-HJ-NP-Z]{6}$/.test(code)) return bad(res, 400, '取件码格式不对');
+    const b = await readBatch(kv, code);
+    if (!b) return bad(res, 404, '取件码不存在或已过期');
+    const pending = (b.items || []).filter((x) => x && x.chunked && x.up !== 'done');
+    return ok(res, { code, ready: pending.length === 0, pending: pending.length });
   }
 
   /* ---------------- 上传（文本 / 老 base64 通道） ---------------- */
@@ -773,6 +976,17 @@ export default async function handler(req, res) {
         try { await kv.put(KBC + pc, String(gets + 1), { expirationTtl: batchLeftSec(pb) }); } catch (e) {}
         gets += 1;
       }
+      /* v4.21.0：有分片项还没传完 → 告诉前端「稍等」，这一批先不放行下载，
+         免得对方拿到半截文件。计数/票据也不发，等传完再说。 */
+      const pending = items.filter((x) => x && x.chunked && x.up !== 'done');
+      if (pending.length) {
+        return ok(res, {
+          code: pc, kind: 'files', count: items.length, items,
+          ttl: pb.ttl, exp: pb.exp, at: pb.at, memo: pb.memo || '',
+          maxGet, gets, left: maxGet ? Math.max(0, maxGet - gets) : null,
+          ticket: '', ready: false, pending: pending.length,
+        });
+      }
       let tk = '';
       try { tk = String(await kv.get(KBT + pc) || ''); } catch (e) { tk = ''; }
       if (!tk) {
@@ -785,7 +999,7 @@ export default async function handler(req, res) {
         code: pc, kind: 'files', count: items.length, items,
         ttl: pb.ttl, exp: pb.exp, at: pb.at, memo: pb.memo || '',
         maxGet, gets, left: maxGet ? Math.max(0, maxGet - gets) : null,
-        ticket: tk,
+        ticket: tk, ready: true,
       });
     }
 
@@ -876,6 +1090,41 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'private, max-age=0, no-store');
       res.end(batchPage(code, dlb, myTk));
+      return;
+    }
+
+    /* v4.21.0：分片项 —— 按序号把 8 MB 一片拼成流式响应。
+       用 ReadableStream 逐片吐，Worker 内存只占一片，256MB 文件也不会爆。
+       直接下载链接绕过 pick，所以这里再挡一次「还没传完」。 */
+    if (target.chunked) {
+      if (target.up !== 'done') {
+        return bad(res, 409, '这个文件还在上传中，等对方传完再取');
+      }
+      const parts = Number(target.parts || 0);
+      let pieceAt = 0;
+      const pieceStream = new ReadableStream({
+        async pull(ctrl) {
+          /* 一次性把余下片都读进来也行，但一片一片 pull 最省内存 */
+          try {
+            const buf = await kv.get(KPT + code + ':' + target.id + ':' + pieceAt, 'arrayBuffer');
+            if (!buf) { ctrl.error(new Error('分片丢失')); return; }
+            ctrl.enqueue(buf instanceof ArrayBuffer ? new Uint8Array(buf) : buf);
+            pieceAt++;
+            if (pieceAt >= parts) ctrl.close();
+          } catch (e) {
+            ctrl.error(e);
+          }
+        },
+      });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', /^(image|application\/pdf|audio\/|video\/)/i.test(String(target.type || ''))
+        ? String(target.type) : 'application/octet-stream');
+      res.setHeader('Content-Disposition', cdHeader(target.name || '文件'));
+      /* 分片项 size 记的是总大小，直接拿来当 Content-Length，浏览器进度条才准 */
+      res.setHeader('Content-Length', String(Number(target.size) || 0));
+      res.setHeader('Cache-Control', 'private, max-age=0, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.end(pieceStream);
       return;
     }
 

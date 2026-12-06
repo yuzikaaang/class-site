@@ -15207,17 +15207,14 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const wk = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
     const clock = fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8');
-    /* 四处版本号 + 缓存参数 4200 */
-    t('★v4.20.0 中版本号四处同步',
-      /var SITE_VERSION = '4\.20\.0'/.test(idx)
-      && /var SITE_VERSION = '4\.20\.0'/.test(adm)
-      && /const SITE_VER = '4\.20\.0'/.test(sw)
-      && /const API_VER = '4\.20\.0'/.test(wk)
-      && ver.v === '4.20.0');
-    t('★v4.20.0 缓存参数 v=4200 覆盖主站/后台/时钟',
-      (idx.match(/v=4200/g) || []).length >= 6
-      && (adm.match(/v=4200/g) || []).length >= 4
-      && /v=4200/.test(clock));
+    /* 版本号已升到 4.21.0：历史版本记录仍在，缓存参数随当前版本走 */
+    t('★v4.20.0 版本记录仍在',
+      /version: '4\.20\.0'/.test(adm3)
+      && /全站精致化/.test(adm3));
+    t('★v4.20.0 缓存参数 v=4210 覆盖主站/后台/时钟',
+      (idx.match(/v=4210/g) || []).length >= 6
+      && (adm.match(/v=4210/g) || []).length >= 4
+      && /v=4210/.test(clock));
     /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
     t('★v4.20.0 主站精致化层齐全',
       /v4\.20\.0 精致化层/.test(idx)
@@ -15251,6 +15248,83 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.20.0 公告条目均不超过 28 汉字且无禁词',
       (function(){
         const block = adm3.slice(adm3.indexOf("version: '4.20.0'"), adm3.indexOf("version: '4.19.16'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length >= 1 && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)));
+      })());
+  }
+
+  /* ===== v4.21.0 —— 文件中转站：管理员分片上传超大文件 ===== */
+  {
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const adm = fs.readFileSync(new URL('./admin.html', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const wk = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const files = fs.readFileSync(new URL('./api/files.js', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+
+    /* 四处版本号 + 缓存参数 4210 */
+    t('★v4.21.0 版本号四处同步',
+      /var SITE_VERSION = '4\.21\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.21\.0'/.test(adm)
+      && /const SITE_VER = '4\.21\.0'/.test(sw)
+      && /const API_VER = '4\.21\.0'/.test(wk)
+      && ver.v === '4.21.0');
+    t('★v4.21.0 缓存参数 v=4210 覆盖主站/后台/时钟',
+      (idx.match(/v=4210/g) || []).length >= 6
+      && (adm.match(/v=4210/g) || []).length >= 4
+      && /v=4210/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+
+    /* 后端：分片键 / 三个动作 / 仅管理员 / 流式下载 / 老上限保留 */
+    t('★v4.21.0 后端分片上传动作齐全且仅管理员',
+      /const KPT = 'kpt:'/.test(files)
+      && /const CHUNK_SIZE = 8 \* 1024 \* 1024/.test(files)
+      && /action === 'upchunk-start'/.test(files)
+      && /action === 'upchunk'/.test(files)
+      && /action === 'upchunk-end'/.test(files)
+      && /action === 'chunk-status'/.test(files)
+      && (files.match(/await adminGuard\(req, res\)/g) || []).length >= 4);
+    t('★v4.21.0 后端流式拼接下载并保留普通用户 24MB 上限',
+      /new ReadableStream\(\{/.test(files)
+      && /kv\.get\(KPT \+ code/.test(files)
+      && /const MAX_BYTES = 24 \* 1024 \* 1024/.test(files)
+      && /const MAX_BYTES_LEGACY = 15 \* 1024 \* 1024/.test(files));
+    t('★v4.21.0 Worker 响应体放行 ReadableStream 不 String 化',
+      /body instanceof ReadableStream/.test(wk)
+      && /state\.body = body/.test(wk));
+    t('★v4.21.0 改码/改天数/删除都连分片一起处理',
+      /it\.chunked/.test(files)
+      && /KPT \+ newCode/.test(files)
+      && /KPT \+ code \+ ':' \+ it\.id \+ ':' \+ p/.test(files));
+
+    /* 前端：管理员分片流程 + 普通用户 24MB 上限 */
+    t('★v4.21.0 前端分片上传流程齐全',
+      /var FL_CHUNK = 8 \* 1024 \* 1024/.test(app)
+      && /function flCanUpload\(size\)/.test(app)
+      && /function flUploadChunked\(it, opt\)/.test(app)
+      && /function flChunkPut\(/.test(app)
+      && /Number\(it\.f && it\.f\.size\) > FL_MAX && flBigOK\(\)/.test(app)
+      && /'Authorization': 'Bearer ' \+ flAdminToken\(\)/.test(app));
+    t('★v4.21.0 普通用户仍限 24MB、管理提示按身份切换',
+      /var FL_MAX = 24 \* 1024 \* 1024/.test(app)
+      && /超过 24MB；只有管理员能传更大的文件/.test(app)
+      && /id="flDropTip"/.test(idx)
+      && /管理员传大文件自动分片、不限大小/.test(app));
+    t('★v4.21.0 取件未传完不放行下载',
+      /j\.ready === false/.test(app)
+      && /target\.up !== 'done'/.test(files));
+
+    /* 版本记录与公告 */
+    t('★v4.21.0 版本记录与公告齐全',
+      /version: '4\.21\.0'/.test(adm3) && /分片上传/.test(adm3)
+      && ver.items.length >= 4);
+    t('★v4.21.0 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const a = adm3.indexOf("version: '4.21.0'");
+        const b = adm3.indexOf("version: '4.20.0'");
+        const block = adm3.slice(a, b);
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length >= 1 && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)));
