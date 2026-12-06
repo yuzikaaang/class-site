@@ -6724,7 +6724,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=41916">
+<link rel="stylesheet" href="./pg.css?v=4200">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -6768,6 +6768,72 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   #clsSplash .clsp-ringwrap,#clsSplash .clsp-ring{width:112px;height:112px}
   #clsSplash .clsp-pct{font-size:25px}
   #clsSplash .clsp-t1{font-size:1rem}
+}
+
+/* ============================================================
+ * v4.20.0 精致化层（中版本 · 只增质感、不改风格 / 色值 / 布局 / 字号）
+ * 纪律：全部复用现有 token；只用空闲伪元素；不动 .card 的 transform 与
+ *       ::after 流光（那里已有动画，重复叠加会冲突）；逐条可单独回退。
+ * ============================================================ */
+/* ① 细滚动条：暖橙，与主题同源（Webkit + 标准两套） */
+html{scrollbar-color:rgba(194,65,12,.35) transparent;scrollbar-width:thin}
+html::-webkit-scrollbar,.content::-webkit-scrollbar{width:9px;height:9px}
+html::-webkit-scrollbar-track,.content::-webkit-scrollbar-track{background:transparent}
+html::-webkit-scrollbar-thumb,.content::-webkit-scrollbar-thumb{
+  background:rgba(194,65,12,.32);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+html::-webkit-scrollbar-thumb:hover,.content::-webkit-scrollbar-thumb:hover{background:rgba(194,65,12,.55);background-clip:padding-box}
+.dark html::-webkit-scrollbar-thumb{background:rgba(251,146,60,.32);background-clip:padding-box}
+
+/* ② 侧栏按钮：hover 左侧指示条 + 右滑微动（.active 由脚本控制，不抢占） */
+.side-btn{position:relative;overflow:hidden}
+.side-btn::before{content:'';position:absolute;left:0;top:50%;width:3px;height:0;
+  border-radius:0 3px 3px 0;background:var(--grad-a);transform:translateY(-50%);
+  transition:height var(--t-base) var(--ease-out);pointer-events:none}
+.side-btn:not(.active):hover::before{height:58%}
+.side-btn:not(.active):hover{padding-left:18px}
+
+/* ③ 班徽：柔和光环呼吸（只加 box-shadow，不动布局） */
+.logo::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 0 0 rgba(249,115,22,.42);animation:logoRing 3.4s var(--ease-out) infinite}
+@keyframes logoRing{0%{box-shadow:0 0 0 0 rgba(249,115,22,.42)}70%{box-shadow:0 0 0 12px rgba(249,115,22,0)}100%{box-shadow:0 0 0 0 rgba(249,115,22,0)}}
+
+/* ④ 图标容器光泽扫过：日报图标 / 大屏功能图标（均用空闲伪元素） */
+.daily-icon,.big-tile .bt-ico{position:relative;overflow:hidden}
+.daily-icon::after,.big-tile .bt-ico::after{content:'';position:absolute;top:-60%;left:-40%;
+  width:60%;height:220%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.42),transparent);
+  transform:rotate(18deg);pointer-events:none;opacity:0;transition:opacity var(--t-base)}
+.daily-card:hover .daily-icon::after,.big-tile:hover .bt-ico::after{opacity:1;
+  animation:icoSheen .7s var(--ease-out)}
+@keyframes icoSheen{from{left:-40%}to{left:130%}}
+.big-tile:hover .bt-ico{transform:scale(1.06)}
+.big-tile .bt-ico{transition:transform var(--t-base) var(--ease-out)}
+
+/* ⑤ 内容卡 hover 抬升：公告 / 日报 / 一言 / 学习卡（原本无 hover 反馈） */
+.board,.daily-card,.quote,.study{
+  transition:transform var(--t-slow) var(--ease-out),box-shadow var(--t-slow) var(--ease-out)}
+.board:hover,.daily-card:hover,.quote:hover,.study:hover{
+  transform:translateY(-2px);box-shadow:0 6px 14px rgba(120,53,15,.09),0 16px 34px rgba(120,53,15,.10)}
+.dark .board:hover,.dark .daily-card:hover,.dark .quote:hover,.dark .study:hover{
+  box-shadow:0 8px 26px rgba(0,0,0,.42)}
+
+/* ⑥ 按钮：hover 提亮 + 按压回弹 */
+.btn:active,.btn-qr:active,.signbar-btn:active{transform:scale(.97)}
+
+/* ⑦ 设置弹窗：分区头与标签质感 */
+.ui-tab{transition:background var(--t-fast),color var(--t-fast),box-shadow var(--t-fast)}
+.ui-tab:not(.active):hover{background:rgba(249,115,22,.10)}
+.ui-sec-h{transition:background var(--t-fast)}
+.ui-sec-h:hover{background:rgba(249,115,22,.05)}
+
+/* ⑧ 键盘焦点可见环（无障碍，鼠标点击不触发） */
+:focus-visible{outline:2px solid var(--grad-a);outline-offset:2px;border-radius:6px}
+
+/* ⑨ 减弱动效兜底 */
+@media (prefers-reduced-motion:reduce){
+  .logo::after{animation:none;box-shadow:none}
+  .daily-icon::after,.big-tile .bt-ico::after{animation:none}
+  .big-tile:hover .bt-ico{transform:none}
+  .board:hover,.daily-card:hover,.quote:hover,.study:hover{transform:none}
 }
 </style>
 </head>
@@ -7819,7 +7885,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.19.16</button>
+        title="点击检查是否为最新版本">v4.20.0</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -9039,22 +9105,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.19.16';
-var VER_DATE = '2026-12-03';
+var SITE_VERSION = '4.20.0';
+var VER_DATE = '2026-12-06';
 </script>
-<script src="./auth-bus.js?v=41916" defer></script>
+<script src="./auth-bus.js?v=4200" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=41916" defer></script>
+<script src="./app.min.js?v=4200" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=41916" defer></script>
-<script src="./big.js?v=41916" defer></script>
+<script src="./fs-keep.js?v=4200" defer></script>
+<script src="./big.js?v=4200" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=41916" defer></script>
+<script src="./pickfx.js?v=4200" defer></script>
 <script>
 /* v4.19.8（站主 iPad「按钮有动效但点了没反应」）：
-   老 iPad 卡顿/弱网时，app.min.js?v=41916 这类带版本参数的脚本若加载失败，
+   老 iPad 卡顿/弱网时，app.min.js?v=4200 这类带版本参数的脚本若加载失败，
    SW 已加「网络失败回退缓存」兜底；这里再加一道前端保险：等所有延迟脚本执行完，
    若核心函数仍未挂上（= 脚本整段没加载成功），自动 reload 一次让 SW 兜底生效。
    用 sessionStorage 计数，最多自动 reload 一次，避免死循环；仍失败则显示重试条。 */

@@ -1231,6 +1231,51 @@ html[data-lite="1"] .modal-mask{background:rgba(41,37,36,.62)!important}
 .rel-gh b{font-size:.92rem}
 .rel-caret{width:14px;flex:0 0 14px;font-size:.8rem;color:var(--fg-3);text-align:center}
 .rel-gb{margin-top:10px;padding-left:6px}
+
+/* ============================================================
+ * v4.20.0 后台精致化层（中版本 · 只增质感、不改风格 / 色值 / 布局 / 字号）
+ * 纪律：复用现有 token；stat 已有 hover 抬升，只在图标层做增量，不重复叠加 transform。
+ * ============================================================ */
+/* ① 细滚动条 */
+html{scrollbar-color:rgba(194,65,12,.35) transparent;scrollbar-width:thin}
+html::-webkit-scrollbar,.side-nav::-webkit-scrollbar{width:9px;height:9px}
+html::-webkit-scrollbar-track,.side-nav::-webkit-scrollbar-track{background:transparent}
+html::-webkit-scrollbar-thumb,.side-nav::-webkit-scrollbar-thumb{
+  background:rgba(194,65,12,.32);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+html::-webkit-scrollbar-thumb:hover{background:rgba(194,65,12,.55);background-clip:padding-box}
+.dark html::-webkit-scrollbar-thumb{background:rgba(251,146,60,.32);background-clip:padding-box}
+
+/* ② 统计卡：图标光泽扫过（stat 本身 hover 已存在，这里只动 ::after） */
+.stat .si{position:relative;overflow:hidden}
+.stat .si::after{content:'';position:absolute;top:-60%;left:-40%;width:60%;height:220%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);
+  transform:rotate(18deg);pointer-events:none;opacity:0;transition:opacity var(--t-base)}
+.stat:hover .si::after{opacity:1;animation:admSheen .7s var(--ease-out)}
+@keyframes admSheen{from{left:-40%}to{left:130%}}
+
+/* ③ 侧栏导航：hover / 选中项左侧指示条 + 微滑 */
+.nav-item{position:relative}
+.nav-item::before{content:'';position:absolute;left:-11px;top:50%;width:3px;height:0;
+  border-radius:0 3px 3px 0;background:var(--grad-a);transform:translateY(-50%);
+  transition:height var(--t-base) var(--ease-out);pointer-events:none}
+.nav-item:hover::before{height:46%}
+.nav-item.on::before{height:60%}
+
+/* ④ 面板卡：hover 时边框轻微提亮（不动阴影，避免与原有分层冲突） */
+.panel{transition:border-color var(--t-base) var(--ease-out)}
+.panel:hover{border-color:var(--border-2)}
+
+/* ⑤ 按钮按压回弹 */
+.btn:active{transform:scale(.97)}
+
+/* ⑥ 键盘焦点可见环 */
+:focus-visible{outline:2px solid var(--grad-a);outline-offset:2px;border-radius:6px}
+
+/* ⑦ 减弱动效兜底 */
+@media (prefers-reduced-motion:reduce){
+  .stat:hover .si::after{animation:none}
+  .btn:active{transform:none}
+}
 </style>
 </head>
 <body>
@@ -1850,14 +1895,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* 版本号留在 HTML：部署门禁只读这一处 */
-var SITE_VERSION = '4.19.16';
-var VER_DATE = '2026-12-03';
+var SITE_VERSION = '4.20.0';
+var VER_DATE = '2026-12-06';
 </script>
 <!-- v3.19.0：后台脚本按顶层横幅拆成三段（各 <120KB gzip），共享全局作用域，
      顺序固定，不能调换或异步加载。 -->
-<script src="./fs-keep.js?v=41916"></script>
-<script src="./admin-1.js?v=41916"></script>
-<script src="./admin-2.js?v=41916"></script>
-<script src="./admin-3.js?v=41916"></script>
+<script src="./fs-keep.js?v=4200"></script>
+<script src="./admin-1.js?v=4200"></script>
+<script src="./admin-2.js?v=4200"></script>
+<script src="./admin-3.js?v=4200"></script>
 </body>
 </html>

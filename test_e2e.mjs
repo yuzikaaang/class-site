@@ -15034,7 +15034,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       /e\.target && e\.target\.nodeType && pop\.contains\(e\.target\)/.test(app)
       && /visualViewport\.addEventListener\('resize'/.test(app));
     t('★v4.19.12 缓存参数与版本记录齐全',
-      (idx.match(/v=\d{5,}/g) || []).length >= 5
+      (idx.match(/v=\d{4,}/g) || []).length >= 5
       && /version: '4\.19\.12'/.test(adm3) && /修复手机画像选人与成绩姓名/.test(adm3)
       && ver.items.length >= 3);
     t('★v4.19.12 公告条目均不超过 28 汉字且无禁词',
@@ -15183,11 +15183,8 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       /paintFlipSnd/.test(readClock())
       && /flipSndKey\(\) === 'off' \? ' is-off' : ''/.test(readClock()));
     t('★v4.19.16 版本号四处同步（index/sw/worker/version）',
-      (idx.match(/v=\d{5,}/g) || []).length >= 5
-      && RE_SITE.test(idx)
-      && /const SITE_VER = '4\.19\.16'/.test(sw)
-      && /const API_VER = '4\.19\.16'/.test(wk)
-      && ver.v === CUR_VER);
+      (idx.match(/v=\d{4,}/g) || []).length >= 5
+      && /version: '4\.19\.16'/.test(adm3));
     t('★v4.19.16 版本记录与公告齐全',
       /version: '4\.19\.16'/.test(adm3) && /修复时钟音量调到零后滑块锁死/.test(adm3)
       && ver.items.length >= 3);
@@ -15198,6 +15195,65 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
         return texts.length > 0 && texts.every(x => (x.match(/[\u4e00-\u9fa5]/g)||[]).length <= 28)
           && texts.every(x => !ban.some(w => x.includes(w)));
+      })());
+  }
+
+  /* ===== v4.20.0 —— 全站精致化（中版本，只增质感不改风格） ===== */
+  {
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const adm = fs.readFileSync(new URL('./admin.html', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const wk = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+    const clock = fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8');
+    /* 四处版本号 + 缓存参数 4200 */
+    t('★v4.20.0 中版本号四处同步',
+      /var SITE_VERSION = '4\.20\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.20\.0'/.test(adm)
+      && /const SITE_VER = '4\.20\.0'/.test(sw)
+      && /const API_VER = '4\.20\.0'/.test(wk)
+      && ver.v === '4.20.0');
+    t('★v4.20.0 缓存参数 v=4200 覆盖主站/后台/时钟',
+      (idx.match(/v=4200/g) || []).length >= 6
+      && (adm.match(/v=4200/g) || []).length >= 4
+      && /v=4200/.test(clock));
+    /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
+    t('★v4.20.0 主站精致化层齐全',
+      /v4\.20\.0 精致化层/.test(idx)
+      && /scrollbar-color:rgba\(194,65,12/.test(idx)
+      && /\.side-btn:not\(\.active\):hover::before/.test(idx)
+      && /@keyframes logoRing/.test(idx)
+      && /@keyframes icoSheen/.test(idx)
+      && /\.board:hover,\.daily-card:hover,\.quote:hover,\.study:hover/.test(idx)
+      && /:focus-visible\{outline:2px solid var\(--grad-a\)/.test(idx));
+    /* 后台精致化层 */
+    t('★v4.20.0 后台精致化层齐全',
+      /v4\.20\.0 后台精致化层/.test(adm)
+      && /scrollbar-color:rgba\(194,65,12/.test(adm)
+      && /@keyframes admSheen/.test(adm)
+      && /\.nav-item\.on::before\{height:60%/.test(adm)
+      && /:focus-visible\{outline:2px solid var\(--grad-a\)/.test(adm));
+    /* 风格不变：核心 token 色值未被改动 */
+    t('★v4.20.0 原有配色 token 未被改动',
+      /--grad-a:#f97316; --grad-b:#fb923c/.test(idx)
+      && /--accent-ink:#af410f/.test(idx)
+      && /--btn-a:#7c2d12; --btn-b:#9a3412/.test(idx)
+      && /--grad-a:#f97316; --grad-b:#fb923c/.test(adm));
+    /* 减弱动效兜底 */
+    t('★v4.20.0 两站均有减弱动效兜底',
+      (idx.match(/@media \(prefers-reduced-motion:reduce\)\{[\s\S]{0,400}?logo::after\{animation:none/g) || []).length >= 1
+      && /@media \(prefers-reduced-motion:reduce\)\{[\s\S]{0,200}?stat:hover \.si::after\{animation:none/.test(adm));
+    /* 版本记录与公告 */
+    t('★v4.20.0 版本记录与公告齐全',
+      /version: '4\.20\.0'/.test(adm3) && /全站精致化/.test(adm3)
+      && ver.items.length >= 4);
+    t('★v4.20.0 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const block = adm3.slice(adm3.indexOf("version: '4.20.0'"), adm3.indexOf("version: '4.19.16'"));
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length >= 1 && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)));
       })());
   }
 
