@@ -1235,7 +1235,8 @@
      采样只在作业页可见时跑（250ms 一次），切走就关掉音轨 ——
      教室电脑常年开着，不能一直占着麦克风。 */
   var DB_RULES = [
-    { max: 45,  name: '安静', color: '#2f9e5f' },
+    /* v4.21.3：站主要求安静阈值调到 50dB（原来 45），安静区间 0–50、一般 50–60 */
+    { max: 50,  name: '安静', color: '#2f9e5f' },
     { max: 60,  name: '一般', color: '#d9a821' },
     { max: 75,  name: '嘈杂', color: '#e07a2f' },
     { max: 999, name: '吵闹', color: '#d24a3d' }
@@ -1696,10 +1697,20 @@
       var hit = mapA[k] || mapB[k];
       if(hit) cards.push({ key: 's' + hit.si, html: subjCard(hit.it, hit.si, edit) });
     });
+    /* v4.21.3（站主）：「其他作业不会随其他科目卡片排序，也不会出现在第二栏」。
+       以前 extras 被单独塞进底部 #bhwOther，layoutCards 只管 colA/colB，
+       于是「其他」永远钉在底部、进不了右栏。现在把 extras 也并进主卡池，
+       按它在 items 里的原始序号（si）一起参与两栏均衡切分 —— 该进第二栏就进。 */
+    extras.forEach(function (x){
+      cards.push({ key: 's' + x.si, html: subjCard(x.it, x.si, edit) });
+    });
     var emptyHtml = '<div class="bhw-subj"><div class="bhw-empty">'
       + (edit ? '这一周还没有科目，点下面按钮加一科。' : '这一周暂时没有作业。') + '</div></div>';
-    /* 两栏合起来算 —— layoutCards 会把卡片在两栏之间搬，只看一栏会重复/漏掉 */
+    /* 两栏合起来算 —— layoutCards 会把卡片在两栏之间搬，只看一栏会重复/漏掉。
+       v4.21.3：旧缓存页面里「其他」卡还留在 #bhwOther，把它也并进 pool，
+       applyCards 才能复用那个节点（搬进 colA），不重建、不闪一下。 */
     var pool = [].slice.call(colA.children).concat([].slice.call(colB.children));
+    if(other) pool = pool.concat([].slice.call(other.children));
     pool = pool.filter(isCard);
     if(!cards.length){
       colA.innerHTML = emptyHtml;
@@ -1712,17 +1723,9 @@
       colB.innerHTML = '';
     }
 
-    if(other){
-      var exCards = extras.map(function (x){
-        return { key: 's' + x.si, html: subjCard(x.it, x.si, edit) };
-      });
-      var exPool = other ? [].slice.call(other.children).filter(isCard) : [];
-      if(exCards.length){
-        if(other) applyCards(other, exCards, exPool);
-      }else if(other){
-        other.innerHTML = '';
-      }
-    }
+    /* v4.21.3：「其他」卡已并入 colA/colB 一起排序，底部 #bhwOther 不再单独放卡。
+       清空即可（节点上的旧「其他」卡已被上面的 pool 复用搬进主两栏）。 */
+    if(other) other.innerHTML = '';
 
     /* v4.11.0（站主第 4 条）：「底部新增 7 个按钮 —— 语数英物化生 + 其他，
        点一下自动建对应科目卡」。原来的「科目名称 + 添加科目」输入框撤掉，
