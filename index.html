@@ -5755,18 +5755,25 @@ html.bhw-ds-fold #bigHw{padding-bottom:58px}
 }
 
 /* —— 底部：其他科目 —— */
-/* v4.21.1（站主）：底部「其他作业」也改成双栏卡片，跟上面主作业区两栏对齐。
-   align-items:start 让每张卡按自己高度排，不被同行高卡拉长；minmax(0,1fr)
+/* v4.21.1（站主）：底部「其他作业」改成双栏卡片。
+   v4.21.2（站主第 15 周反馈）：「其他」卡比上面两栏凸出来一截 —— 根因是这里
+   原来右侧只留 16px，而上面 .bhw-grid 右侧留了 calc(侧栏宽 + 32px) 给时钟/点名
+   那一栏。底部少留了这段，于是被拉宽、向右凸进右栏下方。现在左右留白、列间距
+   都跟 .bhw-grid 用同一套值（padding 左 16 / 右 calc(side-w + 32)，列距 12px），
+   两张卡就严丝合缝地和上面两栏对齐了。
+   align-items:start 让每张卡按自己高度排、不被同行高卡拉长；minmax(0,1fr)
    防止长任务把某一列撑爆。窄屏（≤1180px）在下面的 media 里退回单栏。 */
 .bhw-foot{
-  padding:10px 16px 0;
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;
+  padding:10px calc(var(--bhw-side-w,320px) + 32px) 0 16px;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start;
 }
 .bhw-foot .bhw-subj{padding:8px 12px;min-width:0}
 /* v4.21.1：窄屏三列变一列时，底部「其他作业」也跟回单栏。
+   v4.21.2：窄屏右侧没有功能栏，padding-right 要跟着 .bhw-grid 一起收回 16px，
+   否则单栏会被上一条的 calc(侧栏宽+32) 挤窄。
    ⚠️ 必须写在上面双栏规则「之后」—— 同样特异性下后写的覆盖先写的，
    放进前面那个 @media 里会被这里的双栏声明盖掉，媒体查询形同虚设。 */
-@media(max-width:1180px){ .bhw-foot{grid-template-columns:1fr} }
+@media(max-width:1180px){ .bhw-foot{grid-template-columns:1fr;padding-right:16px} }
 
 /* 大屏左下角的版本号（v4.16.0）：贴在底部工具栏上沿，平时淡着，点一下查更新。
    注意不能写进上面那个窄屏 @media 里 —— 那份只在 ≤1180 生效，写进去桌面端就变成
@@ -6734,7 +6741,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=4211">
+<link rel="stylesheet" href="./pg.css?v=4212">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -7895,7 +7902,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.21.1</button>
+        title="点击检查是否为最新版本">v4.21.2</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -9115,19 +9122,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.21.1';
+var SITE_VERSION = '4.21.2';
 var VER_DATE = '2026-12-12';
 </script>
-<script src="./auth-bus.js?v=4211" defer></script>
+<script src="./auth-bus.js?v=4212" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=4211" defer></script>
+<script src="./app.min.js?v=4212" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=4211" defer></script>
-<script src="./big.js?v=4211" defer></script>
+<script src="./fs-keep.js?v=4212" defer></script>
+<script src="./big.js?v=4212" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=4211" defer></script>
+<script src="./pickfx.js?v=4212" defer></script>
 <script>
 /* v4.19.8（站主 iPad「按钮有动效但点了没反应」）：
    老 iPad 卡顿/弱网时，app.min.js?v=4200 这类带版本参数的脚本若加载失败，
