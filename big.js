@@ -1712,15 +1712,23 @@
     var pool = [].slice.call(colA.children).concat([].slice.call(colB.children));
     if(other) pool = pool.concat([].slice.call(other.children));
     pool = pool.filter(isCard);
+    /* v4.21.4：记下重绘前每张卡在哪一栏，applyCards 据此原样分回 ——
+       这样重绘的那一刻两栏就已经就位，不再依赖 layoutCards 的延迟重排。
+       焦点在输入框时 layoutCards 会早退，但两栏已被 applyCards 保住了。 */
+    var where = {};
+    [].slice.call(colA.children).filter(isCard).forEach(function(el){
+      var k = el.getAttribute('data-hwkey'); if(k) where[k] = 'A';
+    });
+    [].slice.call(colB.children).filter(isCard).forEach(function(el){
+      var k = el.getAttribute('data-hwkey'); if(k) where[k] = 'B';
+    });
     if(!cards.length){
       colA.innerHTML = emptyHtml;
       colB.innerHTML = '';
     }else{
-      /* 所有主科目卡先统一放进 colA，再由 layoutCards 按高度分到两栏。
-         applyCards 会把原来在 colB 的节点搬回 colA（复用的节点直接搬，DOM 不重建）。 */
-      applyCards(colA, cards, pool);
-      /* colB 里的旧位置现在都空了 —— 清掉，layoutCards 稍后会重新往里放 */
-      colB.innerHTML = '';
+      /* v4.21.4：applyCards 直接按 where 把卡分回左右两栏（不是全塞左栏）；
+         layoutCards 随后按真实高度再把切分点调匀。 */
+      applyCards(colA, cards, pool, colB, where);
     }
 
     /* v4.21.3：「其他」卡已并入 colA/colB 一起排序，底部 #bhwOther 不再单独放卡。
@@ -1774,7 +1782,7 @@
      pool : 现有卡片节点（两栏合起来的）
      规则：同 key 且 HTML 完全一样 → **复用旧节点**（DOM 不重建，零闪烁）；
            HTML 变了 → 只重建这一张；新 key → 新建；旧 key 多余 → 删掉。 */
-  function applyCards(host, cards, pool){
+  function applyCards(host, cards, pool, hostB, where){
     if(!host) return;
     var byKey = {};
     (pool || []).forEach(function(el){
@@ -1783,6 +1791,16 @@
     });
     var used = {};
     var frag = document.createDocumentFragment();
+    /* v4.21.4（站主：「周六加了其他作业，周日翻又变成一栏」）：
+       以前这里把所有卡 append 进左栏，再靠 layoutCards 延迟 50ms 分两栏；
+       编辑态焦点在输入框时 layoutCards 会早退（防丢光标），于是页面停在
+       「全塞左栏」的单栏态 —— 看起来就是「其他作业又变回一栏」。
+       现在直接按 where（上一版这张卡在哪栏）把卡分回原栏，新卡轮流补到
+       较少的那栏。这样任何一帧都是两栏，layoutCards 稍后再按真实高度微调。
+       窄屏（≤1180px）本就是单列，跟 layoutCards 的窄屏分支保持一致。 */
+    var twoCols = !!(hostB && window.innerWidth > 1180);
+    var fragB = twoCols ? document.createDocumentFragment() : null;
+    var nA = 0, nB = 0;
     cards.forEach(function(c){
       var el = byKey[c.key];
       used[c.key] = 1;
@@ -1819,15 +1837,19 @@
           }
           el.__hwHtml = c.html;
         }
-        frag.appendChild(el);
       }else{
         var d = document.createElement('div');
         d.innerHTML = c.html;
         var first = d.firstElementChild;
-        if(first){
-          first.__hwHtml = c.html;
-          frag.appendChild(first);
-        }
+        if(first) first.__hwHtml = c.html;
+        el = first;
+      }
+      /* v4.21.4：按上一版栏位分回原处；新卡补到较少的一栏，保持两栏不塌。 */
+      if(el){
+        var slot = where && where[c.key];
+        if(!twoCols || (slot !== 'A' && slot !== 'B')) slot = (nA <= nB ? 'A' : 'B');
+        if(twoCols && slot === 'B'){ fragB.appendChild(el); nB++; }
+        else { frag.appendChild(el); nA++; }
       }
     });
     /* 用不上的旧卡片删掉 */
@@ -1838,6 +1860,7 @@
     });
     host.innerHTML = '';
     host.appendChild(frag);
+    if(twoCols){ hostB.innerHTML = ''; hostB.appendChild(fragB); }
   }
   /* v4.10.19（站主）：两栏各 1/2 等宽后，不再按「文字折没折行」分栏 ——
      那样短作业几乎全堆左栏、右栏空一大片，反而浪费空间。

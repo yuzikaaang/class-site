@@ -27529,7 +27529,34 @@ function flDlUrl(code, id, tk){
    点下去要么没反应、要么只成功一次（浏览器把跨域导航当成页面跳转缓存了）。
    改成先把文件 fetch 成 blob，再用同源 blob: 地址触发下载 —— PWA 与 Edge 都认。
    注意仍带原 URL 里的 ticket，取件计数的口径不变。 */
-function flBlobDownload(url, name, doneMsg){
+/* v4.21.4（站主）：「点下载没反应，不知道是没点到还是在卡」。
+   给每次下载加即时反馈 —— 按钮点下去立刻转圈 +「下载中…」并禁用防重复，
+   拿到文件恢复原样并提示；失败恢复并明确报错；超过 12 秒还在等就换一句
+   「还在取文件，别重复点」，让人心里有数。
+   btn 传进来的是被点的那个按钮；不传（如全部下载）就只走消息条反馈。 */
+function flDlBusy(btn, on, label){
+  if(!btn) return;
+  if(btn.__flDlOld === undefined) btn.__flDlOld = btn.innerHTML;
+  if(btn.__flDlOldDis === undefined) btn.__flDlOldDis = !!btn.disabled;
+  if(on){
+    btn.disabled = true;
+    btn.classList.add('fl-dling');
+    btn.innerHTML = '<span class="fl-spin" aria-hidden="true"></span>' + (label || '下载中…');
+  }else{
+    btn.classList.remove('fl-dling');
+    btn.innerHTML = btn.__flDlOld;
+    btn.disabled = btn.__flDlOldDis;
+    btn.__flDlOld = undefined; btn.__flDlOldDis = undefined;
+  }
+}
+function flBlobDownload(url, name, doneMsg, btn){
+  flDlBusy(btn, true, '下载中…');
+  if(btn) flMsg('flMsg2', '', '正在取「' + (name || '文件') + '」，请稍候…');
+  /* 慢网提示：12 秒还没拿到就换句话，避免让人以为点空了 */
+  var slowT = btn ? setTimeout(function(){
+    if(btn && btn.classList.contains('fl-dling')) flDlBusy(btn, true, '还在取，别重复点');
+  }, 12000) : null;
+  var settle = function(){ if(slowT) clearTimeout(slowT); flDlBusy(btn, false); };
   fetch(url, { cache: 'no-store' })
     .then(function(r){
       if(!r.ok) throw new Error('HTTP ' + r.status);
@@ -27544,9 +27571,14 @@ function flBlobDownload(url, name, doneMsg){
         try{ document.body.removeChild(a); }catch(e){}
         try{ URL.revokeObjectURL(href); }catch(e){}
       }, 4000);
-      if(doneMsg) flMsg('flMsg2', 'ok', doneMsg);
+      settle();
+      flMsg('flMsg2', 'ok', doneMsg || ('「' + (name || '文件') + '」已开始下载'));
     })
-    .catch(function(){ flMsg('flMsg2', 'err', '下载失败，请点「复制链接」用浏览器打开重试。'); });
+    .catch(function(e){
+      settle();
+      var detail = (e && e.message && /HTTP\s*\d+/.test(e.message)) ? ('（' + e.message + '）') : '';
+      flMsg('flMsg2', 'err', '取文件失败' + detail + '，点「复制链接」用浏览器打开重试。');
+    });
 }
 
 /* ---------------- 取件 ---------------- */
@@ -27644,14 +27676,20 @@ function flQuery(){
       var dls = card.querySelectorAll('[data-fldl]');
       for(var d = 0; d < dls.length; d++){
         dls[d].onclick = function(){
-          flBlobDownload(this.getAttribute('data-fldl'), this.getAttribute('data-flname'), '已开始下载');
+          /* v4.21.4：把按钮传进去，点下即转圈 */
+          flBlobDownload(this.getAttribute('data-fldl'), this.getAttribute('data-flname'), '已开始下载', this);
         };
       }
       var all = flEl('flDlAll');
       if(all) all.onclick = function(){
+        var me = this;
+        flDlBusy(me, true, '正在逐个取…');
+        var left = items.length;
         items.forEach(function(it, k){
           setTimeout(function(){
-            flBlobDownload(flDlUrl(code, it.id, tk), it.name || '下载文件');
+            flBlobDownload(flDlUrl(code, it.id, tk), it.name || '下载文件', '', null);
+            left--;
+            if(left <= 0) setTimeout(function(){ flDlBusy(me, false); }, 600);
           }, k * 500);
         });
         flMsg('flMsg2', '', '正在逐个开始下载，浏览器可能问一次「是否允许下载多个文件」。');
@@ -27768,7 +27806,7 @@ function flAdminEdit(body, okText){
       var code = b.getAttribute('data-code');
       var id = b.getAttribute('data-id');
       var name = b.getAttribute('data-name') || '';
-      if(act === 'dl'){ flBlobDownload(flDlUrl(code, id, ''), name, '已开始下载'); return; }
+      if(act === 'dl'){ flBlobDownload(flDlUrl(code, id, ''), name, '已开始下载', b); return; }
       if(act === 'name'){
         var nn = prompt('改成什么名字？', name);
         if(nn == null || !String(nn).trim()) return;

@@ -15211,10 +15211,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.20.0 版本记录仍在',
       /version: '4\.20\.0'/.test(adm3)
       && /全站精致化/.test(adm3));
-    t('★v4.20.0 缓存参数 v=4213 覆盖主站/后台/时钟',
-      (idx.match(/v=4213/g) || []).length >= 6
-      && (adm.match(/v=4213/g) || []).length >= 4
-      && /v=4213/.test(clock));
+    t('★v4.20.0 缓存参数 v=4214 覆盖主站/后台/时钟',
+      (idx.match(/v=4214/g) || []).length >= 6
+      && (adm.match(/v=4214/g) || []).length >= 4
+      && /v=4214/.test(clock));
     /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
     t('★v4.20.0 主站精致化层齐全',
       /v4\.20\.0 精致化层/.test(idx)
@@ -15268,10 +15268,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 四处版本号已升到 4.21.1：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.0 版本记录仍在',
       /version: '4\.21\.0'/.test(adm3) && /分片上传/.test(adm3));
-    t('★v4.21.0 缓存参数 v=4213 覆盖主站/后台/时钟',
-      (idx.match(/v=4213/g) || []).length >= 6
-      && (adm.match(/v=4213/g) || []).length >= 4
-      && /v=4213/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.0 缓存参数 v=4214 覆盖主站/后台/时钟',
+      (idx.match(/v=4214/g) || []).length >= 6
+      && (adm.match(/v=4214/g) || []).length >= 4
+      && /v=4214/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 后端：分片键 / 三个动作 / 仅管理员 / 流式下载 / 老上限保留 */
     t('★v4.21.0 后端分片上传动作齐全且仅管理员',
@@ -15340,10 +15340,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.2：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.1 版本记录仍在',
       /version: '4\.21\.1'/.test(adm3) && /双栏卡片/.test(adm3));
-    t('★v4.21.1 缓存参数 v=4213 覆盖主站/后台/时钟',
-      (idx.match(/v=4213/g) || []).length >= 6
-      && (adm.match(/v=4213/g) || []).length >= 4
-      && /v=4213/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.1 缓存参数 v=4214 覆盖主站/后台/时钟',
+      (idx.match(/v=4214/g) || []).length >= 6
+      && (adm.match(/v=4214/g) || []).length >= 4
+      && /v=4214/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部其他作业双栏 */
     t('★v4.21.1 底部其他作业双栏 grid',
@@ -15353,7 +15353,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.21.1 底部容器与增量逻辑未改',
       /class="bhw-foot" id="bhwOther"/.test(idx)
       && /var colA = \$\('bhwColA'\), colB = \$\('bhwColB'\), other = \$\('bhwOther'\)/.test(big)
-      && /function applyCards\(host, cards, pool\)/.test(big)
+      && /function applyCards\(host, cards, pool(, hostB, where)?\)/.test(big)
       && /#bhwOther \.bhw-area/.test(big));
 
     /* 版本记录与公告 */
@@ -15383,10 +15383,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.3：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.2 版本记录仍在',
       /version: '4\.21\.2'/.test(adm3) && /右边界|对齐/.test(adm3));
-    t('★v4.21.2 缓存参数 v=4213 覆盖主站/后台/时钟',
-      (idx.match(/v=4213/g) || []).length >= 6
-      && (adm.match(/v=4213/g) || []).length >= 4
-      && /v=4213/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.2 缓存参数 v=4214 覆盖主站/后台/时钟',
+      (idx.match(/v=4214/g) || []).length >= 6
+      && (adm.match(/v=4214/g) || []).length >= 4
+      && /v=4214/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部右留白与 .bhw-grid 一致，列距 12px，窄屏收回 16px */
     t('★v4.21.2 底部右留白与两栏网格一致',
@@ -15422,17 +15422,11 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const big = fs.readFileSync(new URL('./big.js', import.meta.url), 'utf8');
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
-    /* 四处版本号 + 缓存参数 4213 */
-    t('★v4.21.3 版本号四处同步',
-      /var SITE_VERSION = '4\.21\.3'/.test(idx)
-      && /var SITE_VERSION = '4\.21\.3'/.test(adm)
-      && /const SITE_VER = '4\.21\.3'/.test(sw)
-      && /const API_VER = '4\.21\.3'/.test(wk)
-      && ver.v === '4.21.3');
-    t('★v4.21.3 缓存参数 v=4213 覆盖主站/后台/时钟',
-      (idx.match(/v=4213/g) || []).length >= 6
-      && (adm.match(/v=4213/g) || []).length >= 4
-      && /v=4213/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    /* 版本已升到 4.21.4：4.21.3 的历史记录仍在，缓存参数随当前版本走 */
+    t('★v4.21.3 缓存参数 v=4214 覆盖主站/后台/时钟',
+      (idx.match(/v=4214/g) || []).length >= 6
+      && (adm.match(/v=4214/g) || []).length >= 4
+      && /v=4214/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：安静阈值 50dB */
     t('★v4.21.3 安静阈值 50dB',
@@ -15455,6 +15449,65 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       (function(){
         const a = adm3.indexOf("version: '4.21.3'");
         const b = adm3.indexOf("version: '4.21.2'");
+        const block = adm3.slice(a, b);
+        const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
+        return texts.length >= 1 && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)));
+      })());
+  }
+
+  /* ===== v4.21.4 —— 编辑保持两栏 + 下载转圈反馈 ===== */
+  {
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const adm = fs.readFileSync(new URL('./admin.html', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const big = fs.readFileSync(new URL('./big.js', import.meta.url), 'utf8');
+    const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const wk = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+
+    t('★v4.21.4 版本号四处同步',
+      /var SITE_VERSION = '4\.21\.4'/.test(idx)
+      && /var SITE_VERSION = '4\.21\.4'/.test(adm)
+      && /const SITE_VER = '4\.21\.4'/.test(sw)
+      && /const API_VER = '4\.21\.4'/.test(wk)
+      && ver.v === '4.21.4');
+    t('★v4.21.4 缓存参数 v=4214 覆盖主站/后台/时钟',
+      (idx.match(/v=4214/g) || []).length >= 6
+      && (adm.match(/v=4214/g) || []).length >= 4
+      && /v=4214/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+
+    /* 核心①：编辑态重绘按 where 分回两栏，不再全塞左栏 */
+    t('★v4.21.4 applyCards 按上一版栏位分回两栏',
+      /function applyCards\(host, cards, pool, hostB, where\)/.test(big)
+      && /var twoCols = !!\((hostB && window\.innerWidth > 1180)\)/.test(big)
+      && /applyCards\(colA, cards, pool, colB, where\)/.test(big));
+    t('★v4.21.4 重绘前记录每张卡所在栏位',
+      /where\[k\] = 'A'/.test(big) && /where\[k\] = 'B'/.test(big));
+    /* 核心②：下载转圈反馈 */
+    t('★v4.21.4 flDlBusy 转圈与恢复',
+      /function flDlBusy\(btn, on, label\)/.test(app)
+      && /classList\.add\('fl-dling'\)/.test(app)
+      && /<span class="fl-spin"/.test(app));
+    t('★v4.21.4 下载点下即转圈 + 慢速提示 + 失败恢复',
+      /flDlBusy\(btn, true, '下载中…'\)/.test(app)
+      && /12000/.test(app) && /还在取，别重复点/.test(app)
+      && /settle\(\);/.test(app));
+    t('★v4.21.4 取件/全部下载/后台下载均接入按钮反馈',
+      /data-flname'\), '已开始下载', this\)/.test(app)
+      && /flDlBusy\(me, true, '正在逐个取…'\)/.test(app)
+      && /name, '已开始下载', b\)/.test(app));
+    t('★v4.21.4 spinner CSS 就位',
+      /\.fl-spin\{/.test(idx) && /@keyframes fl-spin/.test(idx) && /\.fl-dling\{/.test(idx));
+
+    t('★v4.21.4 版本记录与公告齐全',
+      /version: '4\.21\.4'/.test(adm3) && /两栏|转圈/.test(adm3)
+      && ver.items.length >= 4);
+    t('★v4.21.4 公告条目均不超过 28 汉字且无禁词',
+      (function(){
+        const a = adm3.indexOf("version: '4.21.4'");
+        const b = adm3.indexOf("version: '4.21.3'");
         const block = adm3.slice(a, b);
         const texts = [...block.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
         const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存'];
