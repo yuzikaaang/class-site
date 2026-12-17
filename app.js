@@ -1838,6 +1838,28 @@ var IMPORTANT_DATES = [
       { sub: "物理", txt: "必修三 第九章静电场、第十章静电场中的能量、第十一章电路及其应用　全部内容" },
       { sub: "化学", txt: "选必一第一章到第三章第一节电离平衡" },
       { sub: "生物", txt: "必修二前5章（占30%），必修二第六章至选择性必修一第二章第三节（占70%）。" }
+    ] },
+  /* 期末考试（暂定 1 月 26—27 日）：高二、高一两套范围放在同一条里，
+     科目名带年级前缀分组，首页倒计时只占一行，点「查看考试范围」看两年级全文。 */
+  { name: "期末考试", date: "2027-01-26T08:00:00", endDate: "2027-01-27", scope: [
+      { sub: "高二·语文", txt: "选择性必修上册和中册" },
+      { sub: "高二·数学", txt: "选择性必修一全册（北师大版）" },
+      { sub: "高二·英语", txt: "选择性必修一 + 选择性必修二 unit 1 — unit 3" },
+      { sub: "高二·物理", txt: "必修三全册 + 选择性必修一全册" },
+      { sub: "高二·化学", txt: "选必一全册，选必二第一章、第二章" },
+      { sub: "高二·生物", txt: "必修二第六章至选择性必修二第二章" },
+      { sub: "高二·历史", txt: "选必一全册 + 选必二第一单元、第二单元" },
+      { sub: "高二·地理", txt: "选必一 + 选必二第一、二、三章" },
+      { sub: "高二·政治", txt: "必修四 + 选修一" },
+      { sub: "高一·语文", txt: "必修上" },
+      { sub: "高一·数学", txt: "必修一全册（北师大版）" },
+      { sub: "高一·英语", txt: "必修一 + 必修二 unit 1、unit 2" },
+      { sub: "高一·物理", txt: "必修一，必修二第一章" },
+      { sub: "高一·化学", txt: "必修一全册" },
+      { sub: "高一·生物", txt: "必修1第1章到第5章" },
+      { sub: "高一·历史", txt: "纲要上 1—19 课" },
+      { sub: "高一·地理", txt: "必修一" },
+      { sub: "高一·政治", txt: "必修一、必修二全部内容" }
     ] }
 ];
 
@@ -1870,17 +1892,26 @@ function openExamScope(name){
     dateLine = fmtDayCn(new Date(EXAM_SCOPE.date));
   }
 
+  /* v4.21.5：科目名带「高二·/高一·」前缀时按年级分组显示小标题，
+     科目去掉前缀只留名称；没有前缀的旧数据照旧整条显示，完全兼容。 */
+  var lastGroup = null, itemsHtml = '';
+  EXAM_SCOPE.scope.forEach(function(s){
+    var sub = String(s.sub || ''), group = '', showSub = sub;
+    var dot = sub.indexOf('·');
+    if(dot > 0 && dot <= 3){ group = sub.slice(0, dot); showSub = sub.slice(dot + 1); }
+    if(group && group !== lastGroup){
+      itemsHtml += '<li class="ex-scope-group">' + esc(group) + '</li>';
+      lastGroup = group;
+    }else if(!group){ lastGroup = null; }
+    itemsHtml += '<li class="ex-scope-item">' +
+      '<div class="ex-scope-sub">' + esc(showSub) + '</div>' +
+      '<div class="ex-scope-txt">' + esc(s.txt) + '</div>' +
+    '</li>';
+  });
   body.innerHTML =
     '<div class="ex-scope-date">🗓 ' + esc(dateLine) + '</div>' +
-    '<ul class="ex-scope-list">' +
-      EXAM_SCOPE.scope.map(function(s){
-        return '<li class="ex-scope-item">' +
-          '<div class="ex-scope-sub">' + esc(s.sub) + '</div>' +
-          '<div class="ex-scope-txt">' + esc(s.txt) + '</div>' +
-        '</li>';
-      }).join('') +
-    '</ul>' +
-    '<div class="ex-scope-note">范围以各科老师最终通知为准。</div>';
+    '<ul class="ex-scope-list">' + itemsHtml + '</ul>' +
+    '<div class="ex-scope-note">范围以各科老师最终通知为准，考试时间为暂定。</div>';
 
   mask.classList.add('show');
 }
