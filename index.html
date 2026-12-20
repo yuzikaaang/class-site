@@ -4256,6 +4256,29 @@ textarea.inp{
 /* 小号（塞在工具条里的） */
 .inp.inp-sm{height:34px;font-size:.8rem;border-radius:10px;padding:0 10px}
 select.inp.inp-sm{padding-right:28px;background-position:right 9px center}
+/* v4.21.8：作业查看筛选栏 —— 按作业名称搜索并跳转 */
+.hw-pick-wrap{position:relative;flex:1;min-width:0}
+.hw-pick-inp{width:100%;-webkit-appearance:none;appearance:none}
+.hw-pick-inp::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.hw-pick-drop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;
+  background:#fffdfb;border:1px solid #efe4d9;border-radius:12px;
+  box-shadow:0 12px 32px rgba(80,40,10,.18);padding:6px;max-height:min(280px,50vh);overflow:auto}
+.hw-pick-drop[hidden]{display:none}
+.hw-pick-it{display:block;width:100%;text-align:left;border:none;background:transparent;cursor:pointer;
+  padding:8px 10px;border-radius:8px;font-family:inherit;color:inherit}
+.hw-pick-it:hover,.hw-pick-it:focus-visible{background:#fff1e6;outline:none}
+.hw-pick-t{display:block;font-size:.82rem;font-weight:700;color:#2b2521}
+.hw-pick-d{display:block;font-size:.72rem;color:#8a7b6e;margin-top:2px}
+.hw-pick-hit{display:block;font-size:.72rem;color:#af410f;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw-pick-it mark{background:#ffe2c4;color:#9a3412;border-radius:3px;padding:0 1px}
+.hw-pick-empty{padding:12px 10px;font-size:.78rem;color:#8a7b6e;text-align:center}
+.dark .hw-pick-drop{background:#262220;border-color:#3a332f;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.dark .hw-pick-t{color:#f2ece6}
+.dark .hw-pick-d{color:#a89e95}
+.dark .hw-pick-hit{color:#ffb08a}
+.dark .hw-pick-it:hover,.dark .hw-pick-it:focus-visible{background:#332d29}
+.dark .hw-pick-it mark{background:#5a3418;color:#ffd2ad}
+.dark .hw-pick-empty{color:#a89e95}
 /* ============================================================================
  * v3.10.0（站主）：成绩分析的图表动画
  * ----------------------------------------------------------------------------
@@ -6771,7 +6794,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=4217">
+<link rel="stylesheet" href="./pg.css?v=4218">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -7670,7 +7693,13 @@ html::-webkit-scrollbar-thumb:hover,.content::-webkit-scrollbar-thumb:hover{back
     </div>
     <div id="hwPickBar" style="padding:10px 18px 0;display:flex;gap:8px;align-items:center">
       <span style="font-size:.78rem;color:var(--fg-3,#6e635a);flex-shrink:0">查看：</span>
-      <select id="hwPickSel" class="inp inp-sm" style="flex:1;min-width:0"></select>
+      <!-- v4.21.8（站主）：筛选栏支持作业名称搜索跳转，输入期次名 / 科目 / 作业内容即可筛出并跳转 -->
+      <div class="hw-pick-wrap">
+        <input id="hwPickSel" class="inp inp-sm hw-pick-inp" type="search" autocomplete="off"
+          placeholder="🔍 搜索作业名称，如 第16周 / 周末" aria-label="搜索作业名称并跳转"
+          onfocus="hwPickFocus()" onclick="hwPickFocus()" oninput="hwPickInput(this.value)" onkeydown="hwPickKey(event)">
+        <div id="hwPickDrop" class="hw-pick-drop" hidden></div>
+      </div>
     </div>
     <!-- v4.17.0（站主）：当前作业里的「本周日期条 + 整月日历 + 打点」已移除，让当前作业更简洁。
          按日期检索往期统一交给「历史作业」弹窗（那里保留了日历并加了有作业打点）。 -->
@@ -7932,7 +7961,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.21.7</button>
+        title="点击检查是否为最新版本">v4.21.8</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -9262,19 +9291,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.21.7';
+var SITE_VERSION = '4.21.8';
 var VER_DATE = '2026-12-20';
 </script>
-<script src="./auth-bus.js?v=4217" defer></script>
+<script src="./auth-bus.js?v=4218" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=4217" defer></script>
+<script src="./app.min.js?v=4218" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=4217" defer></script>
-<script src="./big.js?v=4217" defer></script>
+<script src="./fs-keep.js?v=4218" defer></script>
+<script src="./big.js?v=4218" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=4217" defer></script>
+<script src="./pickfx.js?v=4218" defer></script>
 <script>
 /* v4.19.8（站主 iPad「按钮有动效但点了没反应」）：
    老 iPad 卡顿/弱网时，app.min.js?v=4200 这类带版本参数的脚本若加载失败，

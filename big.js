@@ -701,7 +701,7 @@
 
      规则（站主逐条确认过）：
        · 起点：学期开始日所在那一周的周一。2026-09-01 是周二，所以第 1 周从 8/31 起；
-       · 周作业 = 周一 ~ 周五；周末作业 = 周六 ~ 周日；
+       · 周作业 = 周一 ~ 周四；周末作业 = 周五 ~ 周日（v4.21.8：周五起归周末作业）；
        · 名称带学期前缀：「高二上 · 第11周作业」「高二上 · 第11周周末作业」；
        · 学期开始日之后的日期一直往后数，不因为学期结束就停；
        · 期次先只在内存里造出来（_auto），**改了内容才落库**，空壳不存。
@@ -748,18 +748,21 @@
     var w = weekOf(date);
     if(!w) return null;
     var day = new Date(date);
-    var weekend = (day.getDay() === 0 || day.getDay() === 6);
+    /* v4.21.8（站主：「周五编辑的作业并入周末作业范围，不属于周作业」）：
+       周五 ~ 周日归周末作业，周一 ~ 周四归周作业。 */
+    var weekend = (day.getDay() === 0 || day.getDay() === 5 || day.getDay() === 6);
     var id = 'w' + ymd(w.mon) + (weekend ? 'we' : '');
     var list = hwList();
     for(var i = 0; i < list.length; i++){ if(String(list[i].id) === id) return list[i]; }
     if(AUTO_CACHE[id]) return AUTO_CACHE[id];
 
-    var sat = new Date(w.mon.getTime()); sat.setDate(sat.getDate() + 5);
+    /* 周五：周末作业默认从这里开始（v4.21.8 起周五并入周末） */
+    var fri = new Date(w.mon.getTime()); fri.setDate(fri.getDate() + 4);
     var p = { id: id, _auto: true, title: periodTitle(w.no, weekend), items: [] };
     if(weekend){
-      /* 周末作业从「周作业结束日的下一天」开始 —— 站主把这一周改到周六，
-         周末就自动只剩周日；改到周日就整段没有周末作业。 */
-      var from = new Date(sat.getTime());
+      /* 周末作业从「周作业结束日的下一天」开始 —— 站主把这一周改到周三，
+         周末就自动提前到周四；把周作业拉到周六，周末就自动只剩周日。 */
+      var from = new Date(fri.getTime());
       for(var j = 0; j < list.length; j++){
         var wk = list[j];
         if(String(wk.id) !== ('w' + ymd(w.mon))) continue;
@@ -771,8 +774,8 @@
       if(from > w.sun) return null;      /* 这一周没有周末了 */
       p.start = ymd(from); p.end = ymd(w.sun);
     }else{
-      var fri = new Date(w.mon.getTime()); fri.setDate(fri.getDate() + 4);
-      p.start = ymd(w.mon); p.end = ymd(fri);   /* 默认周一 ~ 周五；要连周六写在「设置」里改 */
+      var thu = new Date(w.mon.getTime()); thu.setDate(thu.getDate() + 3);
+      p.start = ymd(w.mon); p.end = ymd(thu);   /* v4.21.8：周一 ~ 周四，周五起归周末 */
     }
     AUTO_CACHE[id] = p;
     return p;
@@ -1434,7 +1437,8 @@
       var d = new Date(w.mon.getTime()); d.setDate(d.getDate() + i);
       var ds = ymd(d);
       var inRange = !!(s && e && ds >= s && ds <= e);
-      var cls = 'ds-day' + (i >= 5 ? ' we' : '') + (inRange ? ' inrange' : '')
+      /* v4.21.8：周五起归周末作业，日期条周五也按周末样式标记 */
+      var cls = 'ds-day' + (i >= 4 ? ' we' : '') + (inRange ? ' inrange' : '')
         + (ds === today ? ' today' : '') + (ds === anchor ? ' cur' : '');
       html += '<button type="button" class="' + cls + '" onclick="BIG.hwJumpTo(\'' + ds + '\')"'
         + ' title="' + ds + (inRange ? ' · 当前期次' : '') + '">'
@@ -3242,8 +3246,8 @@
 
   /* ================= 日历跳转（v4.12.0）=================
      底部日期条是一整周（周一~周日），点哪天就落到那一天所在的期次：
-       · 11/9 ~ 11/13 → 「高二上 · 第11周作业」
-       · 11/14、11/15 → 「高二上 · 第11周周末作业」
+       · 11/9 ~ 11/12 → 「高二上 · 第11周作业」（周一 ~ 周四）
+       · 11/13 ~ 11/15 → 「高二上 · 第11周周末作业」（周五 ~ 周日，v4.21.8）
      左右箭头整周翻，可以提前跳到未来某一周写。月历弹窗用来跨月跳。 */
   /* v4.10.18（站主）：没手动跳到某一天时，锚点就是「今天」本身。
      以前会 fallback 到当前期次的第一天，结果点「回今天」高亮的却是
@@ -3290,7 +3294,8 @@
     for(var d = 1; d <= last; d++){
       var dd = new Date(Y, M, d), ds = ymd(dd);
       var wd = (dd.getDay() + 6) % 7;
-      var cls = 'bhw-cal-day' + (wd >= 5 ? ' we' : '')
+      /* v4.21.8：周五起归周末作业，整月日历周五也标周末色 */
+      var cls = 'bhw-cal-day' + (wd >= 4 ? ' we' : '')
         + (ds === today ? ' today' : '') + (ds === anchor ? ' cur' : '');
       /* 只在第一天和第二段开头标一下周次，格子保持干净 */
       var w = weekOf(dd);

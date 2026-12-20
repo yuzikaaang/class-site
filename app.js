@@ -24603,7 +24603,7 @@ function hwNormStripRender(){
     var d = new Date(mon.getTime()); d.setDate(d.getDate() + i);
     var ds = _hwDateStr(d);
     var inr = !!(rs && re && ds >= rs && ds <= re);
-    var cls = 'ns-day' + (i >= 5 ? ' we' : '') + (inr ? ' inrange' : '')
+    var cls = 'ns-day' + (i >= 4 ? ' we' : '') + (inr ? ' inrange' : '')
       + (ds === today ? ' today' : '') + (ds === anchor ? ' cur' : '');
     html += '<button type="button" class="' + cls + '" onclick="hwNormJump(\'' + ds + '\')" title="' + ds + '">'
       + '<span class="ns-w">' + names[i] + '</span><span class="ns-d">' + d.getDate() + '</span></button>';
@@ -24663,7 +24663,7 @@ function hwNormCalRender(){
   for(var i = 0; i < lead; i++) html += '<span class="nc-empty"></span>';
   for(var d = 1; d <= last; d++){
     var dd = new Date(c.y, c.m, d), ds = _hwDateStr(dd);
-    var we = (dd.getDay() === 0 || dd.getDay() === 6);
+    var we = (dd.getDay() === 0 || dd.getDay() === 5 || dd.getDay() === 6);
     var cls = 'nc-day' + (we ? ' we' : '') + (ds === today ? ' today' : '') + (ds === anchor ? ' cur' : '');
     var dot = hwNormHasWork(ds) ? '<i class="nc-dot"></i>' : '';
     html += '<button type="button" class="' + cls + '" onclick="hwNormJump(\'' + ds + '\')">'
@@ -24671,6 +24671,160 @@ function hwNormCalRender(){
   }
   html += '</div>';
   box.innerHTML = html;
+}
+
+/* ================= v4.21.8：作业查看筛选栏 —— 按作业名称搜索并跳转 =================
+   站主原话：「作业查看的筛选栏支持作业名称搜索跳转」。
+   原「查看：」下拉换成搜索框：输入期次名（第16周 / 周末 / 中秋）或科目、作业内容
+   关键词，实时筛出匹配期次；点击某一条或按回车即跳到那一期。
+   输入框里平时显示当前期次名，聚焦即列出全部期次，离开时恢复当前期次名。 */
+var _hwPickRes = [];
+var _hwPickCurTitle = '';
+var _hwPickBound = false;
+function hwPickOrdered(){
+  var all = (window.SITE_DATA && SITE_DATA.holidayHomeworks) || [];
+  /* v4.9.1：按**时间**排（近的在前），不再按录入顺序倒序 */
+  var ordered = all.slice().sort(function(a, b){
+    var x = String(a.start || a.end || ''), y = String(b.start || b.end || '');
+    if(x !== y) return x < y ? 1 : -1;
+    var xe = String(a.end || ''), ye = String(b.end || '');
+    if(xe !== ye) return xe < ye ? 1 : -1;
+    return String(a.title || '') < String(b.title || '') ? 1 : -1;
+  });
+  return ordered;
+}
+function hwPickTerms(q){
+  return String(q || '').toLowerCase().replace(/[，,]/g, ' ').split(/\s+/).filter(function(w){ return !!w; });
+}
+function hwPickInfo(x, terms){
+  var title = String((x && x.title) || '未命名');
+  var dates = String((x && x.start) || '') + ' ' + String((x && x.end) || '');
+  var hayTitle = (title + ' ' + dates).toLowerCase();
+  var subs = [];
+  ((x && x.items) || []).forEach(function(it){
+    var sub = String((it && it.subject) || '');
+    ((it && it.tasks) || []).forEach(function(t){
+      var o = (t && typeof t === 'object') ? t : { text: String(t == null ? '' : t) };
+      var txt = String(o.text || '').trim();
+      if(txt) subs.push((sub ? sub + ' · ' : '') + txt);
+      else if(o.img || o.audio || o.video) subs.push(sub ? sub + ' · 媒体附件' : '媒体附件');
+    });
+    if(!((it && it.tasks) || []).length && sub) subs.push(sub);
+  });
+  var hayAll = (hayTitle + ' ' + subs.join(' ')).toLowerCase();
+  var ok = !terms.length || terms.every(function(w){ return hayAll.indexOf(w) >= 0; });
+  if(!ok) return { ok: false };
+  var titleHit = !terms.length || terms.every(function(w){ return hayTitle.indexOf(w) >= 0; });
+  var hit = '';
+  if(terms.length && !titleHit){
+    for(var i = 0; i < subs.length; i++){
+      var low = subs[i].toLowerCase();
+      var all = terms.every(function(w){ return low.indexOf(w) >= 0 || hayTitle.indexOf(w) >= 0; });
+      if(all){ hit = subs[i]; break; }
+    }
+    if(!hit){
+      for(var j = 0; j < subs.length; j++){
+        var low2 = subs[j].toLowerCase();
+        if(terms.some(function(w){ return low2.indexOf(w) >= 0; })){ hit = subs[j]; break; }
+      }
+    }
+  }
+  return { ok: true, hit: hit, titleHit: titleHit };
+}
+function hwPickHi(text, terms){
+  var s = esc(String(text == null ? '' : text));
+  if(!terms || !terms.length) return s;
+  terms.forEach(function(w){
+    var ew = String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if(!ew) return;
+    try{
+      s = s.replace(new RegExp(ew, 'gi'), function(m){ return '<mark>' + m + '</mark>'; });
+    }catch(e){}
+  });
+  return s;
+}
+function hwPickRender(q){
+  var drop = document.getElementById('hwPickDrop');
+  if(!drop) return;
+  var terms = hwPickTerms(q);
+  var out = [];
+  hwPickOrdered().forEach(function(x){
+    var info = hwPickInfo(x, terms);
+    if(info.ok) out.push({ x: x, info: info });
+  });
+  /* 期次名直接命中的排前面；其余保持时间倒序 */
+  out.sort(function(a, b){ return (a.info.titleHit === b.info.titleHit) ? 0 : (a.info.titleHit ? -1 : 1); });
+  _hwPickRes = out;
+  if(!out.length){
+    drop.innerHTML = '<div class="hw-pick-empty">未找到匹配的作业期次</div>';
+  }else{
+    drop.innerHTML = out.map(function(r){
+      var x = r.x, its = (x && x.items) || [], tasks = 0;
+      its.forEach(function(it){
+        ((it && it.tasks) || []).forEach(function(t){
+          var o = (t && typeof t === 'object') ? t : { text: String(t == null ? '' : t) };
+          if(String(o.text || '').trim() || o.img || o.audio || o.video) tasks++;
+        });
+      });
+      var meta = String(x.start || '') + ' ~ ' + String(x.end || '')
+        + (its.length ? ' · ' + its.length + ' 科' + (tasks ? ' / ' + tasks + ' 项' : '') : '');
+      return '<button type="button" class="hw-pick-it" data-hwid="' + attr(x.id) + '"'
+        + ' onclick="hwPickGo(this.getAttribute(\'data-hwid\'))">'
+        + '<span class="hw-pick-t">' + hwPickHi(x.title || '未命名', terms) + '</span>'
+        + '<span class="hw-pick-d">' + esc(meta) + '</span>'
+        + (r.info.hit ? '<span class="hw-pick-hit">含：' + hwPickHi(r.info.hit, terms) + '</span>' : '')
+        + '</button>';
+    }).join('');
+  }
+  drop.hidden = false;
+}
+function hwPickBindOutside(){
+  if(_hwPickBound || typeof document === 'undefined') return;
+  _hwPickBound = true;
+  document.addEventListener('click', function(e){
+    var t = e && e.target;
+    var wrap = (t && t.closest) ? t.closest('.hw-pick-wrap') : null;
+    if(wrap) return;
+    var drop = document.getElementById('hwPickDrop');
+    if(drop && !drop.hidden) hwPickClose(true);
+  });
+}
+function hwPickRefreshInput(hw){
+  var drop = document.getElementById('hwPickDrop');
+  if(drop) drop.hidden = true;
+  _hwPickCurTitle = hw ? String(hw.title || '') : '';
+  var inp = document.getElementById('hwPickSel');
+  if(inp) inp.value = _hwPickCurTitle;
+}
+function hwPickFocus(){
+  hwPickBindOutside();
+  var inp = document.getElementById('hwPickSel');
+  if(!inp) return;
+  /* 聚焦时清空当前期次名，直接输入即可搜索；离开时恢复（hwPickClose） */
+  if(inp.value === _hwPickCurTitle) inp.value = '';
+  hwPickRender(inp.value);
+}
+function hwPickInput(v){
+  hwPickRender(v === _hwPickCurTitle ? '' : v);
+}
+function hwPickKey(e){
+  if(!e) return;
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    if(_hwPickRes.length) hwPickGo(_hwPickRes[0].x.id);
+  }else if(e.key === 'Escape'){
+    hwPickClose(true);
+  }
+}
+function hwPickGo(id){
+  hwPickClose(true);
+  showCurrentHomework(String(id));
+}
+function hwPickClose(restore){
+  var drop = document.getElementById('hwPickDrop');
+  if(drop) drop.hidden = true;
+  var inp = document.getElementById('hwPickSel');
+  if(inp && restore !== false) inp.value = _hwPickCurTitle;
 }
 
 function showCurrentHomework(forceId){
@@ -24697,23 +24851,8 @@ function showCurrentHomework(forceId){
   var addBtn = document.getElementById('hwAddBtn');
   if(addBtn){ try{ addBtn.style.display = (typeof isAdmin === 'function' && isAdmin()) ? '' : 'none'; }catch(e){ addBtn.style.display = 'none'; } }
 
-  /* 下拉：最近的排在前面 */
-  var sel = document.getElementById('hwPickSel');
-  if(sel){
-    /* v4.9.1（站主第 2 条）：按**时间**排（近的在前），不再按录入顺序倒序 */
-    var ordered = all.slice().sort(function(a, b){
-      var x = String(a.start || a.end || ''), y = String(b.start || b.end || '');
-      if(x !== y) return x < y ? 1 : -1;
-      var xe = String(a.end || ''), ye = String(b.end || '');
-      if(xe !== ye) return xe < ye ? 1 : -1;
-      return String(a.title || '') < String(b.title || '') ? 1 : -1;
-    });
-    sel.innerHTML = ordered.map(function(x){
-      return '<option value="' + attr(x.id) + '"' + (hw && String(x.id) === String(hw.id) && !window.__HW_VIEW_DATE ? ' selected' : '') + '>'
-        + esc(x.title) + '（' + esc(x.start || '') + ' ~ ' + esc(x.end || '') + '）</option>';
-    }).join('');
-    sel.onchange = function(){ showCurrentHomework(sel.value); };
-  }
+  /* 下拉：最近的排在前面（v4.21.8：筛选栏改为可搜索输入框，见 hwPickXxx） */
+  hwPickRefreshInput(hw);
   /* v4.17.0：当前作业的日期条 + 整月日历容器已移除（更简洁），
      按日期检索统一走「历史作业」弹窗，这里不再铺日历。 */
   closeHwEdit();            /* 换期次时收起编辑区，避免改到别的一期 */
