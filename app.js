@@ -14395,6 +14395,8 @@ function openCaEditor(hwId, subject){
     }
   }
   CA_CTX = { hwId: String(hw.id), hwLabel: (hw.start || '') + ' ~ ' + (hw.end || ''), subject: subject, orig: orig, dueByText: dueByText };
+  CA_DUE_OPEN = -1;
+  CA_DUE_PICK = null;
 
   var taVal = orig.map(function(t){
     if(t && typeof t === 'object'){
@@ -14670,6 +14672,86 @@ function _caTaskLines(){
   });
   return out;
 }
+/* v4.21.7（站主）：普通模式的截止时间编辑也带大屏同款快捷选择 ——
+   先点日期（今天 / 明天 / 周日）、再点时间（12:00 / 18:50 / 22:00）。
+   规则与大屏 big.js 完全一致：只点日期先按 22:00 补；只点时间按今天补；
+   算出来的时刻已经过了就顺延一天（否则一保存就是个已截止的时间）。 */
+var CA_DUE_OPEN = -1;
+var CA_DUE_PICK = null;
+function duePickPad(n){ return (n < 10 ? '0' : '') + n; }
+function duePickLocalVal(d){
+  return d.getFullYear() + '-' + duePickPad(d.getMonth() + 1) + '-' + duePickPad(d.getDate())
+    + 'T' + duePickPad(d.getHours()) + ':' + duePickPad(d.getMinutes());
+}
+function duePickSyncFrom(val){
+  var out = { day: null, time: null };
+  var v = String(val || '').slice(0, 16);
+  if(!v) return out;
+  var d = new Date(v);
+  if(isNaN(d.getTime())) return out;
+  var now = new Date();
+  var d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var diff = Math.round((t0 - d0) / 86400000);
+  out.time = duePickPad(d.getHours()) + ':' + duePickPad(d.getMinutes());
+  if(diff === 0) out.day = '0';
+  else if(diff === 1) out.day = '1';
+  else if(d.getDay() === 0) out.day = 'sun';
+  return out;
+}
+function duePickResolve(pick){
+  var d = new Date();
+  var day = (pick && pick.day != null) ? pick.day : null;
+  if(day === 'sun'){
+    /* 「周日」= 最近的那个周日；今天就是周日 → 今天 */
+    var add = (7 - d.getDay()) % 7;
+    d.setDate(d.getDate() + add);
+  }else if(day !== null && day !== ''){
+    d.setDate(d.getDate() + (Number(day) || 0));
+  }
+  var t = (pick && pick.time) ? pick.time : '22:00';
+  var hm = String(t).split(':');
+  d.setHours(Number(hm[0]) || 0, Number(hm[1]) || 0, 0, 0);
+  if(day !== null && d.getTime() < Date.now()) d.setDate(d.getDate() + 1);
+  return d;
+}
+function duePickHintText(val){
+  var v = String(val || '').slice(0, 16);
+  if(!v) return '先点日期、再点时间；也可以直接在输入框里改。';
+  var t = new Date(v);
+  if(isNaN(t.getTime())) return '这个时间看不懂，请重新选一次。';
+  var now = new Date();
+  var d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var t0 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  var diff = Math.round((t0 - d0) / 86400000);
+  var wk = '日一二三四五六'.charAt(t.getDay());
+  var head = diff === 0 ? '今天' : diff === 1 ? '明天' : diff === -1 ? '昨天'
+    : (t.getMonth() + 1) + '月' + t.getDate() + '日';
+  var out = '已选：' + head + ' 周' + wk + ' ' + duePickPad(t.getHours()) + ':' + duePickPad(t.getMinutes());
+  if(t.getTime() < Date.now()) out += '（这个时间已经过了）';
+  return out;
+}
+function duePresetHtml(val, pick, dayFn, timeFn){
+  var sync = pick || duePickSyncFrom(val);
+  var onD = sync.day == null ? '' : String(sync.day);
+  var days = [['0', '今天'], ['1', '明天'], ['sun', '周日']];
+  var times = ['12:00', '18:50', '22:00'];
+  return '<div class="bhw-due-preset">'
+    + '<div class="bhw-due-line"><span class="bhw-due-k">日期</span>'
+    + days.map(function(x){
+        return '<button type="button" data-due-day="' + x[0] + '"' + (onD === x[0] ? ' class="on"' : '')
+          + ' onclick="' + dayFn.replace('{v}', x[0]) + '">' + x[1] + '</button>';
+      }).join('')
+    + '</div>'
+    + '<div class="bhw-due-line"><span class="bhw-due-k">时间</span>'
+    + times.map(function(t){
+        return '<button type="button" data-due-time="' + t + '"' + (sync.time === t ? ' class="on"' : '')
+          + ' onclick="' + timeFn.replace('{v}', t) + '">' + t + '</button>';
+      }).join('')
+    + '</div>'
+    + '<p class="bhw-due-hint">' + esc(duePickHintText(val)) + '</p>'
+    + '</div>';
+}
 function caDueRefresh(){
   var box = document.getElementById('caDueRows');
   if(!box || !CA_CTX) return;
@@ -14680,13 +14762,46 @@ function caDueRefresh(){
   }
   box.innerHTML = lines.map(function(txt, i){
     var val = CA_CTX.dueByText[txt] || '';
-    return '<div class="ca-due-row">' +
+    var open = (CA_DUE_OPEN === i);
+    var pick = open ? (CA_DUE_PICK || duePickSyncFrom(val)) : null;
+    return '<div class="ca-due-item">' +
+      '<div class="ca-due-row">' +
       '<span class="ca-due-label" title="' + esc(txt) + '">' + (i + 1) + '. ' + esc(txt) + '</span>' +
+      '<button type="button" class="ca-due-quickbtn' + (open ? ' on' : '') + '" onclick="caDueQuickToggle(' + i + ')">快捷选</button>' +
       '<input type="datetime-local" step="60" value="' + esc(val) + '"' +
       ' aria-label="第' + (i+1) + '条作业的截止时间"' +
       ' onchange="caDueSet(this,' + i + ')">' +
+      '</div>' +
+      (open ? duePresetHtml(val, pick,
+        "caDuePick(" + i + ",'day','{v}')",
+        "caDuePick(" + i + ",'time','{v}')") : '') +
       '</div>';
   }).join('');
+}
+function caDueQuickToggle(i){
+  if(!CA_CTX) return;
+  if(CA_DUE_OPEN === i){
+    CA_DUE_OPEN = -1;
+    CA_DUE_PICK = null;
+  }else{
+    CA_DUE_OPEN = i;
+    var lines = _caTaskLines();
+    var txt = lines[i];
+    CA_DUE_PICK = duePickSyncFrom((txt != null && CA_CTX.dueByText[txt]) || '');
+  }
+  caDueRefresh();
+}
+function caDuePick(idx, kind, val){
+  if(!CA_CTX) return;
+  var lines = _caTaskLines();
+  if(idx < 0 || idx >= lines.length) return;
+  var txt = lines[idx];
+  var st = CA_DUE_PICK || duePickSyncFrom(CA_CTX.dueByText[txt] || '');
+  if(kind === 'day') st.day = val === 'sun' ? 'sun' : String(val);
+  else st.time = val;
+  CA_DUE_PICK = st;
+  CA_CTX.dueByText[txt] = duePickLocalVal(duePickResolve(st));
+  caDueRefresh();
 }
 function caDueSet(inp, idx){
   if(!CA_CTX) return;
@@ -14695,6 +14810,8 @@ function caDueSet(inp, idx){
   var txt = lines[idx], val = String(inp.value || '').slice(0, 16);
   if(val) CA_CTX.dueByText[txt] = val;
   else delete CA_CTX.dueByText[txt];
+  if(CA_DUE_OPEN === idx) CA_DUE_PICK = val ? duePickSyncFrom(val) : null;
+  caDueRefresh();
 }
 
 function caSay(t, cls){
@@ -24734,7 +24851,7 @@ function openHwAdd(){
   try{ p = JSON.parse(JSON.stringify(base)); }catch(e){ return; }
   delete p._auto;
   if(!p.items) p.items = [];
-  HW_ADD = { period: p, dueOpen: null };
+  HW_ADD = { period: p, dueOpen: null, duePick: null };
   var list = document.getElementById('hwCurrentList'); if(list) list.style.display = 'none';
   var zone = document.getElementById('hwEditZone'); if(zone) zone.style.display = 'block';
   hwAddRender();
@@ -24743,6 +24860,7 @@ function hwaTaskRow(it, si, t, ti){
   var o = (t && typeof t === 'object') ? t : { text: String(t == null ? '' : t) };
   var due = String(o.due || '').slice(0, 16);
   var show = HW_ADD.dueOpen === (si + ':' + ti);
+  var pick = show ? (HW_ADD.duePick || duePickSyncFrom(due)) : null;
   return '<div class="hwa-task">'
     + '<textarea rows="1" placeholder="作业内容"'
     + ' onchange="hwAddSetTask(' + si + ',' + ti + ',this.value)">' + esc(o.text || '') + '</textarea>'
@@ -24752,10 +24870,18 @@ function hwaTaskRow(it, si, t, ti){
     + ' onclick="hwAddDelTask(' + si + ',' + ti + ')">×</button>'
     + '</div>'
     + '<div class="hwa-duerow"' + (show ? '' : ' hidden') + '>'
-    + '<input type="datetime-local" step="60" value="' + esc(due) + '"'
-    + ' onchange="hwAddDueSet(' + si + ',' + ti + ',this.value)">'
-    + '<button type="button" onclick="hwAddDueSet(' + si + ',' + ti + ',\'\')">清除</button>'
-    + (due ? '<span style="font-size:.72rem;color:#8a827b">' + esc(hwDueLong(o)) + '</span>' : '')
+    + (show ? (
+      '<div class="hwa-due-main">'
+      + '<input type="datetime-local" step="60" value="' + esc(due) + '"'
+      + ' onchange="hwAddDueSet(' + si + ',' + ti + ',this.value)">'
+      + '<button type="button" onclick="hwAddDueSet(' + si + ',' + ti + ',\'\')">清除</button>'
+      + (due ? '<span style="font-size:.72rem;color:#8a827b">' + esc(hwDueLong(o)) + '</span>' : '')
+      + '</div>'
+      /* v4.21.7：大屏同款两段式快捷选择（今天 / 明天 / 周日 + 12:00 / 18:50 / 22:00） */
+      + duePresetHtml(due, pick,
+          'hwAddDuePick(' + si + ',' + ti + ",'day','{v}')",
+          'hwAddDuePick(' + si + ',' + ti + ",'time','{v}')")
+    ) : '')
     + '</div>';
 }
 function hwAddRender(){
@@ -24791,12 +24917,35 @@ function hwAddDueSet(si, ti, v){
   if(!HW_ADD) return;
   var o = hwaObj(si, ti);
   if(v) o.due = String(v).slice(0, 16); else delete o.due;
+  HW_ADD.duePick = v ? duePickSyncFrom(o.due) : null;
   hwAddRender();
+}
+function hwAddDuePick(si, ti, kind, val){
+  if(!HW_ADD) return;
+  var o = hwaObj(si, ti);
+  var st = HW_ADD.duePick || duePickSyncFrom(o.due || '');
+  if(kind === 'day') st.day = val === 'sun' ? 'sun' : String(val);
+  else st.time = val;
+  HW_ADD.duePick = st;
+  o.due = duePickLocalVal(duePickResolve(st));
+  hwAddRender();
+}
+function hwaTaskDue(si, ti){
+  if(!HW_ADD) return '';
+  var arr = HW_ADD.period.items[si] && HW_ADD.period.items[si].tasks;
+  var t = arr ? arr[ti] : null;
+  return (t && typeof t === 'object' && t.due) ? String(t.due).slice(0, 16) : '';
 }
 function hwAddDueToggle(si, ti){
   if(!HW_ADD) return;
   var k = si + ':' + ti;
-  HW_ADD.dueOpen = (HW_ADD.dueOpen === k) ? null : k;
+  if(HW_ADD.dueOpen === k){
+    HW_ADD.dueOpen = null;
+    HW_ADD.duePick = null;
+  }else{
+    HW_ADD.dueOpen = k;
+    HW_ADD.duePick = duePickSyncFrom(hwaTaskDue(si, ti));
+  }
   hwAddRender();
 }
 function hwAddTask(si){
@@ -25385,7 +25534,8 @@ function exStyleDefaults() {
       if (o.fs) st.fs = Math.min(1.5, Math.max(0.8, Number(o.fs) || 1));
       if (o.family) st.family = String(o.family);
       if (o.cols) st.cols = Number(o.cols) === 2 ? 2 : 1;
-      if (o.paper) st.paper = o.paper === 'long' ? 'long' : 'a4';
+      /* v4.21.7：作业导出固定一张 A4 —— 旧偏好里的「随内容」不再生效 */
+      st.paper = 'a4';
       if (o.qr === false) st.qr = false;
       if (o.check === false) st.check = false;
       if (o.subjColor === false) st.subjColor = false;
@@ -25538,10 +25688,28 @@ function exRender() {
     stage.innerHTML = '';
     stage.appendChild(paper);
     exApplyZoom();
+    exFitNote(cv.__fitInfo);
   }).catch(function (e) {
     if (token !== EX.token) return;
+    exFitNote(null);
     stage.innerHTML = '<div class="ex-loading">预览失败：' + (e && e.message ? e.message : e) + '</div>';
   });
+}
+
+/* v4.21.7：预览面板上的自适应提示 —— 内容超出一张 A4 时告诉用户
+   系统自动切了双栏还是压了行距 / 字号，免得以为「单列按钮坏了」。 */
+function exFitNote(info) {
+  var el = document.getElementById('exFitNote');
+  if (!el) return;
+  if (!info) { el.textContent = ''; el.style.display = 'none'; return; }
+  var bits = [];
+  if (info.autoCols) bits.push('内容较多，已自动切为双列');
+  if (info.ts < 0.995) bits.push('行距与字号已缩小到 ' + Math.round(info.ts * 100) + '%');
+  else if (info.gap < 0.995) bits.push('已压缩行间距');
+  el.textContent = bits.length
+    ? bits.join('，') + '，全部收进一张 A4'
+    : '整张 A4 · 内容刚好放得下';
+  el.style.display = '';
 }
 
 function exCardForSave() {

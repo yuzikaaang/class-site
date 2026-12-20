@@ -1542,6 +1542,8 @@ footer{text-align:center;margin-top:40px;padding:20px;color:#af410f;font-weight:
 .ex-stage.dragging{cursor:grabbing;user-select:none}
 .ex-loading{color:#8a7f76;font-size:.82rem;padding:40px 0}
 .ex-panel{width:262px;flex:0 0 262px;padding:14px 16px;overflow:auto;border-left:1px solid #efe4d9;background:#fffdfb}
+.ex-fitnote{font-size:.72rem;line-height:1.6;color:#9a3412;background:#fff1e6;border:1px solid rgba(154,52,18,.14);border-radius:8px;padding:7px 9px;margin-bottom:12px;font-weight:700}
+.dark .ex-fitnote{background:rgba(175,65,15,.22);border-color:rgba(255,176,138,.25);color:#ffb08a}
 .ex-row{margin-bottom:14px}
 .ex-row>span{display:block;font-size:.72rem;color:#8a7f76;margin-bottom:6px;font-weight:700;letter-spacing:.02em}
 .ex-row input[type=range]{width:100%;accent-color:#c2410c}
@@ -1838,6 +1840,14 @@ input.pwd-mask.pwd-plain{-webkit-text-security:none;text-security:none}
 .ca-due-tip{font-size:.7rem;color:#9a8f86;line-height:1.55;margin-top:6px}
 .dark .ca-due-tip{color:#8f857c}
 .ca-due-empty{font-size:.76rem;color:#9a8f86;padding:4px 0}
+/* v4.21.7：课代表 / 管理员编辑里的截止时间也能点「快捷选」展开两段式预设 */
+.ca-due-item{margin-bottom:8px}
+.ca-due-item .ca-due-row{margin-bottom:0;flex-wrap:wrap}
+.ca-due-quickbtn{flex:0 0 auto;margin-left:auto;border:1px solid #e2d5c3;background:#fff7f0;color:#9a3412;
+  border-radius:8px;padding:5px 9px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit}
+.ca-due-quickbtn.on{background:#9a3412;color:#fff;border-color:#9a3412}
+.dark .ca-due-quickbtn{background:#332b26;border-color:#4a3f36;color:#e8a887}
+.dark .ca-due-quickbtn.on{background:#c2410c;color:#fff;border-color:transparent}
 /* 作业编辑器：工具条（2026-10-07 第二十六轮改回「只填直链」）
    只留「新增任务 / 新增附件行」两个按钮，帮人少记格式，不再有上传。 */
 .ca-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
@@ -5151,11 +5161,17 @@ html.big-hw #bigHome,html.big-hw #homeView,html.big-hw #grid{display:none!import
   display:inline-flex;align-items:center;justify-content:center}
 .hwa-task .hwa-clock.has{border-color:#9a3412;color:#9a3412}
 .hwa-task .hwa-del:hover{color:#b91c1c}
-.hwa-duerow{display:flex;align-items:center;gap:8px;margin:0 0 8px 2px}
+.hwa-duerow{display:block;margin:0 0 8px 2px}
 .hwa-duerow[hidden]{display:none}
+.hwa-due-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .hwa-duerow input{padding:5px 8px;border-radius:8px;border:1px solid rgba(120,53,15,.18);
   background:var(--bg-1,#fff);color:inherit;font-family:inherit;font-size:.8rem}
 .hwa-duerow button{border:none;background:transparent;color:#8a827b;cursor:pointer;font-size:.76rem;font-family:inherit}
+/* v4.21.7：普通模式的截止时间也带两段式快捷选择（复用大屏 .bhw-due-preset 的观感） */
+.hwa-duerow .bhw-due-preset,.ca-due-item .bhw-due-preset{margin:6px 0 2px}
+.hwa-duerow .bhw-due-line,.ca-due-item .bhw-due-line{margin-bottom:5px}
+.hwa-duerow .bhw-due-preset button,.ca-due-item .bhw-due-preset button{padding:5px 11px;font-size:.76rem}
+.hwa-duerow .bhw-due-hint,.ca-due-item .bhw-due-hint{font-size:.72rem}
 .hwa-addtask{border:none;background:transparent;color:#9a3412;font-weight:700;font-size:.78rem;
   cursor:pointer;padding:4px 0;font-family:inherit}
 /* 保存栏钉在编辑区底部，手机上不用滚到底才找得到 */
@@ -6755,7 +6771,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=4216">
+<link rel="stylesheet" href="./pg.css?v=4217">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -7321,6 +7337,7 @@ html::-webkit-scrollbar-thumb:hover,.content::-webkit-scrollbar-thumb:hover{back
     <div class="ex-body">
       <div class="ex-stage" id="exStage"><div class="ex-loading">正在生成预览…</div></div>
       <div class="ex-panel">
+        <div class="ex-fitnote" id="exFitNote" style="display:none"></div>
         <div class="ex-row">
           <span>字号 <b class="ex-fsval" id="exFsVal">100%</b></span>
           <input type="range" id="exFs" min="80" max="150" step="5" value="100">
@@ -7344,8 +7361,7 @@ html::-webkit-scrollbar-thumb:hover,.content::-webkit-scrollbar-thumb:hover{back
         <div class="ex-row">
           <span>纸张</span>
           <div class="ex-seg" id="exPaper">
-            <button type="button" data-paper="a4" class="on">A4 竖版</button>
-            <button type="button" data-paper="long">随内容</button>
+            <button type="button" data-paper="a4" class="on">A4 竖版 · 固定一张</button>
           </div>
         </div>
         <div class="ex-row">
@@ -7916,7 +7932,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.21.6</button>
+        title="点击检查是否为最新版本">v4.21.7</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -8367,6 +8383,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       check: st.check !== false,
       subjColor: st.subjColor !== false,
     };
+    /* v4.21.7（站主）：作业导出图片始终是一张 A4 —— 纸张选项一律按 A4 处理，
+       内容再多也由 fitCard 压缩行距 / 字号（必要时强制双栏）收进同一张纸。 */
+    if (o.large) {
+      style.paper = 'a4';
+      o.minHeight = Math.round((o.width && o.width > 320 ? o.width : STEP.W) * 1.414);
+    }
     if (style.paper === 'a4' && !o.minHeight) o.minHeight = Math.round((o.width && o.width > 320 ? o.width : STEP.W) * 1.414);
     return {
       title: o.title || '分享',
@@ -8385,37 +8407,68 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     };
   }
 
+  /* v4.21.7：作业导出的尺寸参数集中在这里 —— 平时全部为 1，内容超出 A4 时
+     fitCard 只改 o.__fit（行间距 gap / 整体字号 ts / 边距 pad / 底部二维码 qr），
+     measure 和 render 读同一份，保证「量出来的高度」与「画出来的位置」一致。 */
+  function metric(o) {
+    var S = o.style.fs;
+    var ft = o.__fit || { ts: 1, gap: 1, pad: 1, qr: 1 };
+    var k = o.large ? 1 : 0;
+    var ts = k ? (ft.ts == null ? 1 : ft.ts) : 1;
+    var gp = k ? (ft.gap == null ? 1 : ft.gap) : 1;
+    var pd = k ? (ft.pad == null ? 1 : ft.pad) : 1;
+    var qr = k ? (ft.qr == null ? 1 : ft.qr) : 1;
+    return {
+      S: S, ts: ts, gap: gp, pad: pd, qr: qr,
+      PAD: STEP.PAD * pd,
+      TITLE: STEP.TITLE * S * ts,
+      SUB: STEP.SUB * S * ts,
+      HEAD: STEP.HEAD * S * ts,
+      F: (o.large ? 16.5 : 14) * S * ts,
+      ROWH: (o.large ? 36 : STEP.ROW) * S * ts,
+      LINEH: (o.large ? 28 : STEP.LINE) * S * ts,
+      GAPROW: (o.large ? 8 : STEP.GAP_ROW) * S * gp,
+      GAPSEC: STEP.GAP_SECTION * S * gp,
+      TITLE_LH: STEP.TITLE * S * ts + 8 * gp,
+      SUB_LH: STEP.SUB * S * ts + 8 * gp,
+      BADGE_FONT: 13 * S * ts,
+      BADGE_H: STEP.BADGE_H * (k ? Math.max(0.78, ts) : 1),
+      BADGE_BG: 8 * gp,
+    };
+  }
+
   /* ---- 测量：先用一个离屏 ctx 算折行与高度 ---- */
   function measure(o) {
     CUR_FAM = FONT_STACK[o.style.family] || FONT_STACK.sans;
     var S = o.style.fs;
+    var G = metric(o);
     var cv = document.createElement('canvas');
     var ctx = cv.getContext('2d');
-    var innerW = o.width - STEP.PAD * 2;
-    var h = STEP.PAD;
+    var innerW = o.width - G.PAD * 2;
+    var h = G.PAD;
 
-    ctx.font = font(STEP.TITLE * S, 700);
+    ctx.font = font(G.TITLE, 700);
     var hasBadge = !!o.__badge;
     var titleW = hasBadge ? innerW - STEP.BADGE - STEP.BADGE_GAP : innerW;
     var titleLines = wrap(ctx, o.title, titleW);
-    h += titleLines.length * (STEP.TITLE * S + 8);
+    h += titleLines.length * G.TITLE_LH;
 
     if (o.subtitle) {
-      ctx.font = font(STEP.SUB * S);
+      ctx.font = font(G.SUB);
       var subLines = wrap(ctx, o.subtitle, innerW);
-      h += 6 + subLines.length * (STEP.SUB * S + 8);
+      h += 6 + subLines.length * G.SUB_LH;
     }
 
     var badgeH = 0;
     if (o.badges.length) {
-      ctx.font = font(13 * S, 600);
+      ctx.font = font(G.BADGE_FONT, 600);
       /* 粗略按每个徽章一行排（宽度够就并排） */
       var linesW = 0, rows = 1;
       o.badges.forEach(function (b) {
         var w = ctx.measureText(b).width + 24 + STEP.BADGE_GAP;
         if (linesW + w > innerW) { rows++; linesW = w; } else { linesW += w; }
       });
-      badgeH = rows * (STEP.BADGE_H + 8) + 8;
+      badgeH = rows * (G.BADGE_H + G.BADGE_BG) + 8 * G.gap;
       h += badgeH;
     }
     var headH = h;
@@ -8430,28 +8483,29 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var col = (o.style.cols === 2 && colY[1] < colY[0]) ? 1 : 0;
       b.col = col;
       b.y = colY[col];
-      colY[col] += b.h + STEP.GAP_SECTION * S;
+      colY[col] += b.h + G.GAPSEC;
       parts.push(b);
     });
 
     var contentH = Math.max(colY[0], colY[1]);
     h = headH + contentH;
 
-    /* 底部二维码块（作业导出）：二维码 150 + 文字 40 */
-    if (o.qr && o.style.qr) h += 150 + 44;
+    /* 底部二维码块（作业导出）：二维码 150 + 文字 40（极限压缩时随 qr 缩放） */
+    if (o.qr && o.style.qr) h += 150 * G.qr + 44;
     if (o.footer) h += STEP.FOOT;
-    h += STEP.PAD;
+    h += G.PAD;
 
     return { height: Math.round(h), blocks: parts, titleLines: titleLines, headH: headH, colW: colW, contentBottom: Math.round(headH + contentH) };
   }
 
   /* 量一块：分段标题 + 任务行 + 媒体块。宽度是列宽，所有尺寸乘字号系数 S。 */
   function buildBlock(s, ctx, colW, S, o) {
-    var F = (o.large ? 16.5 : 14) * S;
-    var ROWH = (o.large ? 36 : STEP.ROW) * S;
-    var LINEH = (o.large ? 28 : STEP.LINE) * S;
-    var GAPROW = (o.large ? 8 : STEP.GAP_ROW) * S;
-    var indent = o.style.check ? 26 : 0;
+    var G = metric(o);
+    var F = G.F;
+    var ROWH = G.ROWH;
+    var LINEH = G.LINEH;
+    var GAPROW = G.GAPROW;
+    var indent = o.style.check ? 26 * G.ts : 0;
 
     var block = {
       heading: s.heading,
@@ -8459,23 +8513,36 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       rows: [], lines: [], media: [], h: 0
     };
     var bh = 0;
-    if (s.heading) bh += STEP.HEAD * S + 14;
+    if (s.heading) bh += G.HEAD + 14 * G.gap;
     s.rows.forEach(function (r) {
-      ctx.font = font(F);
-      /* 右侧留白按列宽比例算：双列时列本来就窄，再固定扣 150 会把正文压成一条线 */
-      var rightW = r.r ? Math.min(150 * S, colW * 0.34) : 0;
-      var leftW = Math.max(56, colW - indent - rightW);
+      /* v4.21.7：截止时间永远不折行 —— 用自己的小一号字量出单行宽度，
+         栏宽不够时等比缩字号（不是把「50」甩到下一行），左栏文字按剩余宽度折。
+         这样右侧时间始终和这一项任务在同一栏的同一行里。 */
+      var rFont = G.F * 0.88;
+      var rightW = 0, rText = r.r || '';
+      if (rText) {
+        ctx.font = font(rFont);
+        var tw = ctx.measureText(rText).width;
+        var maxRW = Math.max(60, colW * 0.48 - indent * 0.5);
+        if (tw > maxRW) {
+          rFont = Math.max(G.F * 0.54, rFont * maxRW / tw);
+          ctx.font = font(rFont);
+          tw = ctx.measureText(rText).width;
+        }
+        rightW = Math.ceil(tw) + 6;
+        ctx.font = font(F);
+      }
+      var leftW = Math.max(40, colW - indent - rightW);
       var lh = wrap(ctx, r.l, leftW);
-      var rh = r.r ? wrap(ctx, r.r, rightW) : [''];
-      var lines = Math.max(lh.length, rh.length);
+      var lines = Math.max(1, lh.length);
       bh += lines * ROWH + GAPROW;
       /* v4.10.11：这一项自己的配图，高度算在**这一行之后** ——
          以前统一算在科尾，图就跑到最后去了 */
       var rmedia = [];
       (r.media || []).forEach(function (md) {
         var rw = Math.max(120, colW - indent);
-        var maxH = 300 * S;
-        var ww = rw, hh = 112 * S;
+        var maxH = 300 * S * G.ts;
+        var ww = rw, hh = 112 * S * G.ts;
         if (md.kind === 'image' && md.img && md.img.naturalWidth) {
           /* v4.10.11：先按栏宽等比，超过上限再按上限反算宽度 ——
              以前宽度写死栏宽、高度取 min，图就被压扁了 */
@@ -8484,9 +8551,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           if (hh > maxH) { hh = maxH; ww = maxH / ratio; }
         }
         rmedia.push({ kind: md.kind, img: md.img, qr: md.qr, label: md.label, w: ww, h: hh });
-        bh += hh + 10;
+        bh += hh + 10 * G.gap;
       });
-      block.rows.push({ l: lh, r: rh, lines: lines, media: rmedia });
+      block.rows.push({ l: lh, r: rText ? [rText] : [], rFont: rFont, lines: lines, media: rmedia });
     });
     s.lines.forEach(function (t) {
       ctx.font = font(F);
@@ -8496,17 +8563,67 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     /* 媒体块：图片按列宽等比（最高 300），音视频固定 112 高的二维码行 */
     (s.media || []).forEach(function (md) {
-      var maxH = 300 * S, ww = colW, hh = 112 * S;
+      var maxH = 300 * S * G.ts, ww = colW, hh = 112 * S * G.ts;
       if (md.kind === 'image' && md.img && md.img.naturalWidth) {
         var ratio = md.img.naturalHeight / md.img.naturalWidth;
         hh = colW * ratio;
         if (hh > maxH) { hh = maxH; ww = maxH / ratio; }
       }
       block.media.push({ kind: md.kind, img: md.img, qr: md.qr, label: md.label, w: ww, h: hh });
-      bh += hh + 14;
+      bh += hh + 14 * G.gap;
     });
     block.h = bh;
     return block;
+  }
+
+  /* v4.21.7（站主）：作业导出永远一张 A4。
+     顺序：① 先按用户选的字号 / 单双列正常排；
+           ② 单列装不进 A4 → 强制改双列；
+           ③ 双列还装不下 → 先只压行间距 / 段间距（字号不变）；
+           ④ 还不够才整体等比缩字号、边距和底部二维码。
+     每一步都用同一套 measure 复量，直到高度 ≤ A4 高。 */
+  function fitCard(o) {
+    if (!o.large) { o.__fitInfo = null; return null; }
+    var target = o.minHeight || Math.round(o.width * 1.414);
+    o.__fit = { ts: 1, gap: 1, pad: 1, qr: 1 };
+    var m = measure(o);
+    var autoCols = false;
+    if (m.height <= target) {
+      o.__fitInfo = { cols: o.style.cols, autoCols: false, ts: 1, gap: 1 };
+      return m;
+    }
+    if (o.style.cols === 1) {
+      o.style.cols = 2;
+      autoCols = true;
+      m = measure(o);
+      if (m.height <= target) {
+        o.__fitInfo = { cols: 2, autoCols: true, ts: 1, gap: 1 };
+        return m;
+      }
+    }
+    /* 第一阶段：只压间距 —— 行距、段距、徽章和媒体的上下留白 */
+    var f = o.__fit;
+    for (var g = 0.9; g >= 0.05; g -= 0.05) {
+      f.gap = Math.round(g * 100) / 100;
+      m = measure(o);
+      if (m.height <= target) {
+        o.__fitInfo = { cols: o.style.cols, autoCols: autoCols, ts: 1, gap: f.gap };
+        return m;
+      }
+    }
+    /* 第二阶段：字号 / 行高 / 边距等比缩小，底部二维码逐步缩到 0.55（仍可扫） */
+    f.gap = 0.05;
+    var ts = 0.96;
+    while (ts > 0.04) {
+      f.ts = Math.round(ts * 100) / 100;
+      f.pad = Math.max(0.3, Math.round(Math.min(1, ts * 1.25) * 100) / 100);
+      f.qr = Math.max(0.55, Math.min(1, Math.round((0.55 + ts * 0.45) * 100) / 100));
+      m = measure(o);
+      if (m.height <= target) break;
+      ts -= 0.02;
+    }
+    o.__fitInfo = { cols: o.style.cols, autoCols: autoCols, ts: f.ts, gap: f.gap };
+    return m;
   }
 
   /* ---- 班徽（v3.5.42）----
@@ -8658,83 +8775,87 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var o = normalize(opts);
     CUR_FAM = FONT_STACK[o.style.family] || FONT_STACK.sans;
     var S = o.style.fs;
-    var m = measure(o);
-    /* v3.8.7：优先一张 A4 —— 内容不够高就补白到 A4 比例，多了就自然延长 */
+    /* v4.21.7：作业导出先按 A4 做自适应（必要时强制双栏 / 压行距 / 缩字号） */
+    var m = fitCard(o) || measure(o);
+    var G = metric(o);
+    /* v3.8.7：优先一张 A4 —— 作业导出由 fitCard 保证 m.height ≤ A4 高，H 恒为 A4 */
     var H = Math.max(m.height, o.minHeight || 0);
     var cv = document.createElement('canvas');
     cv.width = Math.round(o.width * STEP.SCALE);
     cv.height = Math.round(H * STEP.SCALE);
+    /* v4.21.7：把这次实际用到的排版参数挂在画布上，预览面板据此提示「已自动双栏 / 压缩」 */
+    try { cv.__fitInfo = o.__fitInfo || null; } catch (e) {}
     var ctx = cv.getContext('2d');
     ctx.scale(STEP.SCALE, STEP.SCALE);
     ctx.textBaseline = 'top';
 
-    var F = (o.large ? 16.5 : 14) * S;
-    var ROWH = (o.large ? 36 : STEP.ROW) * S;
-    var LINEH = (o.large ? 28 : STEP.LINE) * S;
-    var GAPROW = (o.large ? 8 : STEP.GAP_ROW) * S;
+    var F = G.F;
+    var ROWH = G.ROWH;
+    var LINEH = G.LINEH;
+    var GAPROW = G.GAPROW;
 
     /* 背景 */
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, o.width, H);
 
-    var x = STEP.PAD;
-    var innerW = o.width - STEP.PAD * 2;
-    var y = STEP.PAD;
+    var x = G.PAD;
+    var innerW = o.width - G.PAD * 2;
+    var y = G.PAD;
 
     /* 标题 */
     /* 班徽：右上角，圆角裁切 */
     if (o.__badge && o.__badge.img) {
       try {
         ctx.save();
-        roundRect(ctx, o.width - STEP.PAD - STEP.BADGE, STEP.PAD - 6, STEP.BADGE, STEP.BADGE, 16);
+        roundRect(ctx, o.width - G.PAD - STEP.BADGE, G.PAD - 6, STEP.BADGE, STEP.BADGE, 16);
         ctx.clip();
         /* 圆形白底：万一班徽本身带黑底，也不会在纸上糊成一个黑方块 */
         ctx.fillStyle = '#fff';
-        ctx.fillRect(o.width - STEP.PAD - STEP.BADGE, STEP.PAD - 6, STEP.BADGE, STEP.BADGE);
-        ctx.drawImage(o.__badge.img, o.width - STEP.PAD - STEP.BADGE, STEP.PAD - 6, STEP.BADGE, STEP.BADGE);
+        ctx.fillRect(o.width - G.PAD - STEP.BADGE, G.PAD - 6, STEP.BADGE, STEP.BADGE);
+        ctx.drawImage(o.__badge.img, o.width - G.PAD - STEP.BADGE, G.PAD - 6, STEP.BADGE, STEP.BADGE);
         ctx.restore();
         /* 细边框，浅色徽标也能看出边界 */
         ctx.strokeStyle = 'rgba(0,0,0,.08)';
         ctx.lineWidth = 1;
-        roundRect(ctx, o.width - STEP.PAD - STEP.BADGE, STEP.PAD - 6, STEP.BADGE, STEP.BADGE, 16);
+        roundRect(ctx, o.width - G.PAD - STEP.BADGE, G.PAD - 6, STEP.BADGE, STEP.BADGE, 16);
         ctx.stroke();
       } catch (e) { /* 画不上就跳过 */ }
     }
 
     ctx.fillStyle = COLORS.ink;
-    ctx.font = font(STEP.TITLE * S, 700);
+    ctx.font = font(G.TITLE, 700);
     m.titleLines.forEach(function (ln) {
       ctx.fillText(ln, x, y);
-      y += STEP.TITLE * S + 8;
+      y += G.TITLE_LH;
     });
 
     /* 副标题 */
     if (o.subtitle) {
-      ctx.font = font(STEP.SUB * S);
+      ctx.font = font(G.SUB);
       ctx.fillStyle = COLORS.ink2;
       wrap(ctx, o.subtitle, innerW).forEach(function (ln) {
         ctx.fillText(ln, x, y);
-        y += STEP.SUB * S + 8;
+        y += G.SUB_LH;
       });
     }
 
     /* 徽章（浅橙底胶囊） */
     if (o.badges.length) {
-      y += 8;
+      y += 8 * G.gap;
       var bx = x, by = y;
-      ctx.font = font(13 * S, 600);
+      ctx.font = font(G.BADGE_FONT, 600);
       o.badges.forEach(function (b) {
         var tw = ctx.measureText(b).width;
         var bw = tw + 24;
-        if (bx + bw > x + innerW) { bx = x; by += STEP.BADGE_H + 8; }
+        if (bx + bw > x + innerW) { bx = x; by += G.BADGE_H + G.BADGE_BG; }
         ctx.fillStyle = COLORS.accentSoft;
-        roundRect(ctx, bx, by, bw, STEP.BADGE_H, 15);
+        roundRect(ctx, bx, by, bw, G.BADGE_H, 15);
         ctx.fill();
         ctx.fillStyle = COLORS.accent;
-        ctx.fillText(b, bx + 12, by + 8);
+        ctx.fillText(b, bx + 12, by + Math.max(2, (G.BADGE_H - G.BADGE_FONT) / 2 - 0.5));
         bx += bw + STEP.BADGE_GAP;
       });
-      y = by + STEP.BADGE_H + 14;
+      y = by + G.BADGE_H + 14 * G.gap;
     }
 
     /* 分段：按 measure 排好的列位绘制，双列时两块并排 */
@@ -8744,17 +8865,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var oy = m.headH + b.y;
 
       if (b.heading) {
-        ctx.font = font(STEP.HEAD * S, 700);
+        ctx.font = font(G.HEAD, 700);
         if (o.style.subjColor) {
           ctx.fillStyle = b.color;
-          roundRect(ctx, bx, oy + 2, 5, STEP.HEAD * S - 3, 2.5);
+          roundRect(ctx, bx, oy + 2, 5, Math.max(3, G.HEAD - 3), 2.5);
           ctx.fill();
           ctx.fillText(b.heading, bx + 11, oy);
         } else {
           ctx.fillStyle = COLORS.accent;
           ctx.fillText(b.heading, bx, oy);
         }
-        oy += STEP.HEAD * S + 6;
+        oy += G.HEAD + 6 * G.gap;
         /* 细分隔线：科目色淡一档，一眼能分清哪几行属于哪科 */
         ctx.strokeStyle = o.style.subjColor ? withAlpha(b.color, 0.35) : COLORS.line;
         ctx.lineWidth = 1;
@@ -8762,16 +8883,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ctx.moveTo(bx, oy);
         ctx.lineTo(bx + cw, oy);
         ctx.stroke();
-        oy += 8;
+        oy += 8 * G.gap;
       }
 
-      var indent = o.style.check ? 26 : 0;
+      var indent = o.style.check ? 26 * G.ts : 0;
       b.rows.forEach(function (r) {
         ctx.font = font(F);
         var maxLines = r.lines;
         if (o.style.check) {
           /* 打勾框：导出成纸质清单的样子，打印出来能直接拿笔勾 */
-          var bs = 17 * S;
+          var bs = 17 * S * G.ts;
           var byy = oy + (ROWH - bs) / 2 - 2;
           ctx.strokeStyle = '#c9bcae';
           ctx.lineWidth = 1.4;
@@ -8781,11 +8902,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         for (var i = 0; i < maxLines; i++) {
           ctx.fillStyle = COLORS.ink;
           if (r.l[i]) ctx.fillText(r.l[i], bx + indent, oy + i * ROWH);
-          if (r.r[i]) {
-            ctx.fillStyle = COLORS.ink3;
-            var rw = ctx.measureText(r.r[i]).width;
-            ctx.fillText(r.r[i], bx + cw - rw, oy + i * ROWH);
-          }
+        }
+        /* v4.21.7：截止时间只在首行右对齐画一次（measure 时已经保证单行不折），
+           永远跟着这一项任务，落在同一栏、同一行里，不会把「50」甩到下一行/另一栏 */
+        if (r.r && r.r[0]) {
+          ctx.font = font(r.rFont || F);
+          ctx.fillStyle = COLORS.ink3;
+          var rt = r.r[0];
+          var rw = ctx.measureText(rt).width;
+          ctx.fillText(rt, bx + cw - rw, oy);
+          ctx.font = font(F);
         }
         oy += maxLines * ROWH + GAPROW;
         ctx.strokeStyle = 'rgba(239,228,217,.7)';
@@ -8808,11 +8934,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
               roundRect(ctx, bx + indent, oy, md.w, md.h, 12);
               ctx.stroke();
             } catch (e) { /* 画不上就跳过，不毁整张图 */ }
-            oy += md.h + 10;
+            oy += md.h + 10 * G.gap;
             return;
           }
           if (md.qr) {
-            var rqs = 112 * S;
+            var rqs = md.h;
             ctx.fillStyle = '#fff';
             roundRect(ctx, bx, oy, cw, rqs, 12);
             ctx.fill();
@@ -8822,12 +8948,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             ctx.stroke();
             try { ctx.drawImage(md.qr, bx + 10, oy, rqs, rqs); } catch (e) {}
             ctx.fillStyle = COLORS.ink;
-            ctx.font = font(15 * S, 700);
-            ctx.fillText(md.kind === 'video' ? '视频' : '音频', bx + rqs + 22, oy + 34 * S);
+            ctx.font = font(15 * S * G.ts, 700);
+            ctx.fillText(md.kind === 'video' ? '视频' : '音频', bx + rqs + 22, oy + 34 * S * G.ts);
             ctx.fillStyle = COLORS.ink2;
-            ctx.font = font(13 * S);
-            ctx.fillText('扫码在班级网站直接播放', bx + rqs + 22, oy + 64 * S);
-            oy += rqs + 10;
+            ctx.font = font(13 * S * G.ts);
+            ctx.fillText('扫码在班级网站直接播放', bx + rqs + 22, oy + 64 * S * G.ts);
+            oy += rqs + 10 * G.gap;
           }
         });
       });
@@ -8853,11 +8979,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             roundRect(ctx, bx, oy, md.w, md.h, 12);
             ctx.stroke();
           } catch (e) { /* 画不上就跳过，不毁整张图 */ }
-          oy += md.h + 14;
+          oy += md.h + 14 * G.gap;
           return;
         }
         if (md.qr) {
-          var qs = 112 * S;
+          var qs = md.h;
           ctx.fillStyle = '#fff';
           roundRect(ctx, bx, oy, cw, qs, 12);
           ctx.fill();
@@ -8867,19 +8993,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           ctx.stroke();
           try { ctx.drawImage(md.qr, bx + 10, oy, qs, qs); } catch (e) {}
           ctx.fillStyle = COLORS.ink;
-          ctx.font = font(15 * S, 700);
-          ctx.fillText(md.kind === 'video' ? '视频' : '音频', bx + qs + 22, oy + 34 * S);
+          ctx.font = font(15 * S * G.ts, 700);
+          ctx.fillText(md.kind === 'video' ? '视频' : '音频', bx + qs + 22, oy + 34 * S * G.ts);
           ctx.fillStyle = COLORS.ink2;
-          ctx.font = font(13 * S);
-          ctx.fillText('扫码在班级网站直接播放', bx + qs + 22, oy + 64 * S);
+          ctx.font = font(13 * S * G.ts);
+          ctx.fillText('扫码在班级网站直接播放', bx + qs + 22, oy + 64 * S * G.ts);
           if (md.label) {
             ctx.fillStyle = COLORS.ink3;
-            ctx.font = font(12 * S);
+            ctx.font = font(12 * S * G.ts);
             var lb = String(md.label);
             if (lb.length > 26) lb = lb.slice(0, 25) + '…';
-            ctx.fillText(lb, bx + qs + 22, oy + 90 * S);
+            ctx.fillText(lb, bx + qs + 22, oy + 90 * S * G.ts);
           }
-          oy += qs + 14;
+          oy += qs + 14 * G.gap;
         }
       });
       y = Math.max(y, oy);
@@ -8887,7 +9013,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     /* 底部二维码：扫码进「作业查看」，其他页面灰、可登录解锁 */
     if (o.qr && o.style.qr) {
-      var qs = 150;
+      var qs = 150 * G.qr;
       var qx = (o.width - qs) / 2;
       y = m.contentBottom + 6;
       try { ctx.drawImage(o.qr, qx, y, qs, qs); } catch (e) {}
@@ -9136,19 +9262,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.21.6';
-var VER_DATE = '2026-12-17';
+var SITE_VERSION = '4.21.7';
+var VER_DATE = '2026-12-20';
 </script>
-<script src="./auth-bus.js?v=4216" defer></script>
+<script src="./auth-bus.js?v=4217" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=4216" defer></script>
+<script src="./app.min.js?v=4217" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=4216" defer></script>
-<script src="./big.js?v=4216" defer></script>
+<script src="./fs-keep.js?v=4217" defer></script>
+<script src="./big.js?v=4217" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=4216" defer></script>
+<script src="./pickfx.js?v=4217" defer></script>
 <script>
 /* v4.19.8（站主 iPad「按钮有动效但点了没反应」）：
    老 iPad 卡顿/弱网时，app.min.js?v=4200 这类带版本参数的脚本若加载失败，
