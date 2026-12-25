@@ -28417,3 +28417,88 @@ function flAdminEdit(body, okText){
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+/* ================= v4.22.0 建站天数（页头观赏小徽章） =================
+   站主要求：页面找位置显示建站天数、不单独成板块；实时更新；时间基准取
+   时间服务器（同源 HTTP 响应头 Date，公共时间接口兜底），不以系统本地时间为准。
+   做法：打开页面校准一次，记下「服务器时间 − 本机时间」偏移量；之后每秒按
+   偏移量推进天数，跨零点自动加一天；每 30 分钟与断网恢复/切回前台时重新校准。 */
+var SITE_START_YMD = '2026-08-30';   /* 建站日（东八区自然日） */
+var SITE_AGE_SKEW = 0;               /* 服务器时间 − 本机时间（毫秒） */
+var SITE_AGE_SYNCED = false;
+var SITE_AGE_SEQ = 0;
+
+function siteAgeServerMS(){ return Date.now() + SITE_AGE_SKEW; }
+
+function siteAgeDays(ms){
+  /* 东八区自然日：今天（含）− 建站日 + 1，建站当天算第 1 天 */
+  var d = new Date(ms + 8 * 3600000);
+  var today = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  var y = Number(SITE_START_YMD.slice(0, 4));
+  var m = Number(SITE_START_YMD.slice(5, 7));
+  var day = Number(SITE_START_YMD.slice(8, 10));
+  var start = Date.UTC(y, m - 1, day);
+  return Math.max(1, Math.floor((today - start) / 86400000) + 1);
+}
+
+function siteAgePaint(){
+  var el = document.getElementById('siteAgeN');
+  if(!el) return;
+  var n = siteAgeDays(siteAgeServerMS());
+  var txt = String(n);
+  if(el.textContent !== txt) el.textContent = txt;
+  var box = document.getElementById('siteAge');
+  if(box){
+    box.title = SITE_AGE_SYNCED
+      ? ('建站天数按网络时间校准 · 第 ' + n + ' 天')
+      : ('建站第 ' + n + ' 天');
+  }
+}
+
+function siteAgeSync(){
+  if(typeof fetch !== 'function') return;
+  var seq = ++SITE_AGE_SEQ;
+  var settled = false;
+  function accept(ms){
+    if(settled || seq !== SITE_AGE_SEQ) return;
+    if(!(typeof ms === 'number' && isFinite(ms) && ms > 1700000000000)) return;
+    settled = true;
+    SITE_AGE_SKEW = ms - Date.now();
+    SITE_AGE_SYNCED = true;
+    siteAgePaint();
+  }
+  /* ① 同源 HEAD：读站点服务器返回的 Date 响应头（不依赖第三方） */
+  try{
+    if(/^https?:/.test(location.protocol)){
+      var base = location.origin + location.pathname;
+      fetch(base + (base.indexOf('?') < 0 ? '?' : '&') + '_ts=' + Date.now(), {
+        method: 'HEAD', cache: 'no-store', credentials: 'omit'
+      }).then(function(r){
+        var h = r.headers.get('date');
+        if(h) accept(Date.parse(h));
+      }).catch(function(){});
+    }
+  }catch(e){}
+  /* ② 公共时间接口兜底（毫秒时间戳） */
+  try{
+    fetch('https://api.m.taobao.com/rest/api3.do?api=mtop.common.getTimestamp', { cache: 'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ accept(j && j.data ? Number(j.data.t) : NaN); })
+      .catch(function(){});
+  }catch(e){}
+}
+
+function siteAgeInit(){
+  if(!document.getElementById('siteAge')) return;
+  siteAgeSync();
+  siteAgePaint();
+  /* 每秒按已校准时间推进：跨过零点自动加一天 */
+  setInterval(siteAgePaint, 1000);
+  /* 每 30 分钟重新校准一次，防止本机时钟漂移 */
+  setInterval(function(){ if(!document.hidden) siteAgeSync(); }, 1800000);
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden){ siteAgePaint(); siteAgeSync(); }
+  });
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', siteAgeInit);
+else siteAgeInit();
