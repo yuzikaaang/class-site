@@ -27281,12 +27281,27 @@ function flHistRender(){
     meta.push('取件码 ' + esc(r.code));
     /* v4.16.7：搜来的码（seen）没有删除口令，文件名只读，不能改名 */
     var seen = !!r.seen;
+    /* v4.22.3：历史里也补上预览入口 —— 自己发过的图片 / 音频 / 视频不用再去取件页，
+       在历史这一行直接就能看。过期记录不再给预览（文件已被清理，点开只会报错）。 */
+    var f0 = files[0] || null;
+    var pvName0 = f0 ? (f0.name || '') : (r.name || '');
+    var pvType0 = f0 ? (f0.type || '') : (r.type || '');
+    var pvId0 = f0 ? (f0.id || '') : '';
+    var pvOne = (!dead && r.kind !== 'text' && flPvKind(pvName0, pvType0))
+      ? '<button type="button" class="fl-mini" data-flact="pv" data-code="' + attr(r.code)
+        + '" data-id="' + attr(pvId0) + '" data-name="' + attr(pvName0) + '">预览</button>'
+      : '';
     var fileRows = isMulti ? ('<div class="fl-hist-files">' + files.map(function(f){
-      return '<div class="fl-hf"><span>' + esc(f.name) + '</span>'
+      var fPv = (!dead && flPvKind(f.name, f.type))
+        ? '<button type="button" class="fl-mini" data-flact="pv" data-code="' + attr(r.code)
+          + '" data-id="' + attr(f.id || '') + '" data-name="' + attr(f.name) + '">预览</button>'
+        : '';
+      return '<div class="fl-hf"><span>' + esc(f.name) + '</span>' + fPv
         + (seen ? '' : '<button type="button" class="fl-mini" data-flact="renitem" data-code="' + attr(r.code)
         + '" data-id="' + attr(f.id) + '" data-old="' + attr(f.name) + '">改名</button>') + '</div>';
     }).join('') + '</div>') : '';
-    var acts = '<button type="button" class="fl-mini" data-flact="copy" data-code="' + attr(r.code) + '">复制链接</button>'
+    var acts = (isMulti ? '' : pvOne)
+      + '<button type="button" class="fl-mini" data-flact="copy" data-code="' + attr(r.code) + '">复制链接</button>'
       + '<button type="button" class="fl-mini" data-flact="open" data-code="' + attr(r.code) + '">去取件</button>';
     if(seen){
       /* 搜过的：只给能用的操作 */
@@ -27334,12 +27349,28 @@ function flDone(code, delKey, meta){
   }
   var list = flEl('flDoneList');
   if(list){
-    list.innerHTML = items.length > 1
-      ? items.map(function(x){
-          return '<div class="fl-dl-i"><b>' + esc(x.name) + '</b>'
-            + '<span class="fl-qsize">' + flBytes(x.size) + '</span></div>';
-        }).join('')
-      : '';
+    /* v4.22.3：发完的结果卡也列出文件并带预览按钮（原来只有多文件才列文件名、且不能看），
+       单文件同样给一行：刚传上去的图片 / 音频 / 视频立刻就能核对。文本记录不列。 */
+    var dItems = (meta && meta.kind !== 'text') ? items : [];
+    if(dItems.length){
+      list.innerHTML = dItems.map(function(x){
+        var durl = flDlUrl(code, x.id || '', '');
+        var dpv = flPvKind(x.name, x.type)
+          ? '<button type="button" class="fl-mini" data-fldpv="' + attr(durl)
+            + '" data-flpvn="' + attr(x.name || '文件') + '" data-flpvt="' + attr(x.type || '') + '">预览</button>'
+          : '';
+        return '<div class="fl-dl-i"><b>' + esc(x.name || '文件') + '</b>'
+          + '<span class="fl-qsize">' + flBytes(x.size) + '</span>' + dpv + '</div>';
+      }).join('');
+      var dpvs = list.querySelectorAll('[data-fldpv]');
+      for(var dpi = 0; dpi < dpvs.length; dpi++){
+        dpvs[dpi].onclick = function(){
+          flPvOpen(this.getAttribute('data-fldpv'), this.getAttribute('data-flpvn'), this.getAttribute('data-flpvt'));
+        };
+      }
+    }else{
+      list.innerHTML = '';
+    }
   }
   var lk = flEl('flLink');
   if(lk) lk.textContent = flUrl(code);
@@ -27351,7 +27382,7 @@ function flDone(code, delKey, meta){
       at: Date.now(), exp: meta.exp || (Date.now() + (meta.ttl || 3) * 86400000),
       ttl: meta.ttl || 3, maxGet: meta.maxGet || 0, gets: 0, memo: meta.memo || '',
       count: items.length || 1,
-      files: items.map(function(x){ return { id: x.id || '', name: x.name || '', size: x.size || 0 }; }),
+      files: items.map(function(x){ return { id: x.id || '', name: x.name || '', size: x.size || 0, type: x.type || '' }; }),
     });
   }
 }
@@ -27697,7 +27728,7 @@ function flUploadQueueDo(){
       },
     }).then(function(j){
       if(!ids.code){ ids.code = j.code; ids.delKey = j.delKey; first = j; }
-      done.push({ id: j.itemId || '', name: j.name || flItemName(it), size: j.size || it.size });
+      done.push({ id: j.itemId || '', name: j.name || flItemName(it), size: j.size || it.size, type: (it.f && it.f.type) || '' });
       FL.pending += Number(j.size) || 0;
       idx++; step();
     }).catch(function(e){
@@ -27708,7 +27739,7 @@ function flUploadQueueDo(){
           || e.status === 405 || e.status === 415)){
         flUploadLegacy(it.f, (flEl('flMemo') || {}).value || '', flItemName(it)).then(function(j){
           ids.code = j.code; ids.delKey = j.delKey; first = j;
-          done.push({ name: j.name || flItemName(it), size: j.size || it.size });
+          done.push({ name: j.name || flItemName(it), size: j.size || it.size, type: (it.f && it.f.type) || '' });
           FL.pending += Number(j.size) || 0;
           finish();
         }).catch(function(e2){
@@ -27789,7 +27820,7 @@ function flAppendUpload(files, append){
     var sp = flSplitName(f.name || '未命名文件');
     flUploadOne({ f: f, main: sp.main, ext: sp.ext, size: f.size }, { code: append.code, delKey: append.delKey })
       .then(function(j){
-        okd.push({ id: j.itemId || '', name: j.name || flItemName({ main: sp.main, ext: sp.ext }), size: j.size || f.size });
+        okd.push({ id: j.itemId || '', name: j.name || flItemName({ main: sp.main, ext: sp.ext }), size: j.size || f.size, type: f.type || '' });
         FL.pending += Number(j.size) || 0;
         i++; step();
       })
@@ -28085,7 +28116,7 @@ function flQuery(){
           code: code, kind: j.kind, exp: j.exp,
           name: gotItems.length > 1 ? (gotItems.length + ' 个文件') : (gotItems[0] && gotItems[0].name),
           count: gotItems.length, size: gotItems.reduce(function(s, x){ return s + (Number(x.size) || 0); }, 0),
-          files: gotItems.map(function(x){ return { id: x.id || '', name: x.name || '', size: x.size || 0 }; }),
+          files: gotItems.map(function(x){ return { id: x.id || '', name: x.name || '', size: x.size || 0, type: x.type || '' }; }),
         });
       }
       if(!card) return;
@@ -28484,6 +28515,18 @@ function flAdminEdit(body, okText){
       flHistLoad().forEach(function(x){ if(String(x.code) === String(code)) rec = x; });
       if(!rec) return;
       if(act === 'copy'){ flCopy(flUrl(code), 'flMsgHist', '链接已复制'); return; }
+      if(act === 'pv'){
+        /* v4.22.3：历史列表里的预览 —— 图片 / 音频 / 视频直接看，不必再输取件码 */
+        var hid = b.getAttribute('data-id') || '';
+        var hnm = b.getAttribute('data-name') || '';
+        var htype = '';
+        (rec.files || []).forEach(function(x){
+          if(String(x.id || '') === String(hid) && String(x.name || '') === hnm) htype = x.type || '';
+        });
+        if(flDaysLeft(rec.exp) <= 0){ flMsg('flMsgHist', 'err', '这条记录已过期，无法预览。'); return; }
+        flPvOpen(flDlUrl(code, hid, ''), hnm || rec.name || '文件', htype);
+        return;
+      }
       if(act === 'open'){
         flTab('get');
         var inp = flEl('flIn');
@@ -28510,7 +28553,7 @@ function flAdminEdit(body, okText){
         flPost('ren', { code: code, delKey: rec.delKey, id: rid, name: rfull }).then(function(o){
           if(o.j && o.j.ok){
             var fl2 = (rec.files || []).map(function(x){
-              return (String(x.id) === String(rid)) ? { id: x.id, name: rfull, size: x.size } : x;
+              return (String(x.id) === String(rid)) ? { id: x.id, name: rfull, size: x.size, type: x.type || '' } : x;
             });
             flHistPatch(code, { files: fl2 });
             flHistRender();
@@ -28529,7 +28572,7 @@ function flAdminEdit(body, okText){
         flPost('ren', { code: code, delKey: rec.delKey, name: nn }).then(function(o){
           if(o.j && o.j.ok){
             var f1 = (rec.files || []).map(function(x, i){
-              return i === 0 ? { id: x.id, name: nn, size: x.size } : x;
+              return i === 0 ? { id: x.id, name: nn, size: x.size, type: x.type || '' } : x;
             });
             flHistPatch(code, { name: nn, files: f1 });
             flHistRender();
