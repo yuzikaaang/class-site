@@ -1497,6 +1497,37 @@ footer{text-align:center;margin-top:40px;padding:20px;color:#af410f;font-weight:
 .fl-mini.danger{color:#b91c1c;border-color:rgba(185,28,28,.28)}
 .fl-hist-empty{font-size:.78rem;color:var(--fg-3);text-align:center;padding:24px 0;line-height:1.7}
 
+/* v4.22.2：文件中转站图片 / 音频 / 视频在线预览 —— 全屏遮罩 + 居中面板，
+   预览内容用浏览器原生解码（img / audio / video），不额外引外部库。 */
+.fl-pv-mask{position:fixed;inset:0;background:rgba(14,10,7,.84);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.fl-pv-mask.show{display:flex}
+.fl-pv-box{width:min(860px,96vw);max-height:92dvh;display:flex;flex-direction:column;
+  background:var(--bg-1);color:var(--fg);border-radius:18px;overflow:hidden;
+  box-shadow:0 26px 70px rgba(0,0,0,.55)}
+.dark .fl-pv-box{background:#221f1d}
+.fl-pv-h{display:flex;align-items:center;gap:10px;padding:12px 16px;
+  border-bottom:1px solid rgba(120,53,15,.12)}
+.fl-pv-h b{flex:1;min-width:0;font-size:.88rem;font-weight:800;line-height:1.4;word-break:break-all}
+.fl-pv-h button{border:none;background:none;font-size:1.2rem;line-height:1;color:var(--fg-3);
+  cursor:pointer;padding:4px 7px;border-radius:8px;font-family:inherit}
+.fl-pv-h button:hover{background:var(--bg-3);color:var(--fg)}
+.fl-pv-body{flex:1;min-height:120px;overflow:auto;display:flex;align-items:center;justify-content:center;
+  padding:14px;background:rgba(120,53,15,.04)}
+.fl-pv-body img{max-width:100%;max-height:76dvh;display:block;border-radius:10px;
+  box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.fl-pv-body video{max-width:100%;max-height:76dvh;display:block;border-radius:10px;background:#000}
+.fl-pv-body audio{width:min(420px,80vw);display:block}
+.fl-pv-msg{font-size:.82rem;color:var(--fg-3);text-align:center;line-height:1.8;padding:26px 12px}
+.fl-pv-msg.err{color:#b91c1c}
+.fl-pv-foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;
+  border-top:1px solid rgba(120,53,15,.12)}
+.fl-pv-foot .fl-btn{flex:0 0 auto;padding:8px 18px}
+/* 取件页 / 管理页文件行里的「预览」小按钮（仅图片、音频、视频出现） */
+.fl-get-i .pv{flex:0 0 auto;font-size:.74rem;font-weight:800;color:var(--accent-ink);
+  background:var(--bg-2);border:1px solid rgba(120,53,15,.22);border-radius:8px;
+  padding:8px 10px;cursor:pointer;font-family:inherit}
+.fl-get-i .pv:hover{border-color:var(--grad-a)}
 @media (max-width:420px){ .fl-code{font-size:1.7rem} }
 /* 版本更新弹窗（v4.7.11） */
 .up-mask{position:fixed;inset:0;background:rgba(24,16,10,.55);backdrop-filter:blur(4px);
@@ -6811,7 +6842,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=4221">
+<link rel="stylesheet" href="./pg.css?v=4222">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -7980,7 +8011,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.22.1</button>
+        title="点击检查是否为最新版本">v4.22.2</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -9310,19 +9341,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.22.1';
+var SITE_VERSION = '4.22.2';
 var VER_DATE = '2026-12-26';
 </script>
-<script src="./auth-bus.js?v=4221" defer></script>
+<script src="./auth-bus.js?v=4222" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=4221" defer></script>
+<script src="./app.min.js?v=4222" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=4221" defer></script>
-<script src="./big.js?v=4221" defer></script>
+<script src="./fs-keep.js?v=4222" defer></script>
+<script src="./big.js?v=4222" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=4221" defer></script>
+<script src="./pickfx.js?v=4222" defer></script>
 <script>
 /* v4.19.8（站主 iPad「按钮有动效但点了没反应」）：
    老 iPad 卡顿/弱网时，app.min.js?v=4200 这类带版本参数的脚本若加载失败，

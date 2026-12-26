@@ -317,7 +317,10 @@ const BAN_INTERNAL = [
 /* 技术缩写单独按不区分大小写匹配，避免误伤正文里的普通英文 */
 const BAN_TECH = /\b(api|sql|jsonb|sw|git|worker|cloudflare|neon|bug|crash|http)\b/i;
 /* 口语化：公告是正式通知，不能像聊天 */
-const BAN_CASUAL = ['搞定', '弄好', '弄了', '啥', '咋', '啦', '呗', '哈哈', '嘿嘿', '咱们', '咱班', '小伙伴们', '真香'];
+/* v4.22.2（站主）：「公告里面不要有『了呀吧呀』这些语气词，这些都不要」
+   语气词与句末助词统一拦掉：了 / 呀 / 吧 / 呢 / 啊 / 啦 / 哦 / 嘛 / 吗。 */
+const BAN_CASUAL = ['搞定', '弄好', '弄了', '啥', '咋', '啦', '呗', '哈哈', '嘿嘿', '咱们', '咱班', '小伙伴们', '真香',
+  '了', '呀', '吧', '呢', '啊', '哦', '嘛', '吗'];
 
 const badInternal = BAN_INTERNAL.filter((w) => TEXT.includes(w));
 if (badInternal.length) {

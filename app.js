@@ -27910,6 +27910,147 @@ function flBlobDownload(url, name, doneMsg, btn){
     });
 }
 
+/* ================= v4.22.2 文件中转站：图片 / 音频 / 视频在线预览 =================
+   站主：「编辑文件一次上传太多个，错的文件要一个个按文件名猜内容再打备注，很麻烦；
+   图片 JPG/PNG、音频、视频这三类希望能在网站里直接预览。」
+   做法：按扩展名 / MIME 判断三类；取件页与管理页的文件行在可预览时多一个「预览」按钮。
+   点击后把文件取成 blob，用浏览器原生 <img> / <audio> / <video> 解码播放
+   （MP3、MP4 等由浏览器内置解码器处理，站点不额外引库）。其它格式不显示预览按钮。 */
+var FL_PV = { url: '', name: '', obj: '', seq: 0, kind: '', bound: false };
+
+function flPvKind(name, type){
+  var t = String(type || '').toLowerCase();
+  var n = String(name || '').toLowerCase();
+  if(/^image\//.test(t) || /\.(jpe?g|png|gif|webp|bmp|avif|svg|ico)$/.test(n)) return 'image';
+  if(/^audio\//.test(t) || /\.(mp3|wav|ogg|m4a|aac|flac|opus|weba)$/.test(n)) return 'audio';
+  if(/^video\//.test(t) || /\.(mp4|m4v|mov|ogv|mpe?g|3gp|webm)$/.test(n)) return 'video';
+  return '';
+}
+
+function flPvMime(kind, name, type){
+  var t = String(type || '').toLowerCase();
+  if(kind === 'image' && /^image\//.test(t)) return type;
+  if(kind === 'audio' && /^audio\//.test(t)) return type;
+  if(kind === 'video' && /^video\//.test(t)) return type;
+  var map = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+    bmp: 'image/bmp', avif: 'image/avif', svg: 'image/svg+xml', ico: 'image/x-icon',
+    mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac',
+    flac: 'audio/flac', opus: 'audio/ogg', weba: 'audio/webm',
+    mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', ogv: 'video/ogg',
+    webm: 'video/webm', mpg: 'video/mpeg', mpeg: 'video/mpeg', '3gp': 'video/3gpp'
+  };
+  var m = /\.([a-z0-9]+)$/.exec(String(name || '').toLowerCase());
+  if(m && map[m[1]]) return map[m[1]];
+  return kind === 'image' ? 'image/jpeg' : (kind === 'audio' ? 'audio/mpeg' : 'video/mp4');
+}
+
+function flPvEnsure(){
+  var mask = document.getElementById('flPvMask');
+  if(mask) return mask;
+  mask = document.createElement('div');
+  mask.id = 'flPvMask';
+  mask.className = 'fl-pv-mask';
+  mask.innerHTML = '<div class="fl-pv-box" role="dialog" aria-modal="true" aria-label="文件预览">'
+    + '<div class="fl-pv-h"><b id="flPvName"></b>'
+    + '<button type="button" id="flPvX" title="关闭预览" aria-label="关闭预览">✕</button></div>'
+    + '<div class="fl-pv-body" id="flPvBody"></div>'
+    + '<div class="fl-pv-foot">'
+    + '<button type="button" class="fl-btn ghost" id="flPvDl">下载原文件</button>'
+    + '<button type="button" class="fl-btn ghost" id="flPvClose">关闭</button>'
+    + '</div></div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click', function(e){ if(e.target === mask) flPvClose(); });
+  var x = document.getElementById('flPvX');
+  if(x) x.onclick = flPvClose;
+  var c = document.getElementById('flPvClose');
+  if(c) c.onclick = flPvClose;
+  var d = document.getElementById('flPvDl');
+  if(d) d.onclick = function(){
+    if(FL_PV.url) flBlobDownload(FL_PV.url, FL_PV.name || '下载文件', '已开始下载', this);
+  };
+  if(!FL_PV.bound){
+    FL_PV.bound = true;
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && mask.classList.contains('show')) flPvClose();
+    });
+  }
+  return mask;
+}
+
+function flPvBodyFail(msg){
+  var body = flEl('flPvBody');
+  if(body) body.innerHTML = '<div class="fl-pv-msg err">' + esc(msg) + '</div>';
+}
+
+function flPvClose(){
+  var mask = document.getElementById('flPvMask');
+  if(mask) mask.classList.remove('show');
+  var body = flEl('flPvBody');
+  if(body) body.innerHTML = '';
+  FL_PV.seq++;
+  if(FL_PV.obj){ try{ URL.revokeObjectURL(FL_PV.obj); }catch(e){} FL_PV.obj = ''; }
+}
+
+function flPvOpen(url, name, type){
+  if(!url) return;
+  var kind = flPvKind(name, type);
+  if(!kind) return;
+  var mask = flPvEnsure();
+  var seq = ++FL_PV.seq;
+  if(FL_PV.obj){ try{ URL.revokeObjectURL(FL_PV.obj); }catch(e){} FL_PV.obj = ''; }
+  FL_PV.url = url; FL_PV.name = name || '文件'; FL_PV.kind = kind;
+  var nm = document.getElementById('flPvName');
+  if(nm) nm.textContent = name || '文件';
+  var body = flEl('flPvBody');
+  if(body) body.innerHTML = '<div class="fl-pv-msg">正在加载预览…</div>';
+  mask.classList.add('show');
+  fetch(url, { cache: 'no-store' })
+    .then(function(r){
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    })
+    .then(function(blob){
+      if(seq !== FL_PV.seq) return;
+      var mime = flPvMime(kind, name, blob.type);
+      var use = (blob.type && blob.type !== 'application/octet-stream') ? blob : new Blob([blob], { type: mime });
+      var obj = URL.createObjectURL(use);
+      FL_PV.obj = obj;
+      var b = flEl('flPvBody');
+      if(!b) return;
+      b.innerHTML = '';
+      if(kind === 'image'){
+        var img = document.createElement('img');
+        img.alt = name || '图片预览';
+        img.src = obj;
+        img.onerror = function(){
+          if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法显示这张图片，可下载原文件查看。');
+        };
+        b.appendChild(img);
+      }else if(kind === 'audio'){
+        var au = document.createElement('audio');
+        au.controls = true; au.preload = 'auto'; au.src = obj;
+        au.onerror = function(){
+          if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法播放这个音频，可下载原文件后用播放器打开。');
+        };
+        b.appendChild(au);
+      }else{
+        var vd = document.createElement('video');
+        vd.controls = true; vd.playsInline = true;
+        vd.setAttribute('playsinline', ''); vd.preload = 'metadata'; vd.src = obj;
+        vd.onerror = function(){
+          if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法播放这个视频，可下载原文件后用播放器打开。');
+        };
+        b.appendChild(vd);
+      }
+    })
+    .catch(function(e){
+      if(seq !== FL_PV.seq) return;
+      var detail = (e && e.message && /HTTP\s*\d+/.test(e.message)) ? ('（' + e.message + '）') : '';
+      flPvBodyFail('取文件失败' + detail + '，可关闭后重试，或下载原文件查看。');
+    });
+}
+
 /* ---------------- 取件 ---------------- */
 function flQuery(){
   var inp = flEl('flIn');
@@ -27973,12 +28114,17 @@ function flQuery(){
       var rows = items.map(function(it){
         var nm = '<span class="nm">' + emojiEscHtml(it.name || '文件')
           + '<em>' + flBytes(it.size) + '</em></span>';
+        /* v4.22.2：图片 / 音频 / 视频多一个「预览」按钮，点开直接看 / 听 */
+        var pv = flPvKind(it.name, it.type)
+          ? '<button type="button" class="pv" data-flpv="' + attr(flDlUrl(code, it.id, tk))
+            + '" data-flpvn="' + attr(it.name || '文件') + '" data-flpvt="' + attr(it.type || '') + '">预览</button>'
+          : '';
         if(wx){
-          return '<div class="fl-get-i">' + nm
+          return '<div class="fl-get-i">' + nm + pv
             + '<button type="button" class="dl" data-flcopy="' + attr(flDlUrl(code, it.id, tk)) + '">复制链接</button></div>';
         }
         /* v4.16.7：改用按钮 + blob 下载，兼容 Edge / PWA */
-        return '<div class="fl-get-i">' + nm
+        return '<div class="fl-get-i">' + nm + pv
           + '<button type="button" class="dl" data-fldl="' + attr(flDlUrl(code, it.id, tk))
           + '" data-flname="' + attr(it.name || '下载文件') + '">下载</button></div>';
       }).join('');
@@ -28007,6 +28153,13 @@ function flQuery(){
         dls[d].onclick = function(){
           /* v4.21.4：把按钮传进去，点下即转圈 */
           flBlobDownload(this.getAttribute('data-fldl'), this.getAttribute('data-flname'), '已开始下载', this);
+        };
+      }
+      /* v4.22.2：预览按钮 */
+      var pvs = card.querySelectorAll('[data-flpv]');
+      for(var pv = 0; pv < pvs.length; pv++){
+        pvs[pv].onclick = function(){
+          flPvOpen(this.getAttribute('data-flpv'), this.getAttribute('data-flpvn'), this.getAttribute('data-flpvt'));
         };
       }
       var all = flEl('flDlAll');
@@ -28069,7 +28222,10 @@ function flAdmRow(r, f, idx){
     + '　·　' + (r.maxGet ? ('可取 ' + r.gets + '/' + r.maxGet) : '不限次数')
     + '　·　' + r.ttl + ' 天（' + flAdmTime(r.exp) + ' 到期）'
     + '　·　来自 ' + esc(r.owner || '未署名');
-  var acts = '<button type="button" class="fl-mini" data-fam="dl" data-code="' + attr(code) + '" data-id="' + attr(id) + '" data-name="' + attr(name) + '">下载</button>';
+  var acts = (flPvKind(name, f ? f.type : '')
+      ? '<button type="button" class="fl-mini" data-fam="view" data-code="' + attr(code) + '" data-id="' + attr(id) + '" data-name="' + attr(name) + '">预览</button>'
+      : '')
+    + '<button type="button" class="fl-mini" data-fam="dl" data-code="' + attr(code) + '" data-id="' + attr(id) + '" data-name="' + attr(name) + '">下载</button>';
   if(canEdit){
     acts += '<button type="button" class="fl-mini" data-fam="name" data-code="' + attr(code) + '" data-id="' + attr(id) + '" data-name="' + attr(name) + '">改名</button>'
       + '<button type="button" class="fl-mini" data-fam="max" data-code="' + attr(code) + '">次数</button>'
@@ -28136,6 +28292,7 @@ function flAdminEdit(body, okText){
       var id = b.getAttribute('data-id');
       var name = b.getAttribute('data-name') || '';
       if(act === 'dl'){ flBlobDownload(flDlUrl(code, id, ''), name, '已开始下载', b); return; }
+      if(act === 'view'){ flPvOpen(flDlUrl(code, id, ''), name, ''); return; }
       if(act === 'name'){
         var nn = prompt('改成什么名字？', name);
         if(nn == null || !String(nn).trim()) return;
