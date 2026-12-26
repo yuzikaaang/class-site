@@ -27497,12 +27497,17 @@ function flQueueRender(){
   var box = flEl('flQueue'), foot = flEl('flQFoot'), sum = flEl('flQSum'), go = flEl('flQGo');
   if(!box) return;
   box.innerHTML = FL.q.map(function(it, i){
+    /* v4.22.4：待上传队列每个文件在上传前就能预览（本地 File 直接解码，不占网络） */
+    var pv = flPvKind(flItemName(it), it.f && it.f.type)
+      ? '<button type="button" class="fl-qpv" data-qpv="' + i + '" aria-label="预览">预览</button>'
+      : '';
     return '<div class="fl-qitem" data-i="' + i + '">'
       + '<span class="fl-qname">'
       +   '<input class="fl-qin" data-qi="' + i + '" maxlength="80" spellcheck="false"'
       +     ' value="' + attr(it.main) + '" aria-label="文件名">'
       +   '<span class="fl-qext">' + (it.ext ? esc(it.ext) : '<i>无后缀</i>') + '</span>'
       + '</span>'
+      + pv
       + '<span class="fl-qsize">' + flBytes(it.size) + '</span>'
       + '<button type="button" class="fl-qdel" data-qdel="' + i + '" aria-label="移除">✕</button>'
       + '</div>';
@@ -28023,6 +28028,59 @@ function flPvClose(){
   if(FL_PV.obj){ try{ URL.revokeObjectURL(FL_PV.obj); }catch(e){} FL_PV.obj = ''; }
 }
 
+function flPvMount(kind, name, obj, seq){
+  FL_PV.obj = obj;
+  var b = flEl('flPvBody');
+  if(!b) return;
+  b.innerHTML = '';
+  if(kind === 'image'){
+    var img = document.createElement('img');
+    img.alt = name || '图片预览';
+    img.src = obj;
+    img.onerror = function(){
+      if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法显示这张图片，可下载原文件查看。');
+    };
+    b.appendChild(img);
+  }else if(kind === 'audio'){
+    var au = document.createElement('audio');
+    au.controls = true; au.preload = 'auto'; au.src = obj;
+    au.onerror = function(){
+      if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法播放这个音频，可下载原文件后用播放器打开。');
+    };
+    b.appendChild(au);
+  }else{
+    var vd = document.createElement('video');
+    vd.controls = true; vd.playsInline = true;
+    vd.setAttribute('playsinline', ''); vd.preload = 'metadata'; vd.src = obj;
+    vd.onerror = function(){
+      if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法播放这个视频，可下载原文件后用播放器打开。');
+    };
+    b.appendChild(vd);
+  }
+}
+
+/* v4.22.4：本地待上传文件预览 —— 直接把选好的 File 转成 blob: 地址交给原生解码器，
+   不走网络、不生成取件码，上传前就能确认是不是错的文件。 */
+function flPvOpenLocal(file, name, type){
+  if(!file) return;
+  var nm = name || file.name || '文件';
+  var kind = flPvKind(nm, type || file.type);
+  if(!kind) return;
+  var mask = flPvEnsure();
+  var seq = ++FL_PV.seq;
+  if(FL_PV.obj){ try{ URL.revokeObjectURL(FL_PV.obj); }catch(e){} FL_PV.obj = ''; }
+  var mime = flPvMime(kind, nm, file.type);
+  var use = (file.type && file.type !== 'application/octet-stream') ? file : new Blob([file], { type: mime });
+  var obj = URL.createObjectURL(use);
+  FL_PV.url = obj; FL_PV.name = nm; FL_PV.kind = kind;
+  var nmEl = document.getElementById('flPvName');
+  if(nmEl) nmEl.textContent = nm;
+  var body = flEl('flPvBody');
+  if(body) body.innerHTML = '<div class="fl-pv-msg">正在加载预览…</div>';
+  mask.classList.add('show');
+  flPvMount(kind, nm, obj, seq);
+}
+
 function flPvOpen(url, name, type){
   if(!url) return;
   var kind = flPvKind(name, type);
@@ -28046,34 +28104,7 @@ function flPvOpen(url, name, type){
       var mime = flPvMime(kind, name, blob.type);
       var use = (blob.type && blob.type !== 'application/octet-stream') ? blob : new Blob([blob], { type: mime });
       var obj = URL.createObjectURL(use);
-      FL_PV.obj = obj;
-      var b = flEl('flPvBody');
-      if(!b) return;
-      b.innerHTML = '';
-      if(kind === 'image'){
-        var img = document.createElement('img');
-        img.alt = name || '图片预览';
-        img.src = obj;
-        img.onerror = function(){
-          if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法显示这张图片，可下载原文件查看。');
-        };
-        b.appendChild(img);
-      }else if(kind === 'audio'){
-        var au = document.createElement('audio');
-        au.controls = true; au.preload = 'auto'; au.src = obj;
-        au.onerror = function(){
-          if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法播放这个音频，可下载原文件后用播放器打开。');
-        };
-        b.appendChild(au);
-      }else{
-        var vd = document.createElement('video');
-        vd.controls = true; vd.playsInline = true;
-        vd.setAttribute('playsinline', ''); vd.preload = 'metadata'; vd.src = obj;
-        vd.onerror = function(){
-          if(seq === FL_PV.seq) flPvBodyFail('当前浏览器无法播放这个视频，可下载原文件后用播放器打开。');
-        };
-        b.appendChild(vd);
-      }
+      flPvMount(kind, name, obj, seq);
     })
     .catch(function(e){
       if(seq !== FL_PV.seq) return;
@@ -28399,6 +28430,13 @@ function flAdminEdit(body, okText){
         FL.q[i].main = String(t.value || '');
       });
       queue.addEventListener('click', function(e){
+        var p = e.target && e.target.closest ? e.target.closest('[data-qpv]') : null;
+        if(p){
+          var pi = Number(p.getAttribute('data-qpv'));
+          var pit = FL.q[pi];
+          if(pit && pit.f) flPvOpenLocal(pit.f, flItemName(pit), pit.f.type || '');
+          return;
+        }
         var b = e.target && e.target.closest ? e.target.closest('[data-qdel]') : null;
         if(!b) return;
         var i = Number(b.getAttribute('data-qdel'));
