@@ -1913,6 +1913,20 @@
       return a.k < b.k ? -1 : (a.k > b.k ? 1 : 0);
     };
 
+    /* v4.22.1（站主）：分栏改成「不按科目顺序、两栏尽量齐平」。
+       以前是顺序切一刀（前 k 科左、后 n-k 科右）：语文、英语项都很多时，
+       语数英连在一起被整块切进左栏，右栏只剩物化生空出一大块，左栏却高得
+       一屏塞不下，只能调小字号 —— 字小了又看不清。
+       现在把每张卡的自然高度当成积木：枚举所有左右分配（n 一般 ≤ 10，
+       2^n 才几百上千种，一次算完），挑「两栏较高者最矮」的那种，
+       等于两栏高度尽量齐平、整块作业区最矮；栏内仍按科目顺序排，好找。
+       同样矮的分法里，优先保留测量前的位置（卡片不来回跳）。 */
+    var curSide = {};
+    cards.forEach(function (el){
+      var k = el.getAttribute('data-hwkey');
+      if(k) curSide[k] = colB.contains(el) ? 1 : 0;
+    });
+
     /* v4.10.19：两栏等宽，放左栏量整卡高度结果一样（appendChild 会强制重排，
        紧接着读 getBoundingClientRect 能拿到准确的自然高度）。 */
     var seq = [];
@@ -1924,26 +1938,39 @@
     seq.sort(byKey);
 
     /* v4.15.8：考试卡已经搬到两栏上方（.bhw-grid 第 2 行），不再占左栏高度，
-       切分点只按科目卡自己算。万一它还留在 colA 里（旧缓存页面），就照旧计进去。 */
+       分配时只按科目卡自己算。万一它还留在 colA 里（旧缓存页面），就照旧计进去。 */
     var exam = document.getElementById('bhwExam');
     var hExam = (exam && exam.parentNode === colA) ? exam.getBoundingClientRect().height : 0;
 
-    /* 顺序切分：前 k 科进左栏、后面的进右栏，找一个切分点让
-       「左栏(考试卡 + 前 k 科)」与「右栏(后 n-k 科)」总高最接近。 */
-    var n = seq.length, total = 0;
-    seq.forEach(function (m){ total += m.h; });
-    var prefix = 0, bestK = 0, bestDiff = Infinity;
-    for(var k = 0; k <= n; k++){
-      var leftH = hExam + prefix;
-      var rightH = total - prefix;
-      var diff = Math.abs(leftH - rightH);
-      if(diff < bestDiff){ bestDiff = diff; bestK = k; }
-      if(k < n) prefix += seq[k].h;
-    }
-
+    var n = seq.length;
     var planA = [], planB = [];
-    for(var j = 0; j < n; j++){
-      (j < bestK ? planA : planB).push(seq[j]);
+    if(n <= 15){
+      var bestMask = 0, bestMax = Infinity, bestDist = Infinity;
+      for(var mask = 0; mask < (1 << n); mask++){
+        var sa = 0, sb = 0, dist = 0;
+        for(var bi = 0; bi < n; bi++){
+          var side = (mask >> bi) & 1;
+          if(side) sb += seq[bi].h; else sa += seq[bi].h;
+          if(side !== (curSide[seq[bi].k] || 0)) dist++;
+        }
+        var mx = Math.max(hExam + sa, sb);
+        /* 高度接近时优先保留原栏位，免得每次刷新卡片左右乱跳 */
+        if(mx < bestMax - 0.5 || (Math.abs(mx - bestMax) <= 0.5 && dist < bestDist)){
+          bestMax = mx; bestMask = mask; bestDist = dist;
+        }
+      }
+      for(var j = 0; j < n; j++){
+        (((bestMask >> j) & 1) ? planB : planA).push(seq[j]);
+      }
+    }else{
+      /* 科目特别多时退回贪心：高的先放、谁矮进谁，再按科目顺序排回来 */
+      var order = seq.slice().sort(function (a, b){ return b.h - a.h; });
+      var hA = hExam, hB = 0;
+      order.forEach(function (m){
+        if(hA <= hB){ planA.push(m); hA += m.h; }
+        else { planB.push(m); hB += m.h; }
+      });
+      planA.sort(byKey); planB.sort(byKey);
     }
 
     var curA = [].slice.call(colA.children).filter(isCard);
