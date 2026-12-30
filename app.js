@@ -25023,11 +25023,30 @@ function hwaTaskRow(it, si, t, ti){
     ) : '')
     + '</div>';
 }
+function hwAddSetField(k, v){
+  if(!HW_ADD) return;
+  if(k === 'start' || k === 'end') HW_ADD.period[k] = String(v || '');
+  else HW_ADD.period.title = String(v || '');
+}
+/* v4.22.5（站主）：普通模式作业编辑补上「作业名称」与「开始 / 结束日期」。
+   之前头部只是只读的一行标题 + 日期，新增的期次只能沿用自动生成的名字，
+   已有期次改不了名、也改不了时间范围。这里改成可编辑字段；输入时不触发
+   重绘（免得打断中文输入法和日期控件），保存时再从输入框读一遍兜底。 */
 function hwAddRender(){
   var z = document.getElementById('hwEditZone'); if(!z || !HW_ADD) return;
   var p = HW_ADD.period, items = p.items || [];
-  var html = '<div class="hwa-bar"><b>' + esc(p.title || '这一期') + '</b>'
-    + '<span>' + esc(p.start || '') + ' ~ ' + esc(p.end || '') + '</span></div>'
+  var html = '<div class="hwa-head">'
+    + '<div class="hwa-field"><label for="hwaTitle">作业名称</label>'
+    +   '<input id="hwaTitle" maxlength="60" placeholder="例如：第11周周末作业" value="' + esc(p.title || '') + '"'
+    +   ' oninput="hwAddSetField(\'title\',this.value)"></div>'
+    + '<div class="hwa-f2">'
+    +   '<div class="hwa-field"><label for="hwaStart">开始日期</label>'
+    +     '<input id="hwaStart" type="date" value="' + esc(String(p.start || '').slice(0, 10)) + '"'
+    +     ' onchange="hwAddSetField(\'start\',this.value)"></div>'
+    +   '<div class="hwa-field"><label for="hwaEnd">结束日期</label>'
+    +     '<input id="hwaEnd" type="date" value="' + esc(String(p.end || '').slice(0, 10)) + '"'
+    +     ' onchange="hwAddSetField(\'end\',this.value)"></div>'
+    + '</div></div>'
     + '<div class="hwa-subj">' + HWA_SUBJ.map(function(sn){
         var has = sn !== '其他' && items.some(function(it){ return String(it.subject || '').trim() === sn; });
         return '<button type="button" class="' + (has ? 'has' : '') + '"' + (has ? ' disabled' : '')
@@ -25129,6 +25148,13 @@ function hwAddDelSubj(si){
 function hwAddSave(){
   if(!HW_ADD) return;
   var p = HW_ADD.period;
+  /* v4.22.5：从输入框再读一次名称与日期范围（防输入法 / 控件事件没触发 oninput） */
+  var ti = document.getElementById('hwaTitle'); if(ti) p.title = String(ti.value || '').trim();
+  var sd = document.getElementById('hwaStart'); if(sd) p.start = String(sd.value || '');
+  var ed = document.getElementById('hwaEnd');   if(ed) p.end = String(ed.value || '');
+  if(!p.title){ if(typeof uiMsg === 'function') uiMsg('请先填作业名称', '#af410f'); try{ if(ti) ti.focus(); }catch(e){} return; }
+  if(!p.start || !p.end){ if(typeof uiMsg === 'function') uiMsg('请选择开始日期和结束日期', '#af410f'); return; }
+  if(p.start > p.end){ if(typeof uiMsg === 'function') uiMsg('开始日期不能晚于结束日期', '#af410f'); return; }
   var list = window.SITE_DATA.holidayHomeworks || (window.SITE_DATA.holidayHomeworks = []);
   var idx = -1;
   for(var i = 0; i < list.length; i++){ if(String(list[i].id) === String(p.id)){ idx = i; break; } }

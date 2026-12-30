@@ -12808,7 +12808,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
   t('★后台支持轻量模式（data-lite + cls_lite_mode）',
     /cls_lite_mode/.test(adminHtml) && /html\[data-lite="1"\]/.test(adminHtml));
   t('★后台登录门轻量下极简（去模糊/阴影/动画）',
-    /html\[data-lite="1"\] #gate\{background:var\(--bg-1\)\}/.test(adminHtml));
+    /html\[data-lite="1"\] #needAuth\{background:var\(--bg-1\)\}/.test(adminHtml));
   t('★后台可下载班徽与站点图标', /badge\.png/.test(admin3) && /favicon\.ico/.test(admin3));
   t('★favicon.ico 已生成并被引用',
     /favicon\.ico/.test(idx) && /favicon\.ico/.test(adminHtml));
@@ -13833,7 +13833,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /keepShared \? STATE\.token : ''/.test(adm2V));
     /* ② 网络抖动 / 超时 / 5xx 不当成登出，保留登录态并给「重试」按钮 */
     t('★v4.10.3 后台连接失败保留登录态并提供重试',
-      /is401/.test(adm2V) && /gRetry/.test(adm2V));
+      /is401/.test(adm2V) && /naRetry/.test(adm2V));
     /* ③ 返回前台用 location.replace + 清掉全部回跳状态 */
     t('★v4.10.3 返回前台用 location.replace 并清回跳状态',
       /location\.replace\(u\)/.test(adm2V)
@@ -15213,10 +15213,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.20.0 版本记录仍在',
       /version: '4\.20\.0'/.test(adm3)
       && /全站精致化/.test(adm3));
-    t('★v4.20.0 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(clock));
+    t('★v4.20.0 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(clock));
     /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
     t('★v4.20.0 主站精致化层齐全',
       /v4\.20\.0 精致化层/.test(idx)
@@ -15270,10 +15270,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 四处版本号已升到 4.21.1：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.0 版本记录仍在',
       /version: '4\.21\.0'/.test(adm3) && /分片上传/.test(adm3));
-    t('★v4.21.0 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.0 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 后端：分片键 / 三个动作 / 仅管理员 / 流式下载 / 老上限保留 */
     t('★v4.21.0 后端分片上传动作齐全且仅管理员',
@@ -15342,10 +15342,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.2：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.1 版本记录仍在',
       /version: '4\.21\.1'/.test(adm3) && /双栏卡片/.test(adm3));
-    t('★v4.21.1 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.1 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部其他作业双栏 */
     t('★v4.21.1 底部其他作业双栏 grid',
@@ -15385,10 +15385,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.3：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.2 版本记录仍在',
       /version: '4\.21\.2'/.test(adm3) && /右边界|对齐/.test(adm3));
-    t('★v4.21.2 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.2 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部右留白与 .bhw-grid 一致，列距 12px，窄屏收回 16px */
     t('★v4.21.2 底部右留白与两栏网格一致',
@@ -15425,10 +15425,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     /* 版本已升到 4.21.4：4.21.3 的历史记录仍在，缓存参数随当前版本走 */
-    t('★v4.21.3 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.3 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：安静阈值 50dB */
     t('★v4.21.3 安静阈值 50dB',
@@ -15470,15 +15470,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.22\.4'/.test(idx)
-      && /var SITE_VERSION = '4\.22\.4'/.test(adm)
-      && /const SITE_VER = '4\.22\.4'/.test(sw)
-      && /const API_VER = '4\.22\.4'/.test(wk)
-      && ver.v === '4.22.4');
+      /var SITE_VERSION = '4\.22\.5'/.test(idx)
+      && /var SITE_VERSION = '4\.22\.5'/.test(adm)
+      && /const SITE_VER = '4\.22\.5'/.test(sw)
+      && /const API_VER = '4\.22\.5'/.test(wk)
+      && ver.v === '4.22.5');
     t('★v4.21.4 缓存参数随当前版本覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：编辑态重绘按 where 分回两栏，不再全塞左栏 */
     t('★v4.21.4 applyCards 按上一版栏位分回两栏',
@@ -15528,15 +15528,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.22\.4'/.test(idx)
-      && /var SITE_VERSION = '4\.22\.4'/.test(adm)
-      && /const SITE_VER = '4\.22\.4'/.test(sw)
-      && /const API_VER = '4\.22\.4'/.test(wk)
-      && ver.v === '4.22.4');
-    t('★v4.21.5 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.22\.5'/.test(idx)
+      && /var SITE_VERSION = '4\.22\.5'/.test(adm)
+      && /const SITE_VER = '4\.22\.5'/.test(sw)
+      && /const API_VER = '4\.22\.5'/.test(wk)
+      && ver.v === '4.22.5');
+    t('★v4.21.5 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：期末考试重要日期，区间 1/26—1/27，带 scope */
     t('★v4.21.5 期末考试重要日期与区间',
@@ -15618,10 +15618,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.21.7 版本记录保留，当前版本随发布升级（version.json）',
       ver.v === CUR_VER && ver.items.length >= 4
       && /version: '4\.21\.7'/.test(adm3) && /作业导出固定A4/.test(adm3));
-    t('★v4.21.7 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.7 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：作业卡强制 A4 + 自适应排版（单栏 → 双栏 → 压间距 → 缩字号） */
     t('★v4.21.7 作业卡强制固定 A4 纸张',
@@ -15694,15 +15694,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.22\.4'/.test(idx)
-      && /var SITE_VERSION = '4\.22\.4'/.test(adm)
-      && /const SITE_VER = '4\.22\.4'/.test(sw)
-      && /const API_VER = '4\.22\.4'/.test(wk)
-      && ver.v === '4.22.4' && /预览/.test(ver.title));
-    t('★v4.21.8 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.22\.5'/.test(idx)
+      && /var SITE_VERSION = '4\.22\.5'/.test(adm)
+      && /const SITE_VER = '4\.22\.5'/.test(sw)
+      && /const API_VER = '4\.22\.5'/.test(wk)
+      && ver.v === '4.22.5' && /作业|密码页/.test(ver.title));
+    t('★v4.21.8 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：周五归入周末作业，周作业周一 ~ 周四 */
     t('★v4.21.8 周五起归周末作业（ensurePeriod）',
@@ -15765,15 +15765,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.22.0 版本号四处同步',
-      /var SITE_VERSION = '4\.22\.4'/.test(idx)
-      && /var SITE_VERSION = '4\.22\.4'/.test(adm)
-      && /const SITE_VER = '4\.22\.4'/.test(sw)
-      && /const API_VER = '4\.22\.4'/.test(wk)
-      && ver.v === '4.22.4' && /预览/.test(ver.title));
-    t('★v4.22.0 缓存参数 v=4224 覆盖主站/后台/时钟',
-      (idx.match(/v=4224/g) || []).length >= 6
-      && (adm.match(/v=4224/g) || []).length >= 4
-      && /v=4224/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.22\.5'/.test(idx)
+      && /var SITE_VERSION = '4\.22\.5'/.test(adm)
+      && /const SITE_VER = '4\.22\.5'/.test(sw)
+      && /const API_VER = '4\.22\.5'/.test(wk)
+      && ver.v === '4.22.5' && /作业|密码页/.test(ver.title));
+    t('★v4.22.0 缓存参数 v=4225 覆盖主站/后台/时钟',
+      (idx.match(/v=4225/g) || []).length >= 6
+      && (adm.match(/v=4225/g) || []).length >= 4
+      && /v=4225/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     t('★v4.22.0 页头建站天数徽章与响应式样式就位',
       /<div class="site-age" id="siteAge"/.test(idx)
@@ -15849,7 +15849,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.1'/.test(adm3) && /分栏/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.4';
+          && ver.v === '4.22.5';
       })());
   }
 
@@ -15883,7 +15883,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return a > 0 && /预览/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.4';
+          && ver.v === '4.22.5';
       })());
   }
 
@@ -15919,7 +15919,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /预览/.test(block)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.4';
+          && ver.v === '4.22.5';
       })());
   }
 
@@ -15975,7 +15975,54 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.2'/.test(adm3) && /预览/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.4';
+          && ver.v === '4.22.5';
+      })());
+  }
+
+  /* ===== v4.22.5 —— 普通模式作业可改名与日期范围 + 后台取消密码页 ===== */
+  {
+    const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const adm = fs.readFileSync(new URL('./admin.html', import.meta.url), 'utf8');
+    const adm2 = fs.readFileSync(new URL('./admin-2.js', import.meta.url), 'utf8');
+    const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
+
+    t('★v4.22.5 普通模式作业编辑可改名称与起止日期',
+      /<input id="hwaTitle" maxlength="60"/.test(app)
+      && /<input id="hwaStart" type="date"/.test(app)
+      && /<input id="hwaEnd" type="date"/.test(app)
+      && /function hwAddSetField\(k, v\)\{/.test(app)
+      && /\.hwa-head\{/.test(idx) && /\.hwa-f2\{/.test(idx)
+      && /\.hwa-field input\{/.test(idx));
+    t('★v4.22.5 保存前校验名称与日期范围',
+      /请先填作业名称/.test(app) && /请选择开始日期和结束日期/.test(app)
+      && /开始日期不能晚于结束日期/.test(app)
+      && /var sd = document\.getElementById\('hwaStart'\)/.test(app)
+      && /var ed = document\.getElementById\('hwaEnd'\)/.test(app));
+    t('★v4.22.5 后台取消用户名密码登录页',
+      !/<div id="gate">/.test(adm) && /<div id="needAuth" class="hide">/.test(adm)
+      && !/id="gP"/.test(adm) && !/id="gU"/.test(adm) && !/id="gGo"/.test(adm)
+      && /id="naMsg"/.test(adm)
+      && !/function doLogin\(\)\{/.test(adm2)
+      && /请先在班级站用管理员账号登录/.test(adm2));
+    t('★v4.22.5 未登录只显示提示屏，进入后台复用共享登录态',
+      /gateMsg\(''\);\s*\/\* v4\.22\.5：显示未登录提示屏/.test(adm2)
+      && /var na = \$\('needAuth'\); if\(na\) na\.classList\.add\('hide'\);/.test(adm2)
+      && /var shared = localStorage\.getItem\(LS_SHARED\)/.test(adm2));
+    t('★v4.22.5 版本记录与公告口径齐全',
+      (function () {
+        const a = adm3.indexOf("version: '4.22.5'");
+        const b = adm3.indexOf("version: '4.22.4'");
+        const blk = adm3.slice(a, b);
+        const texts = [...blk.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
+        const ban = ['不用','不再','现在','因为','所以','避免','后台','管理员','缓存',
+          '了','呀','吧','呢','啊','哦','嘛','吗'];
+        return a > 0 && b > a
+          && /作业/.test(blk)
+          && texts.length >= 1
+          && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
+          && ver.v === '4.22.5';
       })());
   }
 

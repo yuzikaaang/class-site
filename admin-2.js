@@ -3653,40 +3653,14 @@ function setUser(u){
   }catch(e){}
 }
 
-function gateMsg(text, kind){
-  var el = $('gMsg');
-  el.className = 'msg show ' + (kind || 'err');
-  el.textContent = text;
-}
-
-function doLogin(){
-  var u = $('gU').value.trim();
-  var p = $('gP').value;
-  if(!u || !p){ gateMsg('请填写用户名和密码'); return; }
-
-  $('gGo').disabled = true;
-  $('gGo').textContent = '登录中…';
-  gateMsg('', '');
-
-  /* v2.9.9：浏览器本地派生 credential，服务端零派生 */
-  clsLogin(u, p)
-    .then(function(j){
-      if(!j.user || j.user.role !== 'admin'){
-        gateMsg('这个账号不是管理员，无法进入后台。');
-        $('gGo').disabled = false; $('gGo').textContent = '登录后台';
-        return;
-      }
-      setToken(j.token);
-      setUser(j.user);
-      $('gGo').disabled = false; $('gGo').textContent = '登录后台';
-      /* 首次登录（管理员自己也可能被重置过密码）→ 强制改密 */
-      if(j.mustChangePassword){ openForceChangePwd(); return; }
-      enterApp();
-    })
-    .catch(function(e){
-      gateMsg(e.message || '登录失败');
-      $('gGo').disabled = false; $('gGo').textContent = '登录后台';
-    });
+/* v4.22.5：后台取消自己的用户名 / 密码登录页，改用未登录提示屏 #needAuth。
+   进入后台只复用班级站的管理员登录态（共用 cls_auth）；没有就提示去班级站登录。 */
+function gateMsg(text){
+  var el = $('naMsg');
+  if(el) el.textContent = text || '请先在班级站用管理员账号登录，再回来打开本页。';
+  var s = $('needAuth'); if(s) s.classList.remove('hide');
+  var a = $('app'); if(a) a.classList.remove('show');
+  var r = $('naRetry'); if(r && !text) r.style.display = 'none';
 }
 
 /** 强制改密弹窗：不可关闭，改完才能用后台 */
@@ -3805,8 +3779,7 @@ function doLogout(silent, keepShared){
     setToken(keepShared ? STATE.token : '');
     setUser(keepShared ? STATE.me : null);
     $('app').classList.remove('show');
-    $('gate').classList.remove('hide');
-    $('gP').value = '';
+    gateMsg(silent ? '' : '已退出登录。请先在班级站用管理员账号登录，再回来打开本页。');
     if(!silent) toast('已退出登录', 'ok');
   };
   if(!STATE.token){ finish(); return; }
@@ -3814,7 +3787,7 @@ function doLogout(silent, keepShared){
 }
 
 function enterApp(){
-  $('gate').classList.add('hide');
+  var na = $('needAuth'); if(na) na.classList.add('hide');
   $('app').classList.add('show');
   var me = STATE.me || {};
   $('meName').textContent = me.displayName || me.username || '管理员';
@@ -4166,10 +4139,9 @@ function boot(){
   };
   $('scrim').onclick = closeSide;
 
-  /* 登录门 */
-  $('gGo').onclick = doLogin;
-  $('gP').onkeydown = function(e){ if(e.key === 'Enter') doLogin(); };
-  $('gU').onkeydown = function(e){ if(e.key === 'Enter') $('gP').focus(); };
+  /* v4.22.5：不再有后台密码登录页；未登录提示屏的「重试」按钮 */
+  var naR = $('naRetry');
+  if(naR) naR.onclick = function(){ location.reload(); };
 
   /* 恢复会话：优先读与主站共用的 cls_auth（2026-10-07 统一登录态）。
      这样在主站登录了 AI 账号，打开后台直接就是 AI 账号，不会再显示旧身份。 */
@@ -4192,7 +4164,8 @@ function boot(){
   }
 
   if(!token || !user || user.role !== 'admin'){
-    return;   /* 停在登录门 */
+    gateMsg('');   /* v4.22.5：显示未登录提示屏（不再有密码表单） */
+    return;
   }
 
   STATE.token = token;
@@ -4208,7 +4181,7 @@ function boot(){
     }
     STATE.me = j.user;
     setUser(j.user);
-    if(j.mustChangePassword){ $('gate').classList.add('hide'); openForceChangePwd(); return; }
+    if(j.mustChangePassword){ var na0 = $('needAuth'); if(na0) na0.classList.add('hide'); openForceChangePwd(); return; }
     enterApp();
   }).catch(function(e){
     /* v4.10.3（站主：返回首页退不出后台）：
@@ -4223,21 +4196,12 @@ function boot(){
     var is401 = !!(e && (e.status === 401 || /登录已过期|401/.test(String(e.message || ''))));
     if(is401){
       doLogout(true, true);
-      gateMsg('登录已过期，请重新登录。');
+      gateMsg('登录已过期。请先在班级站用管理员账号重新登录，再回来打开本页。');
       return;
     }
-    gateMsg('连不上服务器（' + ((e && e.message) || '网络错误') + '），登录状态仍保留，可点下方重试。');
-    var retry = document.getElementById('gRetry');
-    if(!retry){
-      retry = document.createElement('button');
-      retry.id = 'gRetry';
-      retry.className = 'btn btn-block';
-      retry.style.marginTop = '10px';
-      retry.textContent = '重试进入后台';
-      retry.onclick = function(){ location.reload(); };
-      var gmsg = document.getElementById('gMsg');
-      if(gmsg && gmsg.parentNode) gmsg.parentNode.insertBefore(retry, gmsg.nextSibling);
-    }
+    gateMsg('连不上服务器（' + ((e && e.message) || '网络错误') + '），登录状态仍保留。');
+    var retry = $('naRetry');
+    if(retry) retry.style.display = '';
   });
 }
 
