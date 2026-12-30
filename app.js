@@ -14474,6 +14474,11 @@ function openCaEditor(hwId, subject){
         ? '一行一条任务。要挂图片 / 音频 / 视频，点下方 <b>📎 添加附件</b> 选类型、填链接，自动挂到所选任务下面。<br>你是管理员：全部科目都能改、本次保存直接生效。'
         : '一行一条任务。<b>你是本科目课代表：只能编辑文字内容</b>，附件直链需由管理员修改（见下方只读区）。') +
       '</p>' +
+      /* v4.22.6：管理员从这里也能直接跳去改本期名称 / 起止日期 */
+      (isAdm
+        ? '<div class="ca-meta-tip"><span>要改这一期的<b>作业名称</b>或<b>起止日期</b>？</span>' +
+          '<button type="button" onclick="caToMeta()">✎ 去改名称·日期</button></div>'
+        : '') +
       (isAdm
         ? '<div class="ca-tools">' +
             '<button type="button" onclick="caInsertTask()">＋ 新增一条任务</button>' +
@@ -14819,6 +14824,22 @@ function caSay(t, cls){
   if(el){ el.textContent = t || ''; el.className = 'acct-msg ' + (cls || '') + ' show'; }
 }
 
+/* v4.22.6：科目编辑里点「去改名称·日期」→ 收起本科目编辑，打开本期编辑区并聚焦名称 */
+function caToMeta(){
+  var ok = false; try{ ok = isAdmin(); }catch(e){}
+  if(!ok) return;
+  var id = CA_CTX && CA_CTX.hwId;
+  closeCaEditor();
+  var m = document.getElementById('hwCurrentMask');
+  var sameView = false;
+  try{ sameView = !!(window.__HW_VIEWING && String(window.__HW_VIEWING.id) === String(id)); }catch(e){}
+  if(!(m && m.classList.contains('show')) || !sameView){
+    if(typeof showCurrentHomework === 'function') showCurrentHomework(id);
+    setTimeout(function(){ if(typeof openHwAdd === 'function') openHwAdd('meta'); }, 80);
+    return;
+  }
+  if(typeof openHwAdd === 'function') openHwAdd('meta');
+}
 function caSave(){
   if(!CA_CTX) return;
   var lines = document.getElementById('caTa').value.split('\n');
@@ -24850,6 +24871,9 @@ function showCurrentHomework(forceId){
   /* 管理员才显示「＋ 新增作业」（站主：只有管理员会显示新增作业按钮） */
   var addBtn = document.getElementById('hwAddBtn');
   if(addBtn){ try{ addBtn.style.display = (typeof isAdmin === 'function' && isAdmin()) ? '' : 'none'; }catch(e){ addBtn.style.display = 'none'; } }
+  /* v4.22.6：管理员在「查看」行右侧同步显示「✎ 名称·日期」按钮 */
+  var metaBtn = document.getElementById('hwMetaBtn');
+  if(metaBtn){ try{ metaBtn.style.display = (typeof isAdmin === 'function' && isAdmin()) ? '' : 'none'; }catch(e){ metaBtn.style.display = 'none'; } }
 
   /* 下拉：最近的排在前面（v4.21.8：筛选栏改为可搜索输入框，见 hwPickXxx） */
   hwPickRefreshInput(hw);
@@ -24972,7 +24996,7 @@ function closeHwEdit(){
   if(zone){ zone.style.display = 'none'; zone.innerHTML = ''; }
   HW_ADD = null;
 }
-function openHwAdd(){
+function openHwAdd(mode){
   var ok = false; try{ ok = (typeof isAdmin === 'function' && isAdmin()); }catch(e){}
   if(!ok){ if(typeof uiMsg === 'function') uiMsg('仅管理员可新增作业', '#af410f'); return; }
   /* 没明确翻过日历/下拉时，默认写「今天所在的那一周」，不误落到刚结束的旧期次；
@@ -24994,6 +25018,12 @@ function openHwAdd(){
   var list = document.getElementById('hwCurrentList'); if(list) list.style.display = 'none';
   var zone = document.getElementById('hwEditZone'); if(zone) zone.style.display = 'block';
   hwAddRender();
+  /* v4.22.6：从「✎ 名称·日期」进来时，滚到编辑区并把光标放进作业名称，省得还要往下找 */
+  if(mode === 'meta'){
+    try{ if(zone && zone.scrollIntoView) zone.scrollIntoView({ block: 'start' }); }catch(e){}
+    var ti = document.getElementById('hwaTitle');
+    if(ti){ try{ ti.focus(); if(ti.select) ti.select(); }catch(e){} }
+  }
 }
 function hwaTaskRow(it, si, t, ti){
   var o = (t && typeof t === 'object') ? t : { text: String(t == null ? '' : t) };

@@ -4309,6 +4309,17 @@ textarea.inp{
 select.inp.inp-sm{padding-right:28px;background-position:right 9px center}
 /* v4.21.8：作业查看筛选栏 —— 按作业名称搜索并跳转 */
 .hw-pick-wrap{position:relative;flex:1;min-width:0}
+/* v4.22.6：本期名称 / 日期编辑入口 + 科目编辑里的跳转条 */
+#hwMetaBtn{flex-shrink:0;white-space:nowrap;padding:5px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(120,53,15,.22);background:#fff7ed;color:#9a3412;font-size:.76rem;font-weight:700;font-family:inherit}
+#hwMetaBtn:active{transform:scale(.97)}
+.dark #hwMetaBtn{background:rgba(249,115,22,.16);color:#fdba74;border-color:rgba(249,115,22,.32)}
+.ca-meta-tip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;
+  border-radius:10px;background:#fff7ed;border:1px dashed rgba(154,52,18,.35);font-size:.78rem;color:#9a3412;line-height:1.6}
+.ca-meta-tip button{flex-shrink:0;padding:4px 10px;border-radius:999px;border:1px solid rgba(154,52,18,.35);
+  background:#fff;color:#9a3412;font-size:.76rem;font-weight:700;font-family:inherit;cursor:pointer}
+.dark .ca-meta-tip{background:rgba(249,115,22,.12);border-color:rgba(249,115,22,.35);color:#fdba74}
+.dark .ca-meta-tip button{background:rgba(0,0,0,.2);color:#fdba74;border-color:rgba(249,115,22,.35)}
 .hw-pick-inp{width:100%;-webkit-appearance:none;appearance:none}
 .hw-pick-inp::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .hw-pick-drop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;
@@ -6855,7 +6866,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=4225">
+<link rel="stylesheet" href="./pg.css?v=4226">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -7761,6 +7772,9 @@ html::-webkit-scrollbar-thumb:hover,.content::-webkit-scrollbar-thumb:hover{back
           onfocus="hwPickFocus()" onclick="hwPickFocus()" oninput="hwPickInput(this.value)" onkeydown="hwPickKey(event)">
         <div id="hwPickDrop" class="hw-pick-drop" hidden></div>
       </div>
+      <!-- v4.22.6（站主「还是不知道在哪里编辑」）：管理员在「查看」行右侧直接给一个改本期名称 / 日期的入口，
+           不用摸进「＋ 新增作业」里找 -->
+      <button id="hwMetaBtn" type="button" onclick="openHwAdd('meta')" style="display:none" title="管理员：修改本期作业的名称与起止日期">✎ 名称·日期</button>
     </div>
     <!-- v4.17.0（站主）：当前作业里的「本周日期条 + 整月日历 + 打点」已移除，让当前作业更简洁。
          按日期检索往期统一交给「历史作业」弹窗（那里保留了日历并加了有作业打点）。 -->
@@ -8024,7 +8038,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.22.5</button>
+        title="点击检查是否为最新版本">v4.22.6</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -9354,19 +9368,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.22.5';
+var SITE_VERSION = '4.22.6';
 var VER_DATE = '2026-12-30';
 </script>
-<script src="./auth-bus.js?v=4225" defer></script>
+<script src="./auth-bus.js?v=4226" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=4225" defer></script>
+<script src="./app.min.js?v=4226" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=4225" defer></script>
-<script src="./big.js?v=4225" defer></script>
+<script src="./fs-keep.js?v=4226" defer></script>
+<script src="./big.js?v=4226" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=4225" defer></script>
+<script src="./pickfx.js?v=4226" defer></script>
 <script>
 /* v4.19.8（站主 iPad「按钮有动效但点了没反应」）：
    老 iPad 卡顿/弱网时，app.min.js?v=4200 这类带版本参数的脚本若加载失败，
