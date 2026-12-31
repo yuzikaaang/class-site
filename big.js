@@ -5968,8 +5968,18 @@
   }
   BIG.pickVoiceToggle = function (){
     if(typeof SiteVoice === 'undefined' || !SiteVoice){ toast('朗读模块未加载', true); return; }
-    SiteVoice.setEnabled(!SiteVoice.enabled());
+    var next = !SiteVoice.enabled();
+    SiteVoice.setEnabled(next);
     BIG.pickBody();
+    if(next){
+      /* 开启时在点击手势内立即探测（新版浏览器会据此弹出本地网络访问授权），
+         未连接时把原因提示出来（本地服务未运行 / 需允许浏览器访问本地网络 / 已被阻止） */
+      try{
+        Promise.resolve(SiteVoice.probe(true)).then(function(s){
+          if(!s || !s.ready){ try{ toast('点名朗读：' + SiteVoice.statusText(), true); }catch(e){} }
+        });
+      }catch(e){}
+    }
   };
 
   /* v4.24.0：大屏页接收本地服务端（local-server）经 SSE 推送的远程指令。

@@ -33,6 +33,7 @@
   var MAX_LEN = 120;
 
   var state = { target: null, plugin: { ok: false, port: 0 }, checkedAt: 0, probing: null };
+  var lna = '';      /* 浏览器「本地网络访问」权限状态：granted / prompt / denied（不支持时为空） */
   var lastSay = { text: '', at: 0 };
   var seq = 0;
   var listeners = [];
@@ -65,11 +66,28 @@
     };
   }
 
+  /* 新版 Chromium（145+）从 HTTPS 页面访问 127.0.0.1 需要「本地网络访问」权限；
+     查询可用状态，便于把「本地服务未运行」与「被浏览器阻止」区分开。 */
+  function queryLna() {
+    try {
+      if (!global.navigator || !global.navigator.permissions || !global.navigator.permissions.query) return Promise.resolve('');
+      return global.navigator.permissions.query({ name: 'local-network-access' }).then(function (s) {
+        lna = s.state || '';
+        try { s.onchange = function () { lna = s.state || ''; notify(); }; } catch (e) {}
+        return lna;
+      }).catch(function () { return ''; });
+    } catch (e) { return Promise.resolve(lna); }
+  }
+
   function statusText() {
     if (!enabled()) return '未开启';
     if (!state.checkedAt && state.probing) return '检测中';
     var t = state.target;
-    if (!t) return '本地服务未运行';
+    if (!t) {
+      if (lna === 'denied') return '本地网络访问已被阻止';
+      if (lna === 'prompt') return '需允许浏览器访问本地网络';
+      return '本地服务未运行';
+    }
     if (t.speakReady) return t.kind === 'local' ? '已连接本地服务' : '已连接插件';
     if (t.reason === 'no_voice') return '插件无中文语音';
     if (t.reason === 'module_off') return '插件朗读未开启';
@@ -163,13 +181,12 @@
       }).then(function (ok) {
         state.checkedAt = Date.now();
         state.probing = null;
-        notify();
-        return ok;
+        if (ok) { notify(); return true; }
+        return queryLna().then(function () { notify(); return false; });
       }, function () {
         state.checkedAt = Date.now();
         state.probing = null;
-        notify();
-        return false;
+        return queryLna().then(function () { notify(); return false; });
       });
     })();
     return state.probing;
