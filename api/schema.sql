@@ -747,3 +747,22 @@ create table if not exists site_command_receipts (
   executed_at timestamptz not null default now(),
   message     text        not null default ''
 );
+
+-- ============================================================
+-- v4.23.1 班级岛整包快照同步（站主 2026-12-31：插件同步页联调需要）
+--   · island_snapshot：单行（id = 1）存最新整包快照（content + sha256 + rev）
+--   · 不逐条 diff，不存历史；rev 乐观锁（baseRev 409）+ requestId 幂等
+--   ensureSchema（http.js）升级路径 + 全量清单均已同步；SCHEMA_VER = 4.23.1
+-- ============================================================
+create table if not exists island_snapshot (
+  id          int         primary key,
+  rev         int         not null default 0,
+  sha256      text        not null default '',
+  content     jsonb,
+  size        int         not null default 0,
+  device      text        not null default '',
+  updated_by  text        not null default '',
+  request_id  text        not null default '',
+  last_result jsonb,
+  updated_at  timestamptz
+);

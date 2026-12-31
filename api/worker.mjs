@@ -37,6 +37,7 @@ import islandHandler from './island.js';
 import voicehubHandler from './voicehub.js';
 import musicHandler from './music.js';
 import commandsHandler from './commands.js';
+import snapshotHandler from './snapshot.js';
 import { cors } from './_lib/http.js';
 
 /* 后端代码版本号（v3.2.1 新增）。
@@ -47,7 +48,7 @@ import { cors } from './_lib/http.js';
    于是回查永远对不上提交号、每次都红了 120 秒后判失败：job 红，线上其实是新的。
    所以加一个**由代码本身带出去**的版本号：只要线上换了代码，它就会变。
    纪律：每轮发布与前台 SITE_VERSION 同步（测试里有断言锁死两者相等）。 */
-const API_VER = '4.23.0';
+const API_VER = '4.23.1';
 
 /** 把 Workers 的 Request 适配成业务代码熟悉的形状 */
 async function adaptRequest(request, env) {
@@ -212,9 +213,10 @@ export default {
           await votesHandler(req, res);
           break;
         case 'island':
-          /* v3.8.7（站主）：首页班级岛 —— 时间/天气/周数/学期 + 当日课程表。
-             配置存 site_settings.data.island，公开读、管理员写。 */
-          await islandHandler(req, res);
+          /* v4.23.1：/api/island/snapshot 交给整包快照同步接口（ClassIsland 插件 M7）；
+             其余路径仍是首页班级岛配置（公开读、管理员写）。 */
+          if (/^\/api\/island\/snapshot\/?$/.test(req.path || '')) await snapshotHandler(req, res);
+          else await islandHandler(req, res);
           break;
         case 'boards':
           /* v3.8.4（站主）：板块分享链接 —— 链接只指向板块，内容现查数据库。

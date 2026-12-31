@@ -3234,6 +3234,14 @@ function loadReleases(){
  * ⚠️ 加新版本时：在这里追加一条，同时在 index.html/admin.html 升 SITE_VERSION。
  * ========================================================================= */
 var REL_BUILTIN = [
+  { version: '4.23.1', date: '2026-12-31', type: 'feat', title: '班级岛整包快照同步接口', items: [
+      '新增 /api/island/snapshot 接口：插件令牌读取与上传整包快照，内容哈希判重、baseRev 乐观锁（409 返回云端快照）、requestId 幂等',
+      '新增 island_snapshot 数据表（单行存最新快照与版本号），自动建表',
+      '后台新增「班级岛同步」面板：查看云端快照版本、大小、更新时间与接入状态，支持清空云端快照',
+      '版本号升至 4.23.1'
+    ], pub: [
+      { cat: '其他', text: '支持班级电脑课表与班级岛双向同步' }
+    ] },
   { version: '4.23.0', date: '2026-12-31', type: 'feat', title: '插件远程指令接口与后台面板', items: [
       '新增 /api/commands 系列接口：插件令牌与 HMAC-SHA256 签名拉取，支持通知、自动化、文件三类指令',
       '新增执行回执接口、撤销与后台列表查询，时间统一东八区 ISO 8601',
@@ -9434,6 +9442,132 @@ function cmdCancel(id){
       cmdLoad();
     }).catch(function(e){
       toast('撤销失败：' + e.message, 'err', 4000);
+    });
+  });
+}
+
+/* ============================================================================
+ * ㉑ 面板：班级岛同步（v4.23.1，ClassIsland 插件「整包快照」）
+ * ----------------------------------------------------------------------------
+ * 插件「同步」设置页对接的是 /api/island/snapshot（api/snapshot.js）：
+ *   GET  读云端最新快照（?sinceRev=N 命中时只回元数据）
+ *   PUT  上传整包（baseRev 乐观锁，冲突 409 带云端快照；哈希相同回 unchanged）
+ * 本面板只对管理员开放：查看接口令牌状态、云端快照版本与元数据、清空云端快照。
+ * ========================================================================= */
+var ISL = { state: null, cfg: null };
+
+function renderIslandSync(){
+  $('view').innerHTML =
+    '<div class="alert info" style="margin-bottom:16px">'
+    +   '面向 ClassIsland 插件「同步」设置页的整包快照同步：插件可将本机档案整包上传到云端，或从云端拉取并应用到本机档案。'
+    +   '<br>接口地址：<b class="mono">https://api.classsite.dpdns.org/api/island/snapshot</b>'
+    +   '（GET 读取 / PUT 上传，请求头携带插件令牌）。'
+    + '</div>'
+    + '<section class="panel" style="margin-bottom:16px">'
+    +   '<div class="panel-head"><h3 style="margin:0;font-size:.95rem">① 接口状态</h3>'
+    +     '<span style="flex:1"></span>'
+    +     '<button class="btn btn-sm btn-secondary" id="islRefresh">' + svg('refresh', 14) + '刷新</button>'
+    +   '</div>'
+    +   '<div id="islCfg" class="muted" style="font-size:.82rem;line-height:1.9;padding:0 14px 12px">读取中…</div>'
+    + '</section>'
+    + '<section class="panel">'
+    +   '<div class="panel-head"><h3 style="margin:0;font-size:.95rem">② 云端快照</h3></div>'
+    +   '<div id="islState" class="muted" style="font-size:.82rem;padding:0 14px 14px">读取中…</div>'
+    + '</section>';
+  var rb = $('islRefresh');
+  if(rb) rb.onclick = function(){ islLoad(); toast('已刷新', 'ok'); };
+  islLoad();
+}
+
+function islLoad(){
+  api('/island/snapshot?action=status').then(function(j){
+    ISL.state = j.state || {};
+    ISL.cfg = j.configured || {};
+    islPaintCfg(j);
+    islPaintState(j);
+  }).catch(function(e){
+    var b = $('islState');
+    if(b) b.innerHTML = '<div class="alert danger" style="margin:0">加载失败：' + esc(e.message) + '</div>';
+  });
+}
+
+function islPaintCfg(j){
+  var box = $('islCfg');
+  if(!box) return;
+  var c = (j && j.configured) || {};
+  var srcTxt = function(s){
+    if(s === 'env') return '环境变量';
+    if(s === 'store') return '后台令牌管理';
+    return '未配置';
+  };
+  var okTok = !!c.token;
+  box.innerHTML =
+    '<div style="padding:8px 0;border-bottom:1px dashed var(--border)">'
+    +   '<div>插件令牌（COMMANDS_READ_TOKEN）　'
+    +     (okTok ? '<span class="badge badge-green">已配置</span>' : '<span class="badge badge-red">未配置</span>') + '</div>'
+    +   '<div class="muted" style="font-size:.76rem">来源：' + esc(srcTxt(c.tokenSrc)) + '</div>'
+    + '</div>'
+    + '<div style="padding:8px 0">接口地址：<span class="mono">'
+    +   esc(String((j && j.apiBase) || '') + String((j && j.endpoint) || '')) + '</span></div>'
+    + (okTok
+      ? '<p class="hint" style="margin:8px 0 0">插件「同步」设置页的插件令牌与远程指令使用同一个值，令牌与路径保持默认即可。</p>'
+      : '<div class="alert warn" style="margin:10px 0 0">同步接口尚未启用：请在「系统 → 令牌管理」中配置 COMMANDS_READ_TOKEN，保存后下一次请求即生效。</div>');
+}
+
+function islSize(n){
+  n = Number(n || 0);
+  if(n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + ' MB';
+  if(n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+
+function islPaintState(j){
+  var box = $('islState');
+  if(!box) return;
+  var s = (j && j.state) || {};
+  if(!s.exists){
+    box.innerHTML = '<div class="empty" style="padding:18px 0">' + svg('refresh', 34)
+      + '<p>云端暂无快照</p>'
+      + '<p style="font-size:.76rem;margin-top:6px">在插件「同步」设置页启用同步后，首次上传的本机基线将显示在此处</p></div>';
+    return;
+  }
+  var who = s.updatedBy === 'admin' ? '后台管理员操作' : '插件上传';
+  var keys = Array.isArray(s.keys) ? s.keys : [];
+  var hash = String(s.contentHash || '');
+  box.innerHTML =
+    '<div style="padding:8px 0;border-bottom:1px dashed var(--border)">'
+    +   '版本号：<b class="mono">rev ' + esc(String(s.rev)) + '</b>　<span class="badge badge-green">已同步</span>'
+    + '</div>'
+    + '<div style="padding:8px 0;border-bottom:1px dashed var(--border)">大小：' + esc(islSize(s.size)) + '</div>'
+    + '<div style="padding:8px 0;border-bottom:1px dashed var(--border)">最近更新：' + esc(cmdFmt(s.updatedAt) || '—') + '　'
+    +   '<span class="muted" style="font-size:.76rem">' + esc(who) + (s.device ? ' · 设备 ' + esc(s.device) : '') + '</span></div>'
+    + '<div style="padding:8px 0;border-bottom:1px dashed var(--border)">内容哈希：<span class="mono" title="' + attr(hash) + '">'
+    +   esc(hash ? hash.slice(0, 16) + '…' : '—') + '</span></div>'
+    + (keys.length
+      ? '<div style="padding:8px 0;border-bottom:1px dashed var(--border)">顶层字段：<span class="mono">' + esc(keys.join('、')) + '</span></div>'
+      : '')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+    +   '<button class="btn btn-sm btn-ghost" id="islClear">清空云端快照</button>'
+    + '</div>'
+    + '<p class="hint" style="margin:8px 0 0">插件上传时携带 <span class="mono">baseRev</span>，云端版本已变化则返回 409 与云端快照；内容哈希一致时返回 unchanged 且不增加版本号。</p>';
+  var cb = $('islClear');
+  if(cb) cb.onclick = function(){ islClear(Number(s.rev) || 0); };
+}
+
+function islClear(rev){
+  confirmBox({
+    title: '清空云端快照',
+    html: '确定清空云端快照（当前 <b class="mono">rev ' + esc(String(rev)) + '</b>）吗？',
+    detail: '清空后云端版本号从 0 重新开始，插件下次同步将按首次对接处理，原快照无法恢复。',
+    danger: true,
+    okText: '清空'
+  }).then(function(ok){
+    if(!ok) return;
+    api('/island/snapshot?action=clear', { method: 'POST', body: {} }).then(function(){
+      toast('云端快照已清空', 'ok');
+      islLoad();
+    }).catch(function(e){
+      toast('清空失败：' + e.message, 'err', 4000);
     });
   });
 }

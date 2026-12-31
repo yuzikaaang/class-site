@@ -52,8 +52,9 @@ export { getSql };
     2026-11-03 踩坑复盘：改了 DDL 却忘了升这里，线上老库被闸门放行、
     列一直没建，/api/votes?action=public 直接 500 —— 这是第四次同类错误，
     纪律就是纪律：**改 DDL 清单的同一次提交里必须改这一行**。
-    v4.23.0：新增 site_commands / site_command_receipts（插件远程指令），同步升到 4.23.0。 */
-const SCHEMA_VER = '4.23.0';
+    v4.23.0：新增 site_commands / site_command_receipts（插件远程指令），同步升到 4.23.0。
+    v4.23.1：新增 island_snapshot（班级岛整包快照同步），同步升到 4.23.1。 */
+const SCHEMA_VER = '4.23.1';
 let schemaReady = false;
 export async function ensureSchema(sql) {
   if (schemaReady) return;
@@ -428,6 +429,26 @@ export async function ensureSchema(sql) {
           )`;
         } catch (e) {
           console.warn('[schema] site_command* 建表失败：', e && e.message);
+        }
+
+        /* ===== v4.23.1（站主）：班级岛整包快照同步 =====
+           island_snapshot 单行（id = 1）存最新整包快照（content + sha256 + rev），
+           不逐条 diff、不存历史；端口见 api/snapshot.js。 */
+        try {
+          await s`create table if not exists island_snapshot (
+            id          int         primary key,
+            rev         int         not null default 0,
+            sha256      text        not null default '',
+            content     jsonb,
+            size        int         not null default 0,
+            device      text        not null default '',
+            updated_by  text        not null default '',
+            request_id  text        not null default '',
+            last_result jsonb,
+            updated_at  timestamptz
+          )`;
+        } catch (e) {
+          console.warn('[schema] island_snapshot 建表失败：', e && e.message);
         }
 
         await s`
@@ -997,6 +1018,22 @@ export async function ensureSchema(sql) {
         status      text        not null,
         executed_at timestamptz not null default now(),
         message     text        not null default ''
+      )
+    `;
+
+    /* ===== v4.23.1（站主）：班级岛整包快照同步（全新库全量清单） ===== */
+    await s`
+      create table if not exists island_snapshot (
+        id          int         primary key,
+        rev         int         not null default 0,
+        sha256      text        not null default '',
+        content     jsonb,
+        size        int         not null default 0,
+        device      text        not null default '',
+        updated_by  text        not null default '',
+        request_id  text        not null default '',
+        last_result jsonb,
+        updated_at  timestamptz
       )
     `;
 
