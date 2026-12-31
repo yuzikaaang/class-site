@@ -9460,7 +9460,7 @@ function renderIslandSync(){
   $('view').innerHTML =
     '<div class="alert info" style="margin-bottom:16px">'
     +   '面向 ClassIsland 插件「同步」设置页的整包快照同步：插件可将本机档案整包上传到云端，或从云端拉取并应用到本机档案。'
-    +   '<br>接口地址：<b class="mono">https://api.classsite.dpdns.org/api/island/snapshot</b>'
+    +   '<br>接口地址：<b class="mono" style="word-break:break-all">https://api.classsite.dpdns.org/api/island/snapshot</b>'
     +   '（GET 读取 / PUT 上传，请求头携带插件令牌）。'
     + '</div>'
     + '<section class="panel" style="margin-bottom:16px">'
@@ -9507,7 +9507,7 @@ function islPaintCfg(j){
     +     (okTok ? '<span class="badge badge-green">已配置</span>' : '<span class="badge badge-red">未配置</span>') + '</div>'
     +   '<div class="muted" style="font-size:.76rem">来源：' + esc(srcTxt(c.tokenSrc)) + '</div>'
     + '</div>'
-    + '<div style="padding:8px 0">接口地址：<span class="mono">'
+    + '<div style="padding:8px 0">接口地址：<span class="mono" style="word-break:break-all">'
     +   esc(String((j && j.apiBase) || '') + String((j && j.endpoint) || '')) + '</span></div>'
     + (okTok
       ? '<p class="hint" style="margin:8px 0 0">插件「同步」设置页的插件令牌与远程指令使用同一个值，令牌与路径保持默认即可。</p>'
