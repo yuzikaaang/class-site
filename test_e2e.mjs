@@ -15213,10 +15213,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.20.0 版本记录仍在',
       /version: '4\.20\.0'/.test(adm3)
       && /全站精致化/.test(adm3));
-    t('★v4.20.0 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(clock));
+    t('★v4.20.0 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(clock));
     /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
     t('★v4.20.0 主站精致化层齐全',
       /v4\.20\.0 精致化层/.test(idx)
@@ -15270,10 +15270,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 四处版本号已升到 4.21.1：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.0 版本记录仍在',
       /version: '4\.21\.0'/.test(adm3) && /分片上传/.test(adm3));
-    t('★v4.21.0 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.0 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 后端：分片键 / 三个动作 / 仅管理员 / 流式下载 / 老上限保留 */
     t('★v4.21.0 后端分片上传动作齐全且仅管理员',
@@ -15342,10 +15342,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.2：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.1 版本记录仍在',
       /version: '4\.21\.1'/.test(adm3) && /双栏卡片/.test(adm3));
-    t('★v4.21.1 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.1 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部其他作业双栏 */
     t('★v4.21.1 底部其他作业双栏 grid',
@@ -15385,10 +15385,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.3：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.2 版本记录仍在',
       /version: '4\.21\.2'/.test(adm3) && /右边界|对齐/.test(adm3));
-    t('★v4.21.2 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.2 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部右留白与 .bhw-grid 一致，列距 12px，窄屏收回 16px */
     t('★v4.21.2 底部右留白与两栏网格一致',
@@ -15425,10 +15425,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     /* 版本已升到 4.21.4：4.21.3 的历史记录仍在，缓存参数随当前版本走 */
-    t('★v4.21.3 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.3 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：安静阈值 50dB */
     t('★v4.21.3 安静阈值 50dB',
@@ -15470,15 +15470,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.23\.1'/.test(idx)
-      && /var SITE_VERSION = '4\.23\.1'/.test(adm)
-      && /const SITE_VER = '4\.23\.1'/.test(sw)
-      && /const API_VER = '4\.23\.1'/.test(wk)
-      && ver.v === '4.23.1');
+      /var SITE_VERSION = '4\.24\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.24\.0'/.test(adm)
+      && /const SITE_VER = '4\.24\.0'/.test(sw)
+      && /const API_VER = '4\.24\.0'/.test(wk)
+      && ver.v === '4.24.0');
     t('★v4.21.4 缓存参数随当前版本覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：编辑态重绘按 where 分回两栏，不再全塞左栏 */
     t('★v4.21.4 applyCards 按上一版栏位分回两栏',
@@ -15528,15 +15528,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.23\.1'/.test(idx)
-      && /var SITE_VERSION = '4\.23\.1'/.test(adm)
-      && /const SITE_VER = '4\.23\.1'/.test(sw)
-      && /const API_VER = '4\.23\.1'/.test(wk)
-      && ver.v === '4.23.1');
-    t('★v4.21.5 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.24\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.24\.0'/.test(adm)
+      && /const SITE_VER = '4\.24\.0'/.test(sw)
+      && /const API_VER = '4\.24\.0'/.test(wk)
+      && ver.v === '4.24.0');
+    t('★v4.21.5 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：期末考试重要日期，区间 1/26—1/27，带 scope */
     t('★v4.21.5 期末考试重要日期与区间',
@@ -15618,10 +15618,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.21.7 版本记录保留，当前版本随发布升级（version.json）',
       ver.v === CUR_VER && ver.items.length >= 4
       && /version: '4\.21\.7'/.test(adm3) && /作业导出固定A4/.test(adm3));
-    t('★v4.21.7 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.7 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：作业卡强制 A4 + 自适应排版（单栏 → 双栏 → 压间距 → 缩字号） */
     t('★v4.21.7 作业卡强制固定 A4 纸张',
@@ -15694,15 +15694,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.23\.1'/.test(idx)
-      && /var SITE_VERSION = '4\.23\.1'/.test(adm)
-      && /const SITE_VER = '4\.23\.1'/.test(sw)
-      && /const API_VER = '4\.23\.1'/.test(wk)
-      && ver.v === '4.23.1' && /班级岛|快照|同步/.test(ver.title));
-    t('★v4.21.8 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.24\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.24\.0'/.test(adm)
+      && /const SITE_VER = '4\.24\.0'/.test(sw)
+      && /const API_VER = '4\.24\.0'/.test(wk)
+      && ver.v === '4.24.0' && /本地|朗读|点名|语音/.test(ver.title));
+    t('★v4.21.8 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：周五归入周末作业，周作业周一 ~ 周四 */
     t('★v4.21.8 周五起归周末作业（ensurePeriod）',
@@ -15765,15 +15765,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.22.0 版本号四处同步',
-      /var SITE_VERSION = '4\.23\.1'/.test(idx)
-      && /var SITE_VERSION = '4\.23\.1'/.test(adm)
-      && /const SITE_VER = '4\.23\.1'/.test(sw)
-      && /const API_VER = '4\.23\.1'/.test(wk)
-      && ver.v === '4.23.1' && /班级岛|快照|同步/.test(ver.title));
-    t('★v4.22.0 缓存参数 v=4231 覆盖主站/后台/时钟',
-      (idx.match(/v=4231/g) || []).length >= 6
-      && (adm.match(/v=4231/g) || []).length >= 4
-      && /v=4231/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.24\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.24\.0'/.test(adm)
+      && /const SITE_VER = '4\.24\.0'/.test(sw)
+      && /const API_VER = '4\.24\.0'/.test(wk)
+      && ver.v === '4.24.0' && /本地|朗读|点名|语音/.test(ver.title));
+    t('★v4.22.0 缓存参数 v=4240 覆盖主站/后台/时钟',
+      (idx.match(/v=4240/g) || []).length >= 6
+      && (adm.match(/v=4240/g) || []).length >= 4
+      && /v=4240/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     t('★v4.22.0 页头建站天数徽章与响应式样式就位',
       /<div class="site-age" id="siteAge"/.test(idx)
@@ -15849,7 +15849,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.1'/.test(adm3) && /分栏/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.23.1';
+          && ver.v === '4.24.0';
       })());
   }
 
@@ -15883,7 +15883,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return a > 0 && /预览/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.23.1';
+          && ver.v === '4.24.0';
       })());
   }
 
@@ -15919,7 +15919,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /预览/.test(block)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.23.1';
+          && ver.v === '4.24.0';
       })());
   }
 
@@ -15975,7 +15975,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.2'/.test(adm3) && /预览/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.23.1';
+          && ver.v === '4.24.0';
       })());
   }
 
@@ -16022,7 +16022,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /作业/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.23.1';
+          && ver.v === '4.24.0';
       })());
   }
 
@@ -16062,7 +16062,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /名称/.test(blk) && /日期/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.23.1';
+          && ver.v === '4.24.0';
       })());
   }
 
@@ -16545,13 +16545,329 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     }
   }
 
+  /* ===== v4.24.0 —— 本地服务端（local-server）与点名朗读（voice.js） ===== */
+  {
+    const voiceSrc = fs.readFileSync(new URL('./voice.js', import.meta.url), 'utf8');
+    const lsSrc = fs.readFileSync(new URL('./local-server/server.mjs', import.meta.url), 'utf8');
+    const lsReadme = fs.readFileSync(new URL('./local-server/README.md', import.meta.url), 'utf8');
+    const lsCmd = fs.readFileSync(new URL('./local-server/start.cmd', import.meta.url), 'utf8');
+    const idxSrc = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const swSrc = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const bigSrc = fs.readFileSync(new URL('./big.js', import.meta.url), 'utf8');
+    const pfxSrc = fs.readFileSync(new URL('./pickfx.js', import.meta.url), 'utf8');
+    const gitSrc = fs.readFileSync(new URL('./.gitignore', import.meta.url), 'utf8');
+
+    t('★v4.24.0 本地服务端文件齐全（server.mjs / start.cmd / README.md / 配置示例）',
+      /export|const VERSION = '1\.0\.0'/.test(lsSrc)
+      && /server\.listen\(PORT, '127\.0\.0\.1'/.test(lsSrc)
+      && /ClassSiteLocal/.test(lsSrc) && /\/speak/.test(lsSrc) && /\/events/.test(lsSrc)
+      && /Access-Control-Allow-Private-Network/.test(lsSrc) && /X-ClassSite-Local/.test(lsSrc)
+      && /chcp 65001/.test(lsCmd) && /47660/.test(lsReadme)
+      && fs.existsSync(new URL('./local-server/config.example.json', import.meta.url)));
+    t('★v4.24.0 本机配置与状态文件已排除入库',
+      /^local-server\/config\.json$/m.test(gitSrc) && /^local-server\/\.state\.json$/m.test(gitSrc));
+    t('★v4.24.0 voice.js 已接入首页并在 Service Worker 预缓存',
+      /<script src="\.\/voice\.js\?v=/.test(idxSrc) && /'\.\/voice\.js'/.test(swSrc)
+      && /window\.SiteVoice|global\.SiteVoice = \{/.test(voiceSrc)
+      && /47660/.test(voiceSrc) && /47653/.test(voiceSrc));
+    t('★v4.24.0 大屏点名面板有点名朗读开关与 SSE 通知提示',
+      /BIG\.pickVoiceToggle = function/.test(bigSrc)
+      && /bpick-voice-state/.test(bigSrc)
+      && /function sayResult\(/.test(bigSrc)
+      && /function initVoiceBridge\(/.test(bigSrc)
+      && /function showVoiceNote\(/.test(bigSrc));
+    t('★v4.24.0 动画节点接入朗读（学号段 / 姓名 / 最终一览）',
+      /sayRange\(it\)/.test(pfxSrc) && /say\(it\.name, true\)/.test(pfxSrc)
+      && /sayRange\(win\)/.test(pfxSrc) && /say\(win\.name, true\)/.test(pfxSrc)
+      && /SiteVoice\.speak\('本轮抽中：'/.test(bigSrc));
+
+    const { spawn: lcSpawn } = await import('node:child_process');
+    const httpMod = (await import('node:http')).default;
+    const SITE_ORIGIN = 'https://yuzikaaang.github.io';
+    const lcSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const ROOT_DIR = new URL('.', import.meta.url).pathname;
+
+    async function startLocal(args) {
+      const c = lcSpawn(process.execPath, ['local-server/server.mjs'].concat(args), {
+        cwd: ROOT_DIR, env: Object.assign({}, process.env), stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let out = '';
+      c.stderr.on('data', (d) => { out += d.toString(); });
+      const port = await new Promise((resolve, reject) => {
+        const tm = setTimeout(() => reject(new Error('本地服务端启动超时：' + out.slice(0, 200))), 6000);
+        c.stdout.on('data', (d) => {
+          out += d.toString();
+          const m = /ready http:\/\/127\.0\.0\.1:(\d+)/.exec(out);
+          if (m) { clearTimeout(tm); resolve(Number(m[1])); }
+        });
+        c.on('exit', (code) => { clearTimeout(tm); reject(new Error('本地服务端提前退出 code=' + code + ' ' + out.slice(0, 200))); });
+      });
+      return { child: c, base: 'http://127.0.0.1:' + port, port, stop: () => { try { c.kill(); } catch (e) {} } };
+    }
+
+    async function openSse(url, origin) {
+      const ac = new AbortController();
+      const r = await fetch(url, { headers: { Origin: origin }, signal: ac.signal });
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      (async () => { try { for (;;) { const { value, done } = await reader.read(); if (done) break; buf += dec.decode(value, { stream: true }); } } catch (e) {} })();
+      return { status: r.status, headers: r.headers, text: () => buf, close: () => { try { ac.abort(); } catch (e) {} } };
+    }
+
+    let lc1 = null, lc2 = null, lc3 = null, sse1 = null, sse2 = null, fakeCloud = null;
+    const fakePluginHits = [];
+    const fakePlugin = httpMod.createServer((req, res) => {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        if (req.method === 'GET' && req.url === '/health') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, service: 'ClassSiteHub', version: '2.1.0.1', port: fakePlugin.address().port, tts: true, speaking: false, enabled: true }));
+          return;
+        }
+        let b = null; try { b = JSON.parse(raw); } catch (e) {}
+        fakePluginHits.push({ method: req.method, url: req.url, headers: req.headers, body: b });
+        if (req.method === 'POST' && req.url === '/speak' && b && b.text === 'boom') {
+          res.writeHead(503, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false, error: 'no_voice' }));
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true }));
+      });
+    });
+    await new Promise((r) => fakePlugin.listen(0, '127.0.0.1', r));
+    const fakePort = fakePlugin.address().port;
+
+    try {
+      /* 1) 插件未运行：health 如实报告，/speak 快速返回 503 */
+      lc1 = await startLocal(['--port', '0', '--plugin-ports', '1']);
+      const h0res = await fetch(lc1.base + '/health');
+      const h0 = await h0res.json();
+      t('v4.24.0 本地服务端 /health：插件未运行时 speak.ready=false（plugin_not_running），no-store 与 CORS *',
+        h0res.status === 200 && h0.ok === true && h0.service === 'ClassSiteLocal' && h0.version === '1.0.0'
+        && h0.plugin && h0.plugin.ok === false && h0.speak && h0.speak.ready === false && h0.speak.reason === 'plugin_not_running'
+        && h0res.headers.get('access-control-allow-origin') === '*' && h0res.headers.get('cache-control') === 'no-store'
+        && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(String(h0.time || '')),
+        JSON.stringify(h0).slice(0, 200));
+      const sp0 = await fetch(lc1.base + '/speak', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: '张三' }),
+      });
+      const sp0j = await sp0.json();
+      t('v4.24.0 插件不可用时 /speak 返回 503（fail closed，含提示）',
+        sp0.status === 503 && sp0j.ok === false && sp0j.error === 'plugin_not_running' && typeof sp0j.hint === 'string');
+
+      /* 2) 有插件：探测、预检、转发、校验、推送、SSE */
+      lc2 = await startLocal(['--port', '0', '--plugin-ports', String(fakePort)]);
+      const h1res = await fetch(lc2.base + '/health');
+      const h1 = await h1res.json();
+      t('v4.24.0 /health 探测到插件：透传版本与端口，speak.ready=true',
+        h1.plugin && h1.plugin.ok === true && h1.plugin.port === fakePort && h1.plugin.version === '2.1.0.1'
+        && h1.plugin.tts === true && h1.speak.ready === true && h1.speak.reason === '',
+        JSON.stringify(h1.plugin));
+
+      const pre = await fetch(lc2.base + '/speak', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: SITE_ORIGIN, 'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'content-type,x-classsite-local',
+          'Access-Control-Request-Private-Network': 'true',
+        },
+      });
+      t('v4.24.0 预检放行站点来源并返回 Access-Control-Allow-Private-Network（Chromium 本地网络预检）',
+        pre.status === 204 && pre.headers.get('access-control-allow-origin') === SITE_ORIGIN
+        && pre.headers.get('access-control-allow-private-network') === 'true'
+        && /X-ClassSite-Local/i.test(pre.headers.get('access-control-allow-headers') || '')
+        && /POST/.test(pre.headers.get('access-control-allow-methods') || '')
+        && pre.headers.get('vary') === 'Origin');
+
+      const hitsBeforeEvil = fakePluginHits.length;
+      const evil = await fetch(lc2.base + '/speak', {
+        method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: '张三' }),
+      });
+      t('v4.24.0 非白名单来源 403 且不转发插件',
+        evil.status === 403 && fakePluginHits.length === hitsBeforeEvil);
+
+      const sp1 = await fetch(lc2.base + '/speak', {
+        method: 'POST',
+        headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json', 'X-ClassSite-Local': '1' },
+        body: JSON.stringify({ text: '张三', replace: true, source: 'rollcall', seq: 7 }),
+      });
+      const sp1j = await sp1.json();
+      const hit1 = fakePluginHits[fakePluginHits.length - 1];
+      t('v4.24.0 /speak 转发插件：返回 via/pluginPort/latencyMs，插件收到约定字段与请求头',
+        sp1.status === 200 && sp1j.ok === true && sp1j.via === 'local-server' && sp1j.pluginPort === fakePort
+        && typeof sp1j.latencyMs === 'number'
+        && hit1 && hit1.url === '/speak' && hit1.body && hit1.body.text === '张三' && hit1.body.replace === true
+        && hit1.body.source === 'rollcall' && hit1.body.seq === 7
+        && hit1.headers.origin === SITE_ORIGIN && hit1.headers['x-classsite-local'] === '1'
+        && sp1.headers.get('x-local-plugin') === '127.0.0.1:' + fakePort,
+        sp1.status + ' ' + JSON.stringify(sp1j));
+
+      const vEmpty = await fetch(lc2.base + '/speak', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '   ' }),
+      });
+      const vLong = await fetch(lc2.base + '/speak', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '字'.repeat(121) }),
+      });
+      const vOk120 = await fetch(lc2.base + '/speak', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '字'.repeat(120) }),
+      });
+      t('v4.24.0 朗读文本校验：空 400、121 字 400、120 字 200',
+        vEmpty.status === 400 && vLong.status === 400 && vOk120.status === 200);
+
+      const vType = await fetch(lc2.base + '/speak', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'text/plain' }, body: '{"text":"张三"}',
+      });
+      const vJson = await fetch(lc2.base + '/speak', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' }, body: '{bad json',
+      });
+      const vBig = await fetch(lc2.base + '/speak', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'x'.repeat(9000) }),
+      });
+      t('v4.24.0 请求体保护：非 JSON 415、畸形 JSON 400、超过 8KB 返回 413',
+        vType.status === 415 && vJson.status === 400 && vBig.status === 413,
+        vType.status + '/' + vJson.status + '/' + vBig.status);
+
+      const sp503 = await fetch(lc2.base + '/speak', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'boom' }),
+      });
+      const sp503j = await sp503.json();
+      t('v4.24.0 插件返回 503（无中文语音 / 模块关闭）时原样透传状态码',
+        sp503.status === 503 && sp503j.ok === false && sp503j.via === 'local-server');
+
+      const nf = await fetch(lc2.base + '/nope');
+      const nfj = await nf.json();
+      const wrongM = await fetch(lc2.base + '/speak', { method: 'DELETE' });
+      t('v4.24.0 未知路径 404；不支持的方法 405 并给出 Allow',
+        nf.status === 404 && nfj.ok === false && nfj.error === 'not_found'
+        && wrongM.status === 405 && /POST/.test(wrongM.headers.get('allow') || ''));
+
+      const rootRes = await fetch(lc2.base + '/');
+      const rootHtml = await rootRes.text();
+      t('v4.24.0 本机状态页可访问（含朗读测试与事件流入口）',
+        rootRes.status === 200 && /text\/html/.test(rootRes.headers.get('content-type') || '')
+        && rootHtml.includes('ClassSite 本地服务端') && rootHtml.includes('/speak') && rootHtml.includes('/events'));
+
+      sse1 = await openSse(lc2.base + '/events', SITE_ORIGIN);
+      await lcSleep(260);
+      const p1res = await fetch(lc2.base + '/push', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'test', text: '本地推送内容' }),
+      });
+      const p1j = await p1res.json();
+      await lcSleep(260);
+      const sseTxt1 = sse1.text();
+      t('v4.24.0 /events 为 SSE 流（hello 事件），/push 广播 message 并送达连接',
+        sse1.status === 200 && /text\/event-stream/.test(sse1.headers.get('content-type') || '')
+        && sseTxt1.includes('event: hello') && sseTxt1.includes('"service":"ClassSiteLocal"')
+        && p1res.status === 200 && p1j.delivered === 1
+        && /event: message/.test(sseTxt1) && sseTxt1.includes('本地推送内容'),
+        sseTxt1.slice(0, 160));
+
+      const p2res = await fetch(lc2.base + '/push', {
+        method: 'POST', headers: { Origin: SITE_ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'speak', text: '推送朗读', speak: true }),
+      });
+      const p2j = await p2res.json();
+      const hit2 = fakePluginHits[fakePluginHits.length - 1];
+      t('v4.24.0 /push 带 speak:true 时同时转发插件朗读（source=push，replace=false）',
+        p2res.status === 200 && p2j.spoke === true && hit2 && hit2.url === '/speak'
+        && hit2.body && hit2.body.text === '推送朗读' && hit2.body.source === 'push' && hit2.body.replace === false);
+
+      /* 3) 云端桥接：验签、去重、撤销、重启不重放、验签失败丢弃 */
+      let cloudMode = 'ok';
+      const cloudCmds = [{
+        id: 'cmd_20261231_lc0001', type: 'notice', executeAt: '2026-12-31T23:59:00+08:00',
+        createdAt: '2026-12-31T23:50:00+08:00',
+        payload: { title: '放学提醒', content: '请整理桌面后有序离开', type: 'notice', sender: '班委' },
+      }];
+      const cloudCancels = [];
+      let cloudPolls = 0;
+      fakeCloud = httpMod.createServer((req, res) => {
+        if (req.url !== '/api/commands') { res.writeHead(404); return res.end(); }
+        if (req.headers.authorization !== 'Bearer lc-token-1') { res.writeHead(401); return res.end('{"error":"unauthorized"}'); }
+        cloudPolls++;
+        const body = JSON.stringify({ serverTime: '2026-12-31T23:51:00+08:00', cancelIds: cloudCancels.slice(), commands: cloudCmds.slice() });
+        const sig = crypto.createHmac('sha256', cloudMode === 'ok' ? 'lc-hmac-1' : 'other-key').update(body, 'utf8').digest('hex');
+        res.writeHead(200, { 'Content-Type': 'application/json', 'X-Signature': sig, 'Cache-Control': 'no-store' });
+        res.end(body);
+      });
+      await new Promise((r) => fakeCloud.listen(0, '127.0.0.1', r));
+      const cloudBase = 'http://127.0.0.1:' + fakeCloud.address().port;
+      const stateFile = '/tmp/cls_lc_state_' + Date.now() + '.json';
+      const bridgeArgs = ['--port', '0', '--plugin-ports', String(fakePort), '--cloud', cloudBase,
+        '--token', 'lc-token-1', '--hmac', 'lc-hmac-1', '--interval', '1000', '--state-file', stateFile];
+
+      lc3 = await startLocal(bridgeArgs);
+      sse2 = await openSse(lc3.base + '/events', SITE_ORIGIN);
+      await lcSleep(2600);
+      const s3 = sse2.text();
+      const cmdCount = (s3.match(/event: command\n/g) || []).length;
+      t('v4.24.0 云端桥接：拉取 /api/commands 并验签，新指令经 SSE 仅推送一次（多轮轮询去重）',
+        cloudPolls >= 2 && cmdCount === 1 && s3.includes('cmd_20261231_lc0001') && s3.includes('放学提醒'),
+        'polls=' + cloudPolls + ' cmd=' + cmdCount);
+
+      cloudCmds.length = 0;
+      cloudCancels.push('cmd_20261231_lc0001');
+      await lcSleep(1800);
+      const s3b = sse2.text();
+      const hb = await (await fetch(lc3.base + '/health')).json();
+      t('v4.24.0 云端桥接：撤销 ID 经 SSE 推送 command-cancel，/health 可查看桥接状态',
+        /event: command-cancel/.test(s3b) && s3b.includes('cmd_20261231_lc0001')
+        && hb.bridge && hb.bridge.enabled === true && hb.bridge.verify === true
+        && hb.bridge.polls >= 2 && hb.bridge.delivered >= 2 && hb.bridge.lastError === '',
+        JSON.stringify(hb.bridge));
+
+      /* 重启后不重放 */
+      sse2.close(); lc3.stop(); lc3 = null;
+      await lcSleep(250);
+      lc3 = await startLocal(bridgeArgs);
+      sse2 = await openSse(lc3.base + '/events', SITE_ORIGIN);
+      await lcSleep(1600);
+      t('v4.24.0 云端桥接重启后不重放已推送指令（状态文件去重）',
+        !/event: command\n/.test(sse2.text()) && !/event: command-cancel/.test(sse2.text()));
+      sse2.close(); lc3.stop(); lc3 = null;
+
+      /* 验签失败：丢弃本轮数据 */
+      cloudMode = 'bad';
+      cloudCmds.push({
+        id: 'cmd_20261231_lc0002', type: 'notice', executeAt: '2026-12-31T23:59:00+08:00',
+        createdAt: '2026-12-31T23:52:00+08:00', payload: { title: '测试', content: '内容', type: 'notice', sender: '班委' },
+      });
+      const badState = '/tmp/cls_lc_state_bad_' + Date.now() + '.json';
+      lc3 = await startLocal(['--port', '0', '--plugin-ports', String(fakePort), '--cloud', cloudBase,
+        '--token', 'lc-token-1', '--hmac', 'lc-hmac-1', '--interval', '1000', '--state-file', badState]);
+      sse2 = await openSse(lc3.base + '/events', SITE_ORIGIN);
+      await lcSleep(2000);
+      const hbad = await (await fetch(lc3.base + '/health')).json();
+      t('v4.24.0 云端响应验签失败时丢弃本轮数据（不推送、lastError=signature_mismatch）',
+        !/event: command\n/.test(sse2.text()) && hbad.bridge && hbad.bridge.lastError === 'signature_mismatch',
+        JSON.stringify(hbad.bridge));
+    } catch (e) {
+      t('v4.24.0 本地服务端测试执行无异常', false, e && e.message + '\n' + (e.stack || ''));
+    } finally {
+      try { sse1 && sse1.close(); } catch (e) {}
+      try { sse2 && sse2.close(); } catch (e) {}
+      try { lc1 && lc1.stop(); } catch (e) {}
+      try { lc2 && lc2.stop(); } catch (e) {}
+      try { lc3 && lc3.stop(); } catch (e) {}
+      try { fakePlugin.close(); } catch (e) {}
+      try { fakeCloud && fakeCloud.close(); } catch (e) {}
+    }
+  }
+
   /* ===== 全量语法自检 =====
      v4.10.2 教训：一次改文案时把中文标点写进了单引号字符串，
      整个 big.js 语法报废 —— 而 e2e 全是正则断言，抓不到。
      所以这里补一条「所有前端脚本都能被解析」的硬断言。 */
   t('★所有前端脚本语法正确（能被 new Function 解析）',
     (function () {
-      const files = ['app.js', 'big.js', 'pickfx.js', 'fs-keep.js', 'admin-1.js', 'admin-2.js', 'admin-3.js', 'sw.js'];
+      const files = ['app.js', 'big.js', 'pickfx.js', 'voice.js', 'fs-keep.js', 'admin-1.js', 'admin-2.js', 'admin-3.js', 'sw.js'];
       for (const f of files) {
         try {
           new Function(fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8'));

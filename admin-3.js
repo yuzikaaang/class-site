@@ -3234,6 +3234,16 @@ function loadReleases(){
  * ⚠️ 加新版本时：在这里追加一条，同时在 index.html/admin.html 升 SITE_VERSION。
  * ========================================================================= */
 var REL_BUILTIN = [
+  { version: '4.24.0', date: '2026-12-31', type: 'feat', title: '本地服务端与点名朗读', items: [
+      '新增 local-server/server.mjs 本地服务端（零依赖 Node.js，只绑 127.0.0.1:47660）：GET /health、POST /speak（转发插件本地 /speak，47653→47654→47655 自动探测）、GET /events（SSE）、POST /push（本机推送）、本机状态页',
+      '新增 voice.js 点名朗读适配层（window.SiteVoice）：探测本地服务端或插件本地接口，1.5 秒同文本去重，未开启或不可用时静默跳过',
+      '大屏随机点名新增「点名朗读（本机插件）」开关：盲盒 / 宝箱先读学号段、再读姓名，结果页读「本轮抽中：…」',
+      '本地服务端可开启云端桥接（--cloud / --token / --hmac）：每 2 秒拉取 /api/commands 并验签，新指令经 SSE 即时推送；大屏页收到通知弹出顶部提示条',
+      '版本号升至 4.24.0'
+    ], pub: [
+      { cat: '体验', text: '大屏随机点名支持本机朗读播报' },
+      { cat: '其他', text: '新增本地服务端，支持低延迟朗读与实时推送' }
+    ] },
   { version: '4.23.1', date: '2026-12-31', type: 'feat', title: '班级岛整包快照同步接口', items: [
       '新增 /api/island/snapshot 接口：插件令牌读取与上传整包快照，内容哈希判重、baseRev 乐观锁（409 返回云端快照）、requestId 幂等',
       '新增 island_snapshot 数据表（单行存最新快照与版本号），自动建表',

@@ -5955,6 +5955,60 @@
     return false;
   }
 
+  /* v4.24.0（站主）：点名朗读（本地插件）。开启后把抽中的人交给 SiteVoice：
+     单人 → 直接读姓名；多人 → 结果页读一次「本轮抽中：…」。未开启或本地服务不可用时静默跳过。 */
+  function voiceOn(){
+    try{ return (typeof SiteVoice !== 'undefined') && SiteVoice && SiteVoice.enabled && SiteVoice.enabled(); }catch(e){ return false; }
+  }
+  function sayResult(picked){
+    if(!voiceOn()) return;
+    if(!picked || !picked.length) return;
+    if(picked.length === 1) SiteVoice.speak(picked[0], { replace: true, source: 'rollcall' });
+    else SiteVoice.speak('本轮抽中：' + picked.join('、'), { replace: false, source: 'rollcall' });
+  }
+  BIG.pickVoiceToggle = function (){
+    if(typeof SiteVoice === 'undefined' || !SiteVoice){ toast('朗读模块未加载', true); return; }
+    SiteVoice.setEnabled(!SiteVoice.enabled());
+    BIG.pickBody();
+  };
+
+  /* v4.24.0：大屏页接收本地服务端（local-server）经 SSE 推送的远程指令。
+     仅在开启「点名朗读」且本地服务端在线时连接；只做页面提示与可选朗读，不写回执。 */
+  var voiceNoteTimer = null;
+  function showVoiceNote(title, text, urgent){
+    try{
+      var old = document.getElementById('bigVoiceNote');
+      if(old && old.parentNode) old.parentNode.removeChild(old);
+      var d = document.createElement('div');
+      d.id = 'bigVoiceNote';
+      d.setAttribute('role', 'status');
+      d.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:99999;'
+        + 'max-width:min(86vw,680px);padding:12px 16px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);'
+        + 'font-size:.92rem;line-height:1.6;color:#fff;background:' + (urgent ? '#b91c1c' : '#1e293b');
+      var h = '<b>' + esc0(title || '网站通知') + '</b>';
+      if(text) h += '<div style="margin-top:4px;white-space:pre-wrap">' + esc0(text) + '</div>';
+      d.innerHTML = h;
+      document.body.appendChild(d);
+      clearTimeout(voiceNoteTimer);
+      voiceNoteTimer = setTimeout(function(){ try{ if(d.parentNode) d.parentNode.removeChild(d); }catch(e){} }, 15000);
+    }catch(e){}
+  }
+  function initVoiceBridge(){
+    if(typeof SiteVoice === 'undefined' || !SiteVoice || !SiteVoice.connectEvents) return;
+    SiteVoice.connectEvents(function(ev, d){
+      if(ev !== 'command' || !d || !d.command) return;
+      var c = d.command;
+      if(c.type !== 'notice' || !c.payload) return;
+      var p = c.payload;
+      showVoiceNote(p.title || '网站通知', p.content || '', p.type === 'urgent');
+      var v = String(p.voice || '');
+      if(v === 'speech' || v === 'both'){
+        var t = String(p.speakText || p.content || p.title || '').trim();
+        if(t) SiteVoice.speak(t, { replace: false, source: 'notice' });
+      }
+    });
+  }
+
   /* v4.5.0：结果先定、动画后演。
      这样动画中途点「跳过」、关面板、甚至动画资源出问题，都不会改变抽到的人，
      也不会出现「看到的」和「记进历史」的两份名单。 */
@@ -5963,6 +6017,7 @@
     p.names = picked.slice();
     p.state = 'result';
     try{ phAdd(picked); }catch(e){}
+    sayResult(picked);
     BIG.pickBody();
     try{
       if(typeof SFX === 'undefined') return;
@@ -6042,6 +6097,7 @@
     function apply(){
       BIG.pick.names[i] = next;
       syncRec();
+      sayResult([next]);
       BIG.pickBody();
     }
 
@@ -6058,6 +6114,7 @@
         var who = (actual && actual.length) ? actual[0] : next;
         BIG.pick.names[i] = who;
         syncRec();
+        sayResult([who]);
         BIG.pickBody();
       }
     });
@@ -6337,8 +6394,29 @@
         + ' onclick="BIG.pickHideToggle()">抽取时隐藏姓名</button></div></div>'
       : '';
 
+    /* v4.24.0（站主）：点名朗读开关（默认关，存本机）。开启后抽中姓名经本地服务端
+       交给 ClassSiteHub 插件朗读；未检测到本地服务时静默跳过。 */
+    var vOn = voiceOn();
+    var vTxt = (typeof SiteVoice !== 'undefined' && SiteVoice) ? SiteVoice.statusText() : '朗读模块未加载';
+    var voice = '<div class="bpick-fx-row" style="margin-top:9px"><span class="bpick-fx-k">朗读</span>'
+      + '<div class="bpick-chips"><button type="button" class="bpick-chip sm' + (vOn ? ' on' : '') + '"'
+      + ' onclick="BIG.pickVoiceToggle()">点名朗读（本机插件）</button></div>'
+      + '<span class="bpick-fx-tip bpick-voice-state" style="margin:0 0 0 8px">' + esc0(vTxt) + '</span></div>';
+    if(vOn){
+      setTimeout(function(){
+        try{
+          if(typeof SiteVoice !== 'undefined' && SiteVoice && SiteVoice.probe){
+            SiteVoice.probe(false).then(function(){
+              var el = document.querySelector('.bpick-voice-state');
+              if(el) el.textContent = SiteVoice.statusText();
+            });
+          }
+        }catch(e){}
+      }, 0);
+    }
+
     return '<div class="bpick-fx"><div class="bpick-fx-row"><span class="bpick-fx-k">动画</span>'
-      + '<div class="bpick-chips">' + chips + '</div></div>' + hide + tip + '</div>';
+      + '<div class="bpick-chips">' + chips + '</div></div>' + hide + voice + tip + '</div>';
   }
 
   function two(n){ n = String(n); return n.length < 2 ? '0' + n : n; }
@@ -6935,6 +7013,8 @@
     var pi = $('bhwPickIco');
     if(pi) pi.innerHTML = ico('dices', 20);
     if(!BIG.on) return;
+    /* v4.24.0：本地服务端事件（远程指令即时推送 + 可选朗读）；未开启朗读时不连接 */
+    try{ initVoiceBridge(); }catch(e){}
     /* v4.10.6：考试数据先拉一次，之后每 5 分钟刷一次（只在 大屏 模式下跑，
        普通同学打开网页不会因此多打一次接口） */
     try{

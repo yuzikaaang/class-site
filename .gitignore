@@ -45,3 +45,7 @@ backup/
 .wrangler/
 .dev.vars
 # 注：wrangler.toml 要入库（含非敏感配置），密钥用 wrangler secret 配置后存在云端
+
+# 本地服务端：本机配置（可能含令牌）与去重状态，不入库
+local-server/config.json
+local-server/.state.json

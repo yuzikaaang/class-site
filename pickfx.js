@@ -89,6 +89,28 @@
     try { return global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches; }
     catch (e) { return false; }
   }
+
+  /* v4.24.0（站主）：点名朗读 —— 动画节点把文字交给 SiteVoice
+     （本地服务端 127.0.0.1:47660 → ClassSiteHub 插件 /speak）。
+     未开启朗读、本地服务不可用、插件未就绪时全部静默跳过，不影响动画。 */
+  function voiceOn() {
+    try { return !!(global.SiteVoice && global.SiteVoice.enabled && global.SiteVoice.enabled()); }
+    catch (e) { return false; }
+  }
+  function say(text, replace) {
+    try {
+      if (!text || !voiceOn()) return;
+      global.SiteVoice.speak(text, { replace: !!replace, source: 'rollcall' });
+    } catch (e) {}
+  }
+  function sayRange(it) {
+    try {
+      if (!voiceOn()) return;
+      var seg = tierRange(it && it.no);
+      var t = seg ? global.SiteVoice.rangeText(seg) : '';
+      if (t) global.SiteVoice.speak(t, { replace: true, source: 'rollcall' });
+    } catch (e) {}
+  }
   /* 轻量模式：让动画降质不降功能 */
   function isLite() {
     try { return document.documentElement.getAttribute('data-lite') === '1'; }
@@ -273,7 +295,7 @@
         if (!S) return;
         cell.classList.remove('charge');
         cell.classList.add('glow');
-        if (!fast) { setFlare(root, it, ''); burst(); }
+        if (!fast) { setFlare(root, it, ''); burst(); sayRange(it); }
         if (cntEl) cntEl.textContent = String(done);
         refresh();
         /* 阶段二：自动揭示姓名，无需第二次点击 */
@@ -284,6 +306,7 @@
           fillCell(cell, it);
           clearFlare(root);
           if (!fast) chime();
+          if (!fast) say(it.name, true);
           st[i] = 'open';
           if (done >= need) finishUp();
         }, fast ? 130 : 620);
@@ -641,11 +664,13 @@
           c2.classList.add('win', 'revealed');
           wins.insertAdjacentHTML('beforeend',
             '<span class="pfx-win" style="--pc:' + swatch(win.no).c + '">' + esc(win.name) + winSub(win) + '</span>');
+          say(win.name, true);
         } else {
           /* 隐藏姓名：先只点亮中奖卡 + 满屏打出学号段（0.9 秒），再把姓名顶上来。
              站主要的就是「先看到段，再看到人」，且全程不用点第二次。 */
           c2.classList.add('win');
           setFlare(root, win, '即将揭示姓名');
+          sayRange(win);
           later(function () {
             if (!S || S.ending) return;
             c2.innerHTML = nameOf(win);
@@ -653,6 +678,7 @@
             c2.classList.add('revealed');
             clearFlare(root);
             chime();
+            say(win.name, true);
             wins.insertAdjacentHTML('beforeend',
               '<span class="pfx-win" style="--pc:' + swatch(win.no).c + '">' + esc(win.name) + winSub(win) + '</span>');
           }, 900);

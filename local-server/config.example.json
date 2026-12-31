@@ -1,0 +1,12 @@
+{
+  "port": 47660,
+  "pluginPorts": [47653, 47654, 47655],
+  "origins": ["https://yuzikaaang.github.io"],
+  "cloud": {
+    "base": "",
+    "token": "",
+    "hmac": "",
+    "interval": 2000,
+    "voice": false
+  }
+}
