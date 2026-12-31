@@ -761,6 +761,8 @@ var PAGES = [
 
   { id:'popups',        label:'通用弹窗', icon:'bell',      group:'内容',  title:'通用弹窗（开屏弹 / 板块弹）' },
   { id:'cards',         label:'首页卡片', icon:'layers',    group:'内容',  title:'首页卡片（每日一言 / 学习卡片）' },
+  /* v4.23.0（站主）：ClassIsland 插件远程指令（V5 模块 D 先落地到 v4 中版本） */
+  { id:'commands',      label:'远程指令', icon:'bell',      group:'插件',  title:'远程指令（ClassIsland 插件：通知 / 自动化 / 文件）' },
   { id:'games',         label:'游戏数据', icon:'activity',  group:'内容',  title:'游戏数据（最高分 / 游玩时长 / 点歌券）' },
   { id:'logins',        label:'登录记录', icon:'activity',  group:'安全',  title:'登录记录' },
   { id:'online',        label:'在线时长', icon:'clock',     group:'安全',  title:'在线时长（单次 / 累计）' },
@@ -862,6 +864,7 @@ function go(page){
     popups:        renderPopups,
     cards:         renderCards,
     games:         renderGames,
+    commands:      renderCommands,
     logins:        renderLogins,
     online:        renderOnline,
     clocklog:      renderClockLog,

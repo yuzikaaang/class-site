@@ -3234,6 +3234,16 @@ function loadReleases(){
  * ⚠️ 加新版本时：在这里追加一条，同时在 index.html/admin.html 升 SITE_VERSION。
  * ========================================================================= */
 var REL_BUILTIN = [
+  { version: '4.23.0', date: '2026-12-31', type: 'feat', title: '插件远程指令接口与后台面板', items: [
+      '新增 /api/commands 系列接口：插件令牌与 HMAC-SHA256 签名拉取，支持通知、自动化、文件三类指令',
+      '新增执行回执接口、撤销与后台列表查询，时间统一东八区 ISO 8601',
+      '后台新增「远程指令」面板，可查看接入状态、新建指令、查看回执与撤销',
+      '新增 site_commands 与 site_command_receipts 两张数据表，自动建表',
+      '版本号升至 4.23.0'
+    ], pub: [
+      { cat: '体验', text: '新增班级电脑插件远程指令管理入口' },
+      { cat: '其他', text: '支持向班级电脑下发通知、动作与文件' }
+    ] },
   { version: '4.22.6', date: '2026-12-30', type: 'feat', title: '作业改名与日期入口更明显', items: [
       '当前作业弹窗的查看行右侧新增「✎ 名称·日期」按钮，管理员点击后可修改期次名称与起止日期',
       '打开后直接滚到编辑区顶部并把光标放进作业名称输入框',
@@ -9077,4 +9087,353 @@ function exPin(scope, id, on){
     }).catch(function(e){
       toast(e.message, 'err');
     });
+}
+/* ============================================================================
+ * ⑳ 面板：远程指令（v4.23.0，ClassIsland 插件 · V5 模块 D 提前落地）
+ * ----------------------------------------------------------------------------
+ * 站主 2026-12-31：「先把 API 那些与插件联动的功能先加入网站，插件那边正在测试，
+ *   暂时先更新在 v4 版本，升中版本」。
+ * 接口层见 api/commands.js；本面板只对管理员开放：查看接入状态、新建通知 / 自动化 /
+ * 文件指令、查看最近指令与执行回执、撤销未执行指令。
+ * ========================================================================= */
+var CMD = { list: [], cfg: null, timer: null, busy: false };
+
+function renderCommands(){
+  if(CMD.timer){ clearTimeout(CMD.timer); CMD.timer = null; }
+  $('view').innerHTML =
+    '<div class="alert info" style="margin-bottom:16px">'
+    +   '面向班级电脑的 ClassIsland 插件下发指令：通知提醒、自动化动作、文件下发。'
+    +   '插件每 30 秒拉取一次，提交后下一次轮询生效。'
+    +   '<br>接口地址：<b class="mono">https://api.classsite.dpdns.org/api/commands</b>'
+    +   '（请求头携带插件令牌，响应带 HMAC 签名）。'
+    + '</div>'
+    + '<section class="panel" style="margin-bottom:16px">'
+    +   '<div class="panel-head"><h3 style="margin:0;font-size:.95rem">① 插件接入状态</h3>'
+    +     '<span style="flex:1"></span>'
+    +     '<button class="btn btn-sm btn-secondary" id="cmdRefresh">' + svg('refresh', 14) + '刷新</button>'
+    +   '</div>'
+    +   '<div id="cmdCfg" class="muted" style="font-size:.82rem;line-height:1.9;padding:0 14px 12px">读取中…</div>'
+    + '</section>'
+    + '<section class="panel" style="margin-bottom:16px">'
+    +   '<div class="panel-head"><h3 style="margin:0;font-size:.95rem">② 新建指令</h3></div>'
+    +   '<div style="padding:0 14px 12px">'
+    +     '<div class="field"><label for="cmdKind">指令类型</label>'
+    +       '<select id="cmdKind">'
+    +         '<option value="notice">通知提醒（notice）</option>'
+    +         '<option value="action">自动化动作（action）</option>'
+    +         '<option value="file">文件下发（file）</option>'
+    +       '</select></div>'
+    +     '<div id="cmdFields"></div>'
+    +     '<div class="field"><label for="cmdWhen">执行时间</label>'
+    +       '<select id="cmdWhen">'
+    +         '<option value="now">立即执行</option>'
+    +         '<option value="later">指定时间</option>'
+    +       '</select></div>'
+    +     '<div class="field" id="cmdAtWrap" style="display:none"><label for="cmdAt">指定执行时间</label>'
+    +       '<input id="cmdAt" type="datetime-local">'
+    +       '<p class="hint">仅支持当前时间至未来 7 天内。</p></div>'
+    +     '<div class="field"><label for="cmdExp">过期时间（可选）</label>'
+    +       '<input id="cmdExp" type="datetime-local">'
+    +       '<p class="hint">留空表示不过期；文件指令的过期时间不晚于文件直链有效期。</p></div>'
+    +     '<div class="msg" id="cmdMsg"></div>'
+    +     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'
+    +       '<button class="btn btn-sm" id="cmdSend">发送指令</button>'
+    +       '<button class="btn btn-sm btn-ghost" id="cmdReset">清空表单</button>'
+    +     '</div>'
+    +   '</div>'
+    + '</section>'
+    + '<section class="panel">'
+    +   '<div class="panel-head"><h3 style="margin:0;font-size:.95rem">③ 最近指令</h3></div>'
+    +   '<div id="cmdList" class="muted" style="font-size:.82rem;padding:0 14px 14px">读取中…</div>'
+    + '</section>';
+
+  $('cmdKind').onchange = function(){ cmdPaintFields(); CMDMSG('', false); };
+  $('cmdWhen').onchange = function(){
+    var w = $('cmdAtWrap');
+    if(w) w.style.display = ($('cmdWhen').value === 'later') ? '' : 'none';
+  };
+  $('cmdRefresh').onclick = function(){ cmdLoad(); toast('已刷新', 'ok'); };
+  $('cmdSend').onclick = cmdSubmit;
+  $('cmdReset').onclick = function(){ cmdPaintFields(); $('cmdExp').value = ''; $('cmdWhen').value = 'now'; $('cmdAt').value = ''; $('cmdAtWrap').style.display = 'none'; CMDMSG('', false); };
+  cmdPaintFields();
+  cmdLoad();
+}
+
+function CMDMSG(text, isErr){
+  var el = $('cmdMsg');
+  if(!el) return;
+  if(!text){ el.className = 'msg'; el.textContent = ''; return; }
+  el.className = 'msg ' + (isErr ? 'err' : 'ok') + ' show';
+  el.textContent = text;
+}
+
+function cmdField(label, forId, inner, hint){
+  return '<div class="field"><label for="' + forId + '">' + label + '</label>' + inner
+    + (hint ? '<p class="hint">' + hint + '</p>' : '') + '</div>';
+}
+
+/** 按当前选择的指令类型重画字段区（切换类型时清空原内容） */
+function cmdPaintFields(){
+  var box = $('cmdFields');
+  if(!box) return;
+  var kind = $('cmdKind') ? $('cmdKind').value : 'notice';
+  if(kind === 'notice'){
+    box.innerHTML =
+      cmdField('通知标题（必填，最多 20 个字）', 'cmdTitle',
+        '<input id="cmdTitle" maxlength="20" placeholder="如：明天早读带语文课本">')
+      + cmdField('通知正文（最多 500 个字）', 'cmdContent',
+        '<textarea id="cmdContent" rows="3" maxlength="500" placeholder="插件弹窗显示的正文"></textarea>')
+      + cmdField('提醒类型', 'cmdType',
+        '<select id="cmdType"><option value="notice">普通提醒</option><option value="urgent">紧急提醒（更醒目并带提示音）</option></select>')
+      + cmdField('发送者（最多 20 个字）', 'cmdSender',
+        '<input id="cmdSender" maxlength="20" value="班级站">')
+      + cmdField('语音播报', 'cmdVoice',
+        '<select id="cmdVoice"><option value="none">不朗读</option><option value="speech">仅朗读（不弹窗）</option><option value="both">弹窗并朗读</option></select>',
+        '朗读由班级电脑插件执行，受上课免打扰约束（紧急提醒除外）。')
+      + cmdField('播报文字（可选，最多 500 个字）', 'cmdSpeakText',
+        '<input id="cmdSpeakText" maxlength="500" placeholder="留空则朗读通知正文">');
+  }else if(kind === 'action'){
+    box.innerHTML =
+      cmdField('自动化后缀（必填）', 'cmdUri',
+        '<input id="cmdUri" maxlength="64" list="cmdUriList" placeholder="如：morning-mode">'
+        + '<datalist id="cmdUriList"><option value="open_class_site"><option value="open_class_site_big"></datalist>',
+        '只允许字母、数字、下划线与连字符，长度 1–64；需与 ClassIsland 自动化绑定的后缀一致。内置保留：open_class_site、open_class_site_big。')
+      + cmdField('动作名称（可选，最多 40 个字）', 'cmdLabel',
+        '<input id="cmdLabel" maxlength="40" placeholder="如：进入早读模式">');
+  }else{
+    box.innerHTML =
+      cmdField('通知标题（可选，最多 20 个字）', 'cmdFileTitle',
+        '<input id="cmdFileTitle" maxlength="20" placeholder="文件到达时显示的标题">')
+      + cmdField('文件清单（每行一个）', 'cmdFiles',
+        '<textarea id="cmdFiles" rows="4" style="font-family:monospace;font-size:.78rem" placeholder="文件名 | 直链 | 大小(MB，可留空) | sha256(可留空)"></textarea>',
+        '格式：文件名 | 直链 | 大小(MB) | sha256。直链仅支持 https 且域名为 api.classsite.dpdns.org；单文件不超过 50MB，合计不超过 200MB，最多 10 个。');
+  }
+}
+
+function cmdLoad(){
+  if(CMD.timer){ clearTimeout(CMD.timer); CMD.timer = null; }
+  api('/commands?action=list').then(function(j){
+    CMD.list = j.commands || [];
+    CMD.cfg = j.configured || {};
+    cmdPaintCfg(j);
+    cmdPaintList();
+    if(STATE.page === 'commands'){
+      CMD.timer = setTimeout(function(){
+        if(STATE.page === 'commands') cmdLoad();
+      }, 20000);
+    }
+  }).catch(function(e){
+    var b = $('cmdList');
+    if(b) b.innerHTML = '<div class="alert danger" style="margin:0">加载失败：' + esc(e.message) + '</div>';
+  });
+}
+
+function cmdPaintCfg(j){
+  var box = $('cmdCfg');
+  if(!box) return;
+  var c = (j && j.configured) || {};
+  var srcTxt = function(s){
+    if(s === 'env') return '环境变量';
+    if(s === 'store') return '后台令牌管理';
+    return '未配置';
+  };
+  var okTok = !!c.token, okKey = !!c.hmac;
+  var badge = function(ok){
+    return ok ? '<span class="badge badge-green">已配置</span>' : '<span class="badge badge-red">未配置</span>';
+  };
+  box.innerHTML =
+    '<div style="padding:8px 0;border-bottom:1px dashed var(--border)">'
+    +   '<div>插件令牌（COMMANDS_READ_TOKEN）　' + badge(okTok) + '</div>'
+    +   '<div class="muted" style="font-size:.76rem">来源：' + esc(srcTxt(c.tokenSrc)) + '</div>'
+    + '</div>'
+    + '<div style="padding:8px 0;border-bottom:1px dashed var(--border)">'
+    +   '<div>签名密钥（COMMANDS_HMAC_KEY）　' + badge(okKey) + '</div>'
+    +   '<div class="muted" style="font-size:.76rem">来源：' + esc(srcTxt(c.keySrc)) + '</div>'
+    + '</div>'
+    + '<div style="padding:8px 0">允许的文件直链域名：<span class="mono">' + esc((c.fileHosts || []).join('、')) + '</span></div>'
+    + (okTok && okKey
+      ? '<p class="hint" style="margin:8px 0 0">插件设置中填入上方接口地址、插件令牌与签名密钥即可开始拉取。令牌与密钥仅保存在服务端，页面不显示具体内容。</p>'
+      : '<div class="alert warn" style="margin:10px 0 0">插件接口尚未启用：请在「系统 → 令牌管理」中新增 COMMANDS_READ_TOKEN（32 位以上随机串）与 COMMANDS_HMAC_KEY（签名密钥），保存后下一次请求即生效。</div>');
+}
+
+function cmdFmt(iso){
+  if(!iso) return '';
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return String(iso);
+  var p = function(n){ return String(n).padStart(2, '0'); };
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+function cmdSummary(c){
+  if(c.kind === 'notice'){
+    var s = (c.payload && c.payload.title) || '';
+    if(c.payload && c.payload.type === 'urgent') s += '（紧急）';
+    return s;
+  }
+  if(c.kind === 'action') return (c.payload && c.payload.uriSuffix) || '';
+  if(c.kind === 'file'){
+    var n = (c.payload && c.payload.files && c.payload.files.length) || 0;
+    return n + ' 个文件' + ((c.payload && c.payload.noticeTitle) ? ' · ' + c.payload.noticeTitle : '');
+  }
+  return '';
+}
+
+function cmdStatus(c){
+  if(c.canceledAt) return { txt: '已撤销', cls: 'badge-gray' };
+  if(c.receipt){
+    if(c.receipt.status === 'succeeded') return { txt: '已送达', cls: 'badge-green' };
+    if(c.receipt.status === 'failed') return { txt: '失败', cls: 'badge-red' };
+    if(c.receipt.status === 'skipped') return { txt: '跳过', cls: 'badge-amber' };
+  }
+  var now = Date.now();
+  if(c.expiresAt && new Date(c.expiresAt).getTime() <= now) return { txt: '已过期', cls: 'badge-gray' };
+  if(c.executeAt && new Date(c.executeAt).getTime() > now) return { txt: '待执行', cls: 'badge-blue' };
+  return { txt: '待回执', cls: 'badge-orange' };
+}
+
+function cmdPaintList(){
+  var box = $('cmdList');
+  if(!box) return;
+  var list = CMD.list || [];
+  if(!list.length){
+    box.innerHTML = '<div class="empty" style="padding:18px 0">' + svg('bell', 34)
+      + '<p>暂无指令记录</p>'
+      + '<p style="font-size:.76rem;margin-top:6px">在上方表单填写后点击「发送指令」</p></div>';
+    return;
+  }
+  var kindName = { notice: '通知', action: '自动化', file: '文件' };
+  var cards = list.map(function(c){
+    var st = cmdStatus(c);
+    var when = c.executeAt ? ('执行 ' + cmdFmt(c.executeAt)) : ('创建 ' + cmdFmt(c.createdAt));
+    if(c.expiresAt) when += ' · 过期 ' + cmdFmt(c.expiresAt);
+    var rc = '';
+    if(c.receipt){
+      rc = '<div class="muted" style="font-size:.74rem;margin-top:4px;word-break:break-word">回执：'
+        + esc(cmdFmt(c.receipt.executedAt)) + (c.receipt.message ? ' · ' + esc(c.receipt.message) : '') + '</div>';
+    }
+    var canCancel = !c.canceledAt && !(c.receipt && c.receipt.status === 'succeeded');
+    return '<div data-cmd-row="' + attr(c.id) + '" '
+      + 'style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--panel)">'
+      + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+      +   '<b style="font-size:.85rem">' + esc(kindName[c.kind] || c.kind) + '</b>'
+      +   '<span class="badge ' + st.cls + '">' + esc(st.txt) + '</span>'
+      +   '<span style="flex:1"></span>'
+      +   (canCancel ? '<button class="btn btn-sm btn-ghost" data-cancel="' + attr(c.id) + '">撤销</button>' : '')
+      + '</div>'
+      + '<div style="font-size:.85rem;margin-top:6px;word-break:break-word">' + esc(cmdSummary(c)) + '</div>'
+      + '<div class="mono muted" style="font-size:.68rem;margin-top:2px;word-break:break-all">' + esc(c.id) + '</div>'
+      + '<div class="muted" style="font-size:.74rem;margin-top:6px">' + esc(when) + '</div>'
+      + rc
+      + '</div>';
+  }).join('');
+  box.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px">' + cards + '</div>';
+
+  Array.prototype.forEach.call(box.querySelectorAll('[data-cancel]'), function(b){
+    b.onclick = function(){ cmdCancel(b.dataset.cancel); };
+  });
+}
+
+function cmdLocalIso(v){
+  v = String(v || '').trim();
+  if(!v) return '';
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return '';
+  if(v.length === 16) return v + ':00+08:00';
+  if(v.length === 19) return v + '+08:00';
+  return v + '+08:00';
+}
+
+function cmdVal(id){
+  var e = $(id);
+  return e ? String(e.value || '') : '';
+}
+
+function cmdSubmit(){
+  if(CMD.busy) return;
+  CMDMSG('', false);
+  var kind = cmdVal('cmdKind');
+  var payload = {};
+  if(kind === 'notice'){
+    payload.title = cmdVal('cmdTitle').trim();
+    payload.content = cmdVal('cmdContent');
+    payload.type = cmdVal('cmdType') || 'notice';
+    payload.sender = cmdVal('cmdSender').trim() || '班级站';
+    payload.voice = cmdVal('cmdVoice') || 'none';
+    var st = cmdVal('cmdSpeakText');
+    if(st) payload.speakText = st;
+    if(!payload.title){ CMDMSG('请填写通知标题', true); return; }
+  }else if(kind === 'action'){
+    payload.uriSuffix = cmdVal('cmdUri').trim();
+    payload.label = cmdVal('cmdLabel').trim();
+    if(!payload.uriSuffix){ CMDMSG('请填写自动化后缀', true); return; }
+    if(!/^[A-Za-z0-9_-]{1,64}$/.test(payload.uriSuffix)){ CMDMSG('自动化后缀只允许字母、数字、下划线与连字符，长度 1–64', true); return; }
+  }else{
+    payload.noticeTitle = cmdVal('cmdFileTitle').trim();
+    var lines = cmdVal('cmdFiles').split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
+    if(!lines.length){ CMDMSG('请填写至少一个文件', true); return; }
+    if(lines.length > 10){ CMDMSG('文件最多 10 个', true); return; }
+    var files = [];
+    for(var i = 0; i < lines.length; i++){
+      var parts = lines[i].split(/[|｜]/).map(function(x){ return x.trim(); });
+      if(parts.length < 2 || !parts[0] || !parts[1]){
+        CMDMSG('第 ' + (i + 1) + ' 行格式不正确，需为「文件名 | 直链 | 大小(MB) | sha256」', true); return;
+      }
+      var size = 0;
+      if(parts[2]){
+        var mb = Number(parts[2]);
+        if(!isFinite(mb) || mb < 0){ CMDMSG('第 ' + (i + 1) + ' 行的大小不是有效数字', true); return; }
+        size = Math.round(mb * 1048576);
+      }
+      var item = { url: parts[1], fileName: parts[0], size: size };
+      if(parts[3]) item.sha256 = parts[3];
+      files.push(item);
+    }
+    payload.files = files;
+  }
+
+  var body = { kind: kind, payload: payload };
+  if(cmdVal('cmdWhen') === 'later'){
+    var at = cmdLocalIso(cmdVal('cmdAt'));
+    if(!at){ CMDMSG('请选择指定执行时间', true); return; }
+    body.executeAt = at;
+  }
+  var exp = cmdLocalIso(cmdVal('cmdExp'));
+  if(exp) body.expiresAt = exp;
+
+  CMD.busy = true;
+  var btn = $('cmdSend');
+  if(btn) btn.disabled = true;
+  api('/commands', { method: 'POST', body: body }).then(function(j){
+    CMD.busy = false;
+    if(btn) btn.disabled = false;
+    toast('指令已创建', 'ok');
+    cmdPaintFields();
+    $('cmdExp').value = '';
+    $('cmdWhen').value = 'now';
+    $('cmdAt').value = '';
+    $('cmdAtWrap').style.display = 'none';
+    CMDMSG('', false);
+    cmdLoad();
+  }).catch(function(e){
+    CMD.busy = false;
+    if(btn) btn.disabled = false;
+    CMDMSG(e.message || '提交失败', true);
+  });
+}
+
+function cmdCancel(id){
+  confirmBox({
+    title: '撤销指令',
+    html: '确定撤销指令 <b class="mono">' + esc(id) + '</b> 吗？',
+    detail: '撤销后插件下一次拉取即从本地队列移除，且无法恢复。',
+    danger: true,
+    okText: '撤销'
+  }).then(function(ok){
+    if(!ok) return;
+    api('/commands?action=cancel', { method: 'POST', body: { id: id } }).then(function(){
+      toast('指令已撤销', 'ok');
+      cmdLoad();
+    }).catch(function(e){
+      toast('撤销失败：' + e.message, 'err', 4000);
+    });
+  });
 }

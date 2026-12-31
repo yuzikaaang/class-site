@@ -722,3 +722,28 @@ create table if not exists board_meta (
   data       jsonb       not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+-- ============================================================
+-- v4.23.0 插件远程指令（站主 2026-12-31：V5 模块 D 先落地到 v4 中版本）
+--   · site_commands：管理员在后台「远程指令」新建，插件每 30 秒拉取
+--   · site_command_receipts：插件回写执行结果（同一 id 以最后一次为准）
+--   ensureSchema（http.js）升级路径 + 全量清单均已同步；SCHEMA_VER = 4.23.0
+-- ============================================================
+create table if not exists site_commands (
+  id          text        primary key,
+  kind        text        not null,
+  payload     jsonb       not null,
+  created_at  timestamptz not null default now(),
+  execute_at  timestamptz,
+  expires_at  timestamptz,
+  created_by  text        not null default '',
+  canceled_at timestamptz
+);
+create index if not exists site_commands_created_idx on site_commands (created_at desc);
+
+create table if not exists site_command_receipts (
+  command_id  text        primary key,
+  status      text        not null,
+  executed_at timestamptz not null default now(),
+  message     text        not null default ''
+);

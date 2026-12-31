@@ -51,8 +51,9 @@ export { getSql };
     3.19.0 → 4.0.0：profiles 新增 gender（随机点名按性别抽取）。
     2026-11-03 踩坑复盘：改了 DDL 却忘了升这里，线上老库被闸门放行、
     列一直没建，/api/votes?action=public 直接 500 —— 这是第四次同类错误，
-    纪律就是纪律：**改 DDL 清单的同一次提交里必须改这一行**。 */
-const SCHEMA_VER = '4.0.0';
+    纪律就是纪律：**改 DDL 清单的同一次提交里必须改这一行**。
+    v4.23.0：新增 site_commands / site_command_receipts（插件远程指令），同步升到 4.23.0。 */
+const SCHEMA_VER = '4.23.0';
 let schemaReady = false;
 export async function ensureSchema(sql) {
   if (schemaReady) return;
@@ -401,6 +402,32 @@ export async function ensureSchema(sql) {
           )`;
         } catch (e) {
           console.warn('[schema] board_* 建表失败：', e && e.message);
+        }
+
+        /* ===== v4.23.0（站主）：插件远程指令 =====
+           site_commands           指令（notice / action / file，含执行/过期/撤销时间）
+           site_command_receipts   每条指令的最新执行回执（succeeded / failed / skipped）
+           放在升级路径里，老库也能补上（create if not exists 幂等）。 */
+        try {
+          await s`create table if not exists site_commands (
+            id          text        primary key,
+            kind        text        not null,
+            payload     jsonb       not null,
+            created_at  timestamptz not null default now(),
+            execute_at  timestamptz,
+            expires_at  timestamptz,
+            created_by  text        not null default '',
+            canceled_at timestamptz
+          )`;
+          await s`create index if not exists site_commands_created_idx on site_commands (created_at desc)`;
+          await s`create table if not exists site_command_receipts (
+            command_id  text        primary key,
+            status      text        not null,
+            executed_at timestamptz not null default now(),
+            message     text        not null default ''
+          )`;
+        } catch (e) {
+          console.warn('[schema] site_command* 建表失败：', e && e.message);
         }
 
         await s`
@@ -950,6 +977,28 @@ export async function ensureSchema(sql) {
       )
     `;
 
+    /* ===== v4.23.0（站主）：插件远程指令两张表（全新库全量清单） ===== */
+    await s`
+      create table if not exists site_commands (
+        id          text        primary key,
+        kind        text        not null,
+        payload     jsonb       not null,
+        created_at  timestamptz not null default now(),
+        execute_at  timestamptz,
+        expires_at  timestamptz,
+        created_by  text        not null default '',
+        canceled_at timestamptz
+      )
+    `;
+    await s`create index if not exists site_commands_created_idx on site_commands (created_at desc)`;
+    await s`
+      create table if not exists site_command_receipts (
+        command_id  text        primary key,
+        status      text        not null,
+        executed_at timestamptz not null default now(),
+        message     text        not null default ''
+      )
+    `;
 
     /* 全量跑完 → 盖章。下一条请求起走「版本一致直接返回」的捷径。
        用 || 合并而不是整行覆盖：site_settings 里还存着 register_open /

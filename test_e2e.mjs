@@ -15213,10 +15213,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.20.0 版本记录仍在',
       /version: '4\.20\.0'/.test(adm3)
       && /全站精致化/.test(adm3));
-    t('★v4.20.0 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(clock));
+    t('★v4.20.0 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(clock));
     /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
     t('★v4.20.0 主站精致化层齐全',
       /v4\.20\.0 精致化层/.test(idx)
@@ -15270,10 +15270,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 四处版本号已升到 4.21.1：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.0 版本记录仍在',
       /version: '4\.21\.0'/.test(adm3) && /分片上传/.test(adm3));
-    t('★v4.21.0 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.0 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 后端：分片键 / 三个动作 / 仅管理员 / 流式下载 / 老上限保留 */
     t('★v4.21.0 后端分片上传动作齐全且仅管理员',
@@ -15342,10 +15342,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.2：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.1 版本记录仍在',
       /version: '4\.21\.1'/.test(adm3) && /双栏卡片/.test(adm3));
-    t('★v4.21.1 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.1 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部其他作业双栏 */
     t('★v4.21.1 底部其他作业双栏 grid',
@@ -15385,10 +15385,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.3：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.2 版本记录仍在',
       /version: '4\.21\.2'/.test(adm3) && /右边界|对齐/.test(adm3));
-    t('★v4.21.2 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.2 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部右留白与 .bhw-grid 一致，列距 12px，窄屏收回 16px */
     t('★v4.21.2 底部右留白与两栏网格一致',
@@ -15425,10 +15425,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     /* 版本已升到 4.21.4：4.21.3 的历史记录仍在，缓存参数随当前版本走 */
-    t('★v4.21.3 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.3 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：安静阈值 50dB */
     t('★v4.21.3 安静阈值 50dB',
@@ -15470,15 +15470,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.22\.6'/.test(idx)
-      && /var SITE_VERSION = '4\.22\.6'/.test(adm)
-      && /const SITE_VER = '4\.22\.6'/.test(sw)
-      && /const API_VER = '4\.22\.6'/.test(wk)
-      && ver.v === '4.22.6');
+      /var SITE_VERSION = '4\.23\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.23\.0'/.test(adm)
+      && /const SITE_VER = '4\.23\.0'/.test(sw)
+      && /const API_VER = '4\.23\.0'/.test(wk)
+      && ver.v === '4.23.0');
     t('★v4.21.4 缓存参数随当前版本覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：编辑态重绘按 where 分回两栏，不再全塞左栏 */
     t('★v4.21.4 applyCards 按上一版栏位分回两栏',
@@ -15528,15 +15528,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.22\.6'/.test(idx)
-      && /var SITE_VERSION = '4\.22\.6'/.test(adm)
-      && /const SITE_VER = '4\.22\.6'/.test(sw)
-      && /const API_VER = '4\.22\.6'/.test(wk)
-      && ver.v === '4.22.6');
-    t('★v4.21.5 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.23\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.23\.0'/.test(adm)
+      && /const SITE_VER = '4\.23\.0'/.test(sw)
+      && /const API_VER = '4\.23\.0'/.test(wk)
+      && ver.v === '4.23.0');
+    t('★v4.21.5 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：期末考试重要日期，区间 1/26—1/27，带 scope */
     t('★v4.21.5 期末考试重要日期与区间',
@@ -15618,10 +15618,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.21.7 版本记录保留，当前版本随发布升级（version.json）',
       ver.v === CUR_VER && ver.items.length >= 4
       && /version: '4\.21\.7'/.test(adm3) && /作业导出固定A4/.test(adm3));
-    t('★v4.21.7 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.7 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：作业卡强制 A4 + 自适应排版（单栏 → 双栏 → 压间距 → 缩字号） */
     t('★v4.21.7 作业卡强制固定 A4 纸张',
@@ -15694,15 +15694,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.22\.6'/.test(idx)
-      && /var SITE_VERSION = '4\.22\.6'/.test(adm)
-      && /const SITE_VER = '4\.22\.6'/.test(sw)
-      && /const API_VER = '4\.22\.6'/.test(wk)
-      && ver.v === '4.22.6' && /作业|密码页/.test(ver.title));
-    t('★v4.21.8 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.23\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.23\.0'/.test(adm)
+      && /const SITE_VER = '4\.23\.0'/.test(sw)
+      && /const API_VER = '4\.23\.0'/.test(wk)
+      && ver.v === '4.23.0' && /远程指令|插件/.test(ver.title));
+    t('★v4.21.8 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：周五归入周末作业，周作业周一 ~ 周四 */
     t('★v4.21.8 周五起归周末作业（ensurePeriod）',
@@ -15765,15 +15765,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.22.0 版本号四处同步',
-      /var SITE_VERSION = '4\.22\.6'/.test(idx)
-      && /var SITE_VERSION = '4\.22\.6'/.test(adm)
-      && /const SITE_VER = '4\.22\.6'/.test(sw)
-      && /const API_VER = '4\.22\.6'/.test(wk)
-      && ver.v === '4.22.6' && /作业|密码页/.test(ver.title));
-    t('★v4.22.0 缓存参数 v=4226 覆盖主站/后台/时钟',
-      (idx.match(/v=4226/g) || []).length >= 6
-      && (adm.match(/v=4226/g) || []).length >= 4
-      && /v=4226/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.23\.0'/.test(idx)
+      && /var SITE_VERSION = '4\.23\.0'/.test(adm)
+      && /const SITE_VER = '4\.23\.0'/.test(sw)
+      && /const API_VER = '4\.23\.0'/.test(wk)
+      && ver.v === '4.23.0' && /远程指令|插件/.test(ver.title));
+    t('★v4.22.0 缓存参数 v=4230 覆盖主站/后台/时钟',
+      (idx.match(/v=4230/g) || []).length >= 6
+      && (adm.match(/v=4230/g) || []).length >= 4
+      && /v=4230/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     t('★v4.22.0 页头建站天数徽章与响应式样式就位',
       /<div class="site-age" id="siteAge"/.test(idx)
@@ -15849,7 +15849,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.1'/.test(adm3) && /分栏/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.6';
+          && ver.v === '4.23.0';
       })());
   }
 
@@ -15883,7 +15883,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return a > 0 && /预览/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.6';
+          && ver.v === '4.23.0';
       })());
   }
 
@@ -15919,7 +15919,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /预览/.test(block)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.6';
+          && ver.v === '4.23.0';
       })());
   }
 
@@ -15975,7 +15975,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.2'/.test(adm3) && /预览/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.6';
+          && ver.v === '4.23.0';
       })());
   }
 
@@ -16022,37 +16022,37 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /作业/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.6';
+          && ver.v === '4.23.0';
       })());
   }
 
-  /* ===== v4.22.6 —— 作业改名 / 日期入口更明显 ===== */
+  /* ===== v4.23.0 —— 作业改名 / 日期入口更明显 ===== */
   {
     const app = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
     const idx = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
     const adm3 = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
-    t('★v4.22.6 作业弹窗查看行新增「名称·日期」按钮（管理员可见）',
+    t('★v4.23.0 作业弹窗查看行新增「名称·日期」按钮（管理员可见）',
       /<button id="hwMetaBtn" type="button" onclick="openHwAdd\('meta'\)"/.test(idx)
       && /\.hw-pick-wrap\{[^}]*flex:1[^}]*\}/.test(idx)
       && /#hwMetaBtn\{[^}]*white-space:nowrap/.test(idx)
       && /var metaBtn = document\.getElementById\('hwMetaBtn'\)/.test(app)
       && /metaBtn\.style\.display = \(typeof isAdmin === 'function' && isAdmin\(\)\) \? '' : 'none'/.test(app));
-    t('★v4.22.6 点「名称·日期」直接滚到编辑区并聚焦作业名称',
+    t('★v4.23.0 点「名称·日期」直接滚到编辑区并聚焦作业名称',
       /function openHwAdd\(mode\)\{/.test(app)
       && /if\(mode === 'meta'\)\{/.test(app)
       && /ti\.focus\(\); if\(ti\.select\) ti\.select\(\);/.test(app)
       && /zone\.scrollIntoView\(\{ block: 'start' \}\)/.test(app));
-    t('★v4.22.6 科目编辑里管理员可一键跳去改名称与日期',
+    t('★v4.23.0 科目编辑里管理员可一键跳去改名称与日期',
       /function caToMeta\(\)\{/.test(app)
       && /要改这一期的<b>作业名称<\/b>或<b>起止日期<\/b>？/.test(app)
       && /onclick="caToMeta\(\)">✎ 去改名称·日期<\/button>/.test(app)
       && /\.ca-meta-tip\{/.test(idx)
       && /if\(typeof openHwAdd === 'function'\) openHwAdd\('meta'\);/.test(app));
-    t('★v4.22.6 版本记录与公告口径齐全',
+    t('★v4.23.0 版本记录与公告口径齐全',
       (function () {
-        const a = adm3.indexOf("version: '4.22.6'");
+        const a = adm3.indexOf("version: '4.23.0'");
         const b = adm3.indexOf("version: '4.22.5'");
         const blk = adm3.slice(a, b);
         const texts = [...blk.matchAll(/text: '([^']*)'/g)].map(m => m[1]);
@@ -16062,8 +16062,278 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /名称/.test(blk) && /日期/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.22.6';
+          && ver.v === '4.23.0';
       })());
+  }
+
+  /* ===== v4.23.0 —— 插件远程指令接口（/api/commands）与后台面板 ===== */
+  {
+    const apiSrc = readApi('commands.js');
+    const wkSrc = fs.readFileSync(new URL('./api/worker.mjs', import.meta.url), 'utf8');
+    const adm1Src = fs.readFileSync(new URL('./admin-1.js', import.meta.url), 'utf8');
+    const adm3Src = fs.readFileSync(new URL('./admin-3.js', import.meta.url), 'utf8');
+    const httpSrc = fs.readFileSync(new URL('./api/_lib/http.js', import.meta.url), 'utf8');
+    const schSrc = fs.readFileSync(new URL('./api/schema.sql', import.meta.url), 'utf8');
+
+    t('★v4.23.0 新增 api/commands.js 并接入 Worker 路由',
+      /export default async function handler/.test(apiSrc)
+      && /commandsHandler/.test(wkSrc) && /case 'commands'/.test(wkSrc));
+    t('★v4.23.0 指令表与回执表三处同步、SCHEMA_VER 升至 4.23.0',
+      /create table if not exists site_commands/.test(schSrc)
+      && /create table if not exists site_command_receipts/.test(schSrc)
+      && (httpSrc.match(/create table if not exists site_commands/g) || []).length >= 2
+      && (httpSrc.match(/create table if not exists site_command_receipts/g) || []).length >= 2
+      && schAtLeast(httpSrc, '4.23.0'));
+    t('★v4.23.0 后台新增「插件 → 远程指令」页面',
+      /id:'commands',\s+label:'远程指令'/.test(adm1Src)
+      && /commands:\s+renderCommands/.test(adm1Src)
+      && /function renderCommands\(/.test(adm3Src)
+      && /function cmdSubmit\(/.test(adm3Src)
+      && /action=cancel/.test(adm3Src));
+
+    const ENV = globalThis.__ENV__;
+    const hadTok = Object.prototype.hasOwnProperty.call(ENV, 'COMMANDS_READ_TOKEN');
+    const hadKey = Object.prototype.hasOwnProperty.call(ENV, 'COMMANDS_HMAC_KEY');
+    const oldTok = ENV.COMMANDS_READ_TOKEN, oldKey = ENV.COMMANDS_HMAC_KEY;
+    const PLUGIN_TOK = 'test-plugin-token-0123456789abcdef';
+    const PLUGIN_KEY = 'test-hmac-key-0123456789abcdef';
+    const iso8Test = (ms) => new Date(ms + 8 * 3600000).toISOString().slice(0, 19) + '+08:00';
+    try {
+      delete ENV.COMMANDS_READ_TOKEN;
+      delete ENV.COMMANDS_HMAC_KEY;
+
+      const r503 = await call('/api/commands');
+      t('v4.23.0 未配置令牌与密钥时插件接口拒绝（503，fail closed）',
+        r503.status === 503 && r503.body && typeof r503.body.error === 'string'
+        && !r503.headers.get('x-signature'), '实际 ' + r503.status);
+
+      ENV.COMMANDS_READ_TOKEN = PLUGIN_TOK;
+      ENV.COMMANDS_HMAC_KEY = PLUGIN_KEY;
+
+      const r401 = await call('/api/commands');
+      t('v4.23.0 插件拉取缺少令牌返回 401（错误体只有 error）',
+        r401.status === 401 && r401.body && typeof r401.body.error === 'string'
+        && !r401.headers.get('x-signature')
+        && r401.headers.get('access-control-allow-origin') === '*');
+      const r401b = await call('/api/commands', { token: 'wrong-token' });
+      t('v4.23.0 插件拉取错误令牌返回 401', r401b.status === 401);
+
+      const pre = await call('/api/commands', { method: 'OPTIONS' });
+      t('v4.23.0 插件拉取预检返回 204 且放行任意来源',
+        pre.status === 204 && pre.headers.get('access-control-allow-origin') === '*'
+        && /Authorization/i.test(pre.headers.get('access-control-allow-headers') || ''));
+
+      const r0 = await call('/api/commands', { token: PLUGIN_TOK });
+      const sig0 = r0.headers.get('x-signature') || '';
+      const exp0 = crypto.createHmac('sha256', PLUGIN_KEY).update(r0.text, 'utf8').digest('hex');
+      t('v4.23.0 拉取成功：200、no-store、HMAC 签名与响应体原文一致',
+        r0.status === 200 && sig0 === exp0 && /^[0-9a-f]{64}$/.test(sig0)
+        && r0.headers.get('cache-control') === 'no-store'
+        && r0.headers.get('access-control-allow-origin') === '*');
+      t('v4.23.0 空结果结构：serverTime（+08:00）、cancelIds、commands',
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(r0.body.serverTime)
+        && Array.isArray(r0.body.cancelIds) && Array.isArray(r0.body.commands)
+        && r0.body.commands.length === 0);
+
+      /* 管理端鉴权 */
+      const noAuthCreate = await call('/api/commands', {
+        method: 'POST', body: { kind: 'notice', payload: { title: '未授权' } },
+      });
+      t('v4.23.0 新建指令需要管理员会话（插件令牌不可用）',
+        noAuthCreate.status === 401);
+      const pluginCreate = await call('/api/commands', {
+        method: 'POST', token: PLUGIN_TOK, body: { kind: 'notice', payload: { title: '越权' } },
+      });
+      t('v4.23.0 插件令牌不能调用管理端新建指令', pluginCreate.status === 401);
+      const noAuthList = await call('/api/commands?action=list');
+      t('v4.23.0 后台列表需要管理员会话', noAuthList.status === 401);
+
+      /* 新建通知指令 */
+      const cN = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { title: '交作业通知', content: '请带齐练习册', type: 'notice', sender: '班级站' } },
+      });
+      const nid = (cN.body && cN.body.command && cN.body.command.id) || '';
+      t('v4.23.0 新建通知指令成功，id 为 cmd_YYYYMMDD_xxxxxx',
+        cN.status === 200 && cN.body.ok === true && /^cmd_\d{8}_[0-9a-f]{6}$/.test(nid)
+        && cN.body.command.kind === 'notice' && cN.body.command.payload.voice === 'none',
+        '实际 ' + cN.status + ' ' + JSON.stringify(cN.body).slice(0, 160));
+
+      const r1 = await call('/api/commands', { token: PLUGIN_TOK });
+      const sig1 = r1.headers.get('x-signature') || '';
+      const exp1 = crypto.createHmac('sha256', PLUGIN_KEY).update(r1.text, 'utf8').digest('hex');
+      const hitN = (r1.body.commands || []).find((x) => x.id === nid);
+      t('v4.23.0 插件拉取可见新指令（字段与时间格式符合约定）',
+        r1.status === 200 && sig1 === exp1 && !!hitN
+        && hitN.payload.title === '交作业通知' && hitN.payload.content === '请带齐练习册'
+        && hitN.executeAt === null && hitN.expiresAt === null
+        && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(hitN.createdAt));
+
+      /* 新建自动化指令与校验 */
+      const cA = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'action', payload: { uriSuffix: 'morning-mode', label: '早读模式' } },
+      });
+      const aid = (cA.body && cA.body.command && cA.body.command.id) || '';
+      t('v4.23.0 新建自动化指令成功', cA.status === 200 && !!aid && cA.body.command.payload.uriSuffix === 'morning-mode');
+      const badUri = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'action', payload: { uriSuffix: '../bad' } },
+      });
+      t('v4.23.0 自动化后缀非法返回 400', badUri.status === 400);
+
+      /* 新建文件指令与校验 */
+      const fUrl = 'https://api.classsite.dpdns.org/api/files?code=ABCDEF&id=1';
+      const cF = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'file', payload: { noticeTitle: '课堂讲义', files: [{ url: fUrl, fileName: '../../evil\\x.pdf', size: 2048, sha256: 'a'.repeat(64) }] } },
+      });
+      const fid = (cF.body && cF.body.command && cF.body.command.id) || '';
+      t('v4.23.0 新建文件指令成功且文件名已净化（去路径）',
+        cF.status === 200 && !!fid && cF.body.command.payload.files[0].fileName === 'x.pdf'
+        && cF.body.command.payload.files[0].size === 2048
+        && cF.body.command.payload.files[0].sha256 === 'a'.repeat(64),
+        '实际 ' + cF.status + ' ' + JSON.stringify(cF.body).slice(0, 200));
+      const badHost = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'file', payload: { files: [{ url: 'https://evil.com/x.pdf', fileName: 'x.pdf', size: 1 }] } },
+      });
+      t('v4.23.0 文件直链域名不在允许列表返回 400', badHost.status === 400);
+      const badProto = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'file', payload: { files: [{ url: 'http://api.classsite.dpdns.org/api/files?code=ABCDEF&id=1', fileName: 'x.pdf', size: 1 }] } },
+      });
+      t('v4.23.0 文件直链非 https 返回 400', badProto.status === 400);
+      const badSize = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'file', payload: { files: [{ url: fUrl, fileName: 'x.pdf', size: 51 * 1024 * 1024 }] } },
+      });
+      t('v4.23.0 单文件超过 50MB 返回 400', badSize.status === 400);
+
+      /* payload 字段上限 */
+      const longTitle = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { title: '一二三四五六七八九十一二三四五六七八九十一' } },
+      });
+      t('v4.23.0 通知标题超过 20 字返回 400', longTitle.status === 400);
+      const longContent = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { title: '超长正文', content: '字'.repeat(501) } },
+      });
+      t('v4.23.0 通知正文超过 500 字返回 400', longContent.status === 400);
+      const badKind = await call('/api/commands', {
+        method: 'POST', token: adminToken, body: { kind: 'other', payload: {} },
+      });
+      t('v4.23.0 未知指令类型返回 400', badKind.status === 400);
+      const badVoice = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { title: '语音测试', voice: 'loud' } },
+      });
+      t('v4.23.0 语音字段非法返回 400', badVoice.status === 400);
+
+      /* 时间校验 */
+      const nowMs = Date.now();
+      const pastEx = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { title: '过去时间' }, executeAt: iso8Test(nowMs - 60000) },
+      });
+      t('v4.23.0 executeAt 早于当前时间返回 400', pastEx.status === 400);
+      const farEx = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { title: '过远时间' }, executeAt: iso8Test(nowMs + 8 * 86400000) },
+      });
+      t('v4.23.0 executeAt 超过未来 7 天返回 400', farEx.status === 400);
+      const pastExp = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { title: '过期时间' }, expiresAt: iso8Test(nowMs - 60000) },
+      });
+      t('v4.23.0 expiresAt 早于当前时间返回 400', pastExp.status === 400);
+      const futureAt = iso8Test(nowMs + 3600000);
+      const cS = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { title: '稍后提醒' }, executeAt: futureAt },
+      });
+      t('v4.23.0 指定未来时间（7 天内）创建成功且 executeAt 按东八区输出',
+        cS.status === 200 && cS.body.command.executeAt === futureAt,
+        '实际 ' + cS.status + ' ' + (cS.body && cS.body.error));
+
+      /* 列表与回执 */
+      const list1 = await call('/api/commands?action=list', { token: adminToken });
+      t('v4.23.0 后台列表返回指令、回执与接入状态',
+        list1.status === 200 && list1.body.ok === true
+        && list1.body.configured && list1.body.configured.token === true && list1.body.configured.hmac === true
+        && list1.body.configured.tokenSrc === 'env'
+        && list1.body.commands.some((x) => x.id === nid && x.receipt === null));
+
+      const receiptNoAuth = await call('/api/commands/' + nid + '/receipt', {
+        method: 'POST', body: { id: nid, status: 'succeeded' },
+      });
+      t('v4.23.0 回执缺少插件令牌返回 401', receiptNoAuth.status === 401);
+      const receiptBad = await call('/api/commands/' + nid + '/receipt', {
+        method: 'POST', token: PLUGIN_TOK, body: { id: nid, status: 'done' },
+      });
+      t('v4.23.0 回执 status 非法返回 400', receiptBad.status === 400);
+      const receiptMismatch = await call('/api/commands/' + nid + '/receipt', {
+        method: 'POST', token: PLUGIN_TOK, body: { id: 'cmd_20000101_abcdef', status: 'succeeded' },
+      });
+      t('v4.23.0 回执 id 与路径不一致返回 400', receiptMismatch.status === 400);
+      const receiptUnknown = await call('/api/commands/cmd_20000101_abcdef/receipt', {
+        method: 'POST', token: PLUGIN_TOK, body: { id: 'cmd_20000101_abcdef', status: 'succeeded' },
+      });
+      t('v4.23.0 回执指令不存在返回 404', receiptUnknown.status === 404);
+      const receiptOk = await call('/api/commands/' + nid + '/receipt', {
+        method: 'POST', token: PLUGIN_TOK,
+        body: { id: nid, status: 'succeeded', executedAt: iso8Test(Date.now()), message: '已弹出' },
+      });
+      t('v4.23.0 回执写入成功返回 {ok:true}',
+        receiptOk.status === 200 && receiptOk.body && receiptOk.body.ok === true);
+      const receiptAgain = await call('/api/commands/' + nid + '/receipt', {
+        method: 'POST', token: PLUGIN_TOK,
+        body: { id: nid, status: 'skipped', executedAt: iso8Test(Date.now()), message: '免打扰跳过' },
+      });
+      const list2 = await call('/api/commands?action=list', { token: adminToken });
+      const row2 = (list2.body.commands || []).find((x) => x.id === nid);
+      t('v4.23.0 同一指令重复回执以最后一次为准，后台列表可看到',
+        receiptAgain.status === 200 && row2 && row2.receipt
+        && row2.receipt.status === 'skipped' && row2.receipt.message === '免打扰跳过');
+
+      /* 回执不剔除指令（Q7） */
+      const r2 = await call('/api/commands', { token: PLUGIN_TOK });
+      t('v4.23.0 已有成功回执的未过期指令仍随拉取返回（插件本地去重）',
+        (r2.body.commands || []).some((x) => x.id === nid));
+
+      /* 撤销与 cancelIds */
+      const cancelNoAuth = await call('/api/commands?action=cancel', {
+        method: 'POST', body: { id: aid },
+      });
+      t('v4.23.0 撤销需要管理员会话', cancelNoAuth.status === 401);
+      const cancelOk = await call('/api/commands?action=cancel', {
+        method: 'POST', token: adminToken, body: { id: aid },
+      });
+      t('v4.23.0 撤销指令成功', cancelOk.status === 200 && Array.isArray(cancelOk.body.canceled)
+        && cancelOk.body.canceled.includes(aid));
+      const cancelAgain = await call('/api/commands?action=cancel', {
+        method: 'POST', token: adminToken, body: { id: aid },
+      });
+      t('v4.23.0 重复撤销返回 404', cancelAgain.status === 404);
+      const r3 = await call('/api/commands', { token: PLUGIN_TOK });
+      const sig3 = r3.headers.get('x-signature') || '';
+      const exp3 = crypto.createHmac('sha256', PLUGIN_KEY).update(r3.text, 'utf8').digest('hex');
+      t('v4.23.0 撤销后拉取不再返回该指令，cancelIds 含其 id（签名仍有效）',
+        r3.status === 200 && sig3 === exp3
+        && !(r3.body.commands || []).some((x) => x.id === aid)
+        && (r3.body.cancelIds || []).includes(aid));
+      const list3 = await call('/api/commands?action=list', { token: adminToken });
+      const row3 = (list3.body.commands || []).find((x) => x.id === aid);
+      t('v4.23.0 后台列表显示已撤销时间与回执字段',
+        row3 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(row3.canceledAt || '')
+        && row3.receipt === null);
+    } catch (e) {
+      t('v4.23.0 远程指令接口测试执行无异常', false, e && e.message);
+    } finally {
+      if (hadTok) ENV.COMMANDS_READ_TOKEN = oldTok; else delete ENV.COMMANDS_READ_TOKEN;
+      if (hadKey) ENV.COMMANDS_HMAC_KEY = oldKey; else delete ENV.COMMANDS_HMAC_KEY;
+    }
   }
 
   /* ===== 全量语法自检 =====
