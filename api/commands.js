@@ -148,7 +148,9 @@ function pluginPreflight(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
+  /* v4.25.3：同一个 OPTIONS 既服务插件拉取，也服务控制页老师身份新建指令
+     （POST /api/commands 带 X-Control-* 头），预检必须放行控制页身份头。 */
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept, X-Control-Role, X-Control-Subject, X-Control-Name');
   res.setHeader('Access-Control-Max-Age', '86400');
   res.statusCode = 204;
   res.setHeader('Content-Length', '0');
