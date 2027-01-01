@@ -399,7 +399,8 @@ async function createCommand(req, res) {
      v4.25.2：文件下发（file）也走这一套（标题「【身份】发来一条【即时/定时】消息」、正文、朗读），
      并把标题同步写进 noticeTitle，兼容插件此前按 noticeTitle 弹提醒的读法。 */
   if (kind === 'notice' || kind === 'file') {
-    const title = composeNoticeTitle(me.username, !!executeAt);
+    /* v4.25.4：标题只取职务（管理员 / 班主任 / 语文老师…），不带操作者姓名 */
+    const title = composeNoticeTitle(me.roleLabel || me.username, !!executeAt);
     const np = { ...norm.payload, title };
     delete np.sender;
     if (kind === 'file') np.noticeTitle = title;

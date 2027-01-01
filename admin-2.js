@@ -5680,7 +5680,7 @@ function renderIsland(){
 }
 
 function paintIsland(){
-  $('view').innerHTML =
+  $('view').innerHTML = (typeof islSubNav === 'function' ? islSubNav() : '') +
     '<div class="toolbar" style="background:var(--panel)">'
     +   '<div style="flex:1;min-width:0">'
     +     '<b style="font-size:.92rem">班级岛</b>'

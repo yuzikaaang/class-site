@@ -200,6 +200,8 @@ export async function requireControlActor(req, res) {
     return {
       id: authUser.id,
       username: String(authUser.displayName || authUser.username || '管理员'),
+      /* v4.25.4：通知/文件标题只带职务，不带姓名 */
+      roleLabel: '管理员',
       actor: 'admin',
     };
   }
@@ -215,7 +217,8 @@ export async function requireControlActor(req, res) {
     let label = '科任老师';
     if (role === 'headteacher') label = '班主任';
     else if (SUBJECTS.includes(subject)) label = subject + '老师';
-    return { id: null, username: label + (name ? '·' + name : ''), actor: 'teacher' };
+    /* v4.25.4：username 仍带姓名用于操作者记录，roleLabel 只含职务用于标题 */
+    return { id: null, username: label + (name ? '·' + name : ''), roleLabel: label, actor: 'teacher' };
   }
   fail(res, 401, '请先选择身份');
   return null;

@@ -740,6 +740,24 @@ function promptBox(o){
 /* ============================================================================
  * ⑤ 导航配置
  * ========================================================================= */
+/* v4.25.4：班级岛与课表时间表合并成一页，用页内子标签切换 */
+var ISL_SUB = 'island';
+function islSubNav(){
+  var tt = ISL_SUB === 'tt';
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">'
+    + '<button type="button" class="btn btn-sm ' + (tt ? 'btn-ghost' : '') + '" onclick="islSubGo(\'island\')">班级岛</button>'
+    + '<button type="button" class="btn btn-sm ' + (tt ? '' : 'btn-ghost') + '" onclick="islSubGo(\'tt\')">课表时间表</button>'
+    + '</div>';
+}
+function islSubGo(sub){
+  ISL_SUB = (sub === 'tt') ? 'tt' : 'island';
+  if(ISL_SUB === 'tt' && typeof AI_T !== 'undefined' && AI_T){ clearTimeout(AI_T); AI_T = null; try{ aiFlush(); }catch(e){} }
+  var p = PAGES.find(function(x){ return x.id === 'island'; });
+  if($('pageTitle') && p) $('pageTitle').textContent = p.title;
+  if(ISL_SUB === 'tt') renderTimetable(); else renderIsland();
+}
+window.islSubGo = islSubGo;
+
 var PAGES = [
   { id:'overview',      label:'数据概览', icon:'dashboard', group:'概览',  title:'数据概览' },
   { id:'members',       label:'成员与档案', icon:'users',   group:'用户',  title:'成员与档案（账号 + 班级档案）' },
@@ -749,10 +767,8 @@ var PAGES = [
   { id:'classcontent',  label:'班级内容', icon:'layers',    group:'内容',  title:'班级内容（公告 / 作业 / 活动）' },
   /* v3.8.4（站主）：板块改名 / 简介 / 排序 / 隐藏 + 板块分享链接 */
   { id:'boards',        label:'板块管理', icon:'layers',    group:'内容',  title:'板块管理（名称 / 排序 / 卡片简介 / 分享链接）' },
-  /* v3.8.7（站主）：首页班级岛 + 课程表 */
-  { id:'island',        label:'班级岛',   icon:'clock',     group:'内容',  title:'班级岛（今日事项横幅）' },
-  /* v4.25.2（站主）：结构化课表与作息时间表 */
-  { id:'timetable',     label:'课表时间表', icon:'calendar', group:'内容', title:'课表与时间表（周课表 / 作息 / 临时调整）' },
+  /* v3.8.7（站主）：首页班级岛 + 课程表；v4.25.4：班级岛与课表时间表合并为一页 */
+  { id:'island',        label:'班级岛与课表', icon:'clock', group:'内容',  title:'班级岛与课表（今日事项 / 周课表 / 作息 / 临时调整）' },
   /* v4.10.8（站主）：接考试看板 —— 只读同步，挑哪几场进大屏作业看板 */
   { id:'exams',         label:'考试同步', icon:'calendar',  group:'内容',  title:'考试同步（考试看板 · 只读同步与挑选）' },
   { id:'homeworks',     label:'作业管理', icon:'file',      group:'内容',  title:'作业管理' },
@@ -763,12 +779,7 @@ var PAGES = [
 
   { id:'popups',        label:'通用弹窗', icon:'bell',      group:'内容',  title:'通用弹窗（开屏弹 / 板块弹）' },
   { id:'cards',         label:'首页卡片', icon:'layers',    group:'内容',  title:'首页卡片（每日一言 / 学习卡片）' },
-  /* v4.23.0（站主）：ClassIsland 插件远程指令（V5 模块 D 先落地到 v4 中版本） */
-  { id:'commands',      label:'远程指令', icon:'bell',      group:'插件',  title:'远程指令（ClassIsland 插件：通知 / 自动化 / 文件）' },
-  /* v4.23.1（站主）：班级岛整包快照同步（插件「同步」设置页 · M7） */
-  { id:'islandsync',    label:'班级岛同步', icon:'refresh', group:'插件',  title:'班级岛同步（ClassIsland 整包快照）' },
-  /* v4.25.0（站主）：插件控制页（独立 control.html）的班级事务栏入口与老师二维码 */
-  { id:'controlpage',   label:'控制页入口', icon:'key',     group:'插件',  title:'控制页入口（独立页面入口与老师二维码）' },
+  /* v4.25.4（站主）：插件相关功能（远程指令 / 班级岛同步 / 控制页入口）全部归入独立控制页，后台不再保留 */
   { id:'games',         label:'游戏数据', icon:'activity',  group:'内容',  title:'游戏数据（最高分 / 游玩时长 / 点歌券）' },
   { id:'logins',        label:'登录记录', icon:'activity',  group:'安全',  title:'登录记录' },
   { id:'online',        label:'在线时长', icon:'clock',     group:'安全',  title:'在线时长（单次 / 累计）' },
@@ -834,6 +845,9 @@ window.addEventListener('beforeunload', function(e){
 });
 
 function go(page){
+  /* v4.25.4：旧地址 timetable 兼容到合并后的班级岛与课表页 */
+  if(page === 'timetable'){ page = 'island'; ISL_SUB = 'tt'; }
+  else if(page === 'island'){ ISL_SUB = 'island'; }
   /* v3.5.13：切面板前先问 —— 同一成绩面板内重进也拦（避免自己冲掉自己） */
   if(STATE.page && page !== STATE.page && !confirmLeaveUnsaved()) return;
   STATE.page = page;
@@ -859,8 +873,7 @@ function go(page){
     viewlogs:      renderViewLogs,
     classcontent:  renderClassContent,
     boards:        renderBoards,
-    island:        renderIsland,
-    timetable:     renderTimetable,
+    island:        function(){ if(ISL_SUB === 'tt') renderTimetable(); else renderIsland(); },
     exams:         renderExams,
     homeworks:     renderHomeworks,
     dj:            renderDj,
@@ -871,9 +884,6 @@ function go(page){
     popups:        renderPopups,
     cards:         renderCards,
     games:         renderGames,
-    commands:      renderCommands,
-    islandsync:    renderIslandSync,
-    controlpage:   renderControlPage,
     logins:        renderLogins,
     online:        renderOnline,
     clocklog:      renderClockLog,

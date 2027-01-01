@@ -142,6 +142,17 @@ details.more[open] summary{margin-bottom:8px}
 .upbar{display:flex;align-items:center;gap:8px;background:#fffaf3;border:1px solid #f3dfc8;border-radius:11px;padding:10px 12px;font-size:13px;margin:10px 0;line-height:1.6;animation:upbarpulse 1.6s ease-in-out infinite}
 @keyframes upbarpulse{0%,100%{background:#fffaf3}50%{background:#fdf1e3}}
 .file-item .fi-state{font-size:11.5px;color:var(--muted);margin-top:4px}
+/* v4.25.4：最近指令刷新 / 正文 / 设置搜索与插件状态 */
+.cmds-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.cmds-head h2{margin:0}
+.cmd-content{margin-top:6px;padding:8px 10px;background:#faf7f3;border:1px solid var(--line);border-radius:9px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.cmd-content .k{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:2px}
+.cfg-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fffdf9;font-size:13px;line-height:1.8;margin-bottom:12px}
+.cfg-box .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding:4px 0}
+.cfg-box .row:last-child{border-bottom:0}
+.cfg-box .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;word-break:break-all}
+.sec-title{font-size:14px;font-weight:750;margin:0 0 8px}
+.act-hide{display:none!important}
 </style>
 </head>
 <body>
@@ -170,7 +181,7 @@ details.more[open] summary{margin-bottom:8px}
     </div>
   </div>
 </div>
-<script src="./qrcode.js?v=4253"></script>
+<script src="./qrcode.js?v=4254"></script>
 <script>
 (function(){
   'use strict';
@@ -204,9 +215,16 @@ details.more[open] summary{margin-bottom:8px}
     loadError: '',
     tplId: '',
     qrRole: 'headteacher',
+    cmdCfg: null,
+    cmdApiBase: '',
+    sync: null,
+    syncLoaded: false,
+    actQuery: '',
+    actMgrQuery: '',
+    actBatch: '',
     form: {
       content:'', type:'notice', voice:'both', when:'', at:'',
-      repCount:'1', repInterval:'5', audioUrl:'', audioName:'', audioSizeMb:'', audioSec:''
+      repCount:'1', repInterval:'5'
     },
     actForm: { suffix: '', label: '', when: '', at: '' },
     actNew: { suffix: '', label: '', desc: '' },
@@ -275,9 +293,13 @@ details.more[open] summary{margin-bottom:8px}
     if(S.role === 'subject') return (S.subject ? S.subject + '老师' : '科任老师') + (S.name ? '·' + S.name : '');
     return '';
   }
-  /* 标题里的身份最多 8 个字（整条标题上限 20 字，与服务端 composeNoticeTitle 一致） */
+  /* v4.25.4：标题里只写职务，不带姓名（与服务端 composeNoticeTitle 一致） */
   function titleWho(){
-    var w = whoLabel().replace(/[【】\r\n\t]/g, '');
+    var w = '';
+    if(S.role === 'admin') w = '管理员';
+    else if(S.role === 'headteacher') w = '班主任';
+    else if(S.role === 'subject') w = (S.subject ? S.subject + '老师' : '科任老师');
+    w = w.replace(/[【】\r\n\t]/g, '');
     var arr = Array.from(w);
     return arr.length > 8 ? arr.slice(0, 8).join('') : w;
   }
@@ -339,7 +361,7 @@ details.more[open] summary{margin-bottom:8px}
         h += '<div class="alert alert-warn">需先在班级站登录管理员账号，再打开本页选择管理员身份。</div>';
       }
     }else if(S.role){
-      h += '<div class="field"><label for="ctlName">姓名（可不填，仅用于通知署名）</label>'
+      h += '<div class="field"><label for="ctlName">姓名（可不填，仅用于记录操作者）</label>'
         + '<input class="inp" id="ctlName" maxlength="20" placeholder="如：张三" value="' + esc(S.name) + '" oninput="ctlNameInput(this.value)"></div>';
       if(S.role === 'subject' && !S.subject){
         h += '<div class="alert alert-warn">请选择任教学科。</div>';
@@ -400,6 +422,8 @@ details.more[open] summary{margin-bottom:8px}
     Promise.all(ps).then(function(res){
       S.cmds = (res[0] && res[0].commands) || [];
       S.templates = (res[1] && res[1].templates) || [];
+      S.cmdCfg = (res[0] && res[0].configured) || null;
+      S.cmdApiBase = String((res[0] && res[0].apiBase) || API_BASE || '');
       if(S.role === 'admin'){
         S.entry = (res[2] && res[2].entry) || S.entry;
         S.actions = (res[2] && res[2].actions) || [];
@@ -426,14 +450,7 @@ details.more[open] summary{margin-bottom:8px}
     S.form.voice = p.voice || 'both';
     S.form.repCount = p.repeat && p.repeat.count ? String(p.repeat.count) : '1';
     S.form.repInterval = p.repeat && p.repeat.intervalMin ? String(p.repeat.intervalMin) : '5';
-    if(p.audio && p.audio.url){
-      S.form.audioUrl = p.audio.url;
-      S.form.audioName = p.audio.fileName || '';
-      S.form.audioSizeMb = p.audio.size ? String(Math.round(p.audio.size / 1048576 * 100) / 100) : '';
-      S.form.audioSec = p.audio.durationSec ? String(p.audio.durationSec) : '';
-    }else{
-      S.form.audioUrl = ''; S.form.audioName = ''; S.form.audioSizeMb = ''; S.form.audioSec = '';
-    }
+    /* v4.25.4：控制页不再提供音频附件；旧模板里的 audio 字段直接忽略 */
   }
 
   function buildNoticePayload(){
@@ -450,21 +467,6 @@ details.more[open] summary{margin-bottom:8px}
     if(!isFinite(rc) || Math.floor(rc) !== rc || rc < 1 || rc > 10) throw new Error('重复次数须为 1–10 的整数');
     if(!isFinite(ri) || Math.floor(ri) !== ri || ri < 1 || ri > 120) throw new Error('重复间隔须为 1–120 分钟的整数');
     if(rc > 1) payload.repeat = { count: rc, intervalMin: ri };
-    var au = String(f.audioUrl || '').trim();
-    if(au){
-      var sec = Number(f.audioSec);
-      if(!isFinite(sec) || sec <= 0) throw new Error('音频时长须为 1–30 秒');
-      if(sec > 30) throw new Error('音频时长不能超过 30 秒');
-      var mb = Number(f.audioSizeMb);
-      if(f.audioSizeMb !== '' && (!isFinite(mb) || mb < 0)) throw new Error('音频大小须为 0–5MB');
-      if(isFinite(mb) && mb > 5) throw new Error('音频大小不能超过 5MB');
-      payload.audio = {
-        url: au,
-        fileName: String(f.audioName || '').trim(),
-        size: (f.audioSizeMb !== '' && isFinite(mb)) ? Math.round(mb * 1048576) : 0,
-        durationSec: sec
-      };
-    }
     return payload;
   }
 
@@ -505,11 +507,13 @@ details.more[open] summary{margin-bottom:8px}
     else if(S.tab === 'qr' && S.role === 'admin') body = cardQr();
     else if(S.tab === 'actions' && S.role === 'admin') body = cardActions();
     else if(S.tab === 'entry' && S.role === 'admin') body = cardEntry();
+    else if(S.tab === 'sync' && S.role === 'admin') body = cardSync();
     else { S.tab = 'notice'; body = cardNotice(); }
     h += '<div id="tabBody">' + body + '</div>';
     h += '<p class="foot">班级信息建设站 · 插件控制页</p>';
     $('app').innerHTML = h;
     if(S.tab === 'cmds') paintCmds();
+    if(S.tab === 'sync' && S.role === 'admin') loadSync();
   }
 
   function consoleTabs(){
@@ -523,6 +527,7 @@ details.more[open] summary{margin-bottom:8px}
       arr.push({ id:'qr', t:'老师二维码' });
       arr.push({ id:'actions', t:'动作清单' });
       arr.push({ id:'entry', t:'入口设置' });
+      arr.push({ id:'sync', t:'班级岛同步' });
     }
     return arr;
   }
@@ -580,6 +585,7 @@ details.more[open] summary{margin-bottom:8px}
       + '<option value="none"' + (f.voice === 'none' ? ' selected' : '') + '>只弹窗不朗读</option></select></div>';
     h += '</div>';
     h += '<p class="hint" style="margin:-6px 0 12px">默认「弹窗并朗读」：插件弹出提醒，并朗读标题与正文全文。</p>';
+    h += '<p class="hint" style="margin:-6px 0 12px">普通提醒只会在下课后通知（设置指定执行时间则按时间通知）；需要立即通知请选择「紧急提醒」。</p>';
     h += '<div class="row2">';
     h += '<div class="field"><label for="fWhen">执行时间</label><select class="inp" id="fWhen" onchange="ctlForm(\'when\', this.value)">'
       + '<option value=""' + (f.when !== 'later' ? ' selected' : '') + '>立即发送</option>'
@@ -592,30 +598,14 @@ details.more[open] summary{margin-bottom:8px}
     if(f.when === 'later'){
       h += '<p class="hint" style="margin:-6px 0 12px">执行时间须在当前时间至未来 7 天内。</p>';
     }
-    h += '<details class="more"><summary>重复提醒与音频附件（可选）</summary>';
+    h += '<details class="more"><summary>重复提醒（可选）</summary>';
     h += '<div class="row2">';
     h += '<div class="field"><label for="fRepCount">重复次数（1–10）</label>'
       + '<input class="inp" id="fRepCount" type="number" min="1" max="10" step="1" value="' + esc(f.repCount) + '" oninput="ctlForm(\'repCount\', this.value)"></div>';
     h += '<div class="field"><label for="fRepInterval">重复间隔（分钟，1–120）</label>'
       + '<input class="inp" id="fRepInterval" type="number" min="1" max="120" step="1" value="' + esc(f.repInterval) + '" oninput="ctlForm(\'repInterval\', this.value)"></div>';
     h += '</div>';
-    h += '<p class="hint" style="margin:-4px 0 12px">重复次数大于 1 时按间隔再次提醒；最后一次执行时间须在未来 7 天内。</p>';
-    h += '<div class="field"><label for="fAudioUrl">音频附件直链（可选）</label>'
-      + '<input class="inp" id="fAudioUrl" placeholder="https://api.classsite.dpdns.org/…" value="' + esc(f.audioUrl) + '" onchange="ctlAudioUrl(this.value)"></div>';
-    if(f.audioUrl){
-      h += '<div class="row2">';
-      h += '<div class="field"><label for="fAudioName">音频文件名</label>'
-        + '<input class="inp" id="fAudioName" placeholder="如：上课铃.mp3" value="' + esc(f.audioName) + '" oninput="ctlForm(\'audioName\', this.value)"></div>';
-      h += '<div class="field"><label for="fAudioSize">大小（MB，≤5）</label>'
-        + '<input class="inp" id="fAudioSize" type="number" min="0" max="5" step="0.01" value="' + esc(f.audioSizeMb) + '" oninput="ctlForm(\'audioSizeMb\', this.value)"></div>';
-      h += '</div>';
-      h += '<div class="row2">';
-      h += '<div class="field"><label for="fAudioSec">时长（秒，≤30）</label>'
-        + '<input class="inp" id="fAudioSec" type="number" min="1" max="30" step="0.1" value="' + esc(f.audioSec) + '" oninput="ctlForm(\'audioSec\', this.value)"></div>';
-      h += '<div class="field" style="display:flex;align-items:flex-end"><button type="button" class="btn btn-ghost btn-sm" style="width:100%" onclick="ctlAudioProbe()">读取音频时长</button></div>';
-      h += '</div>';
-    }
-    h += '<p class="hint" style="margin:-4px 0 4px">音频须为 https 直链且域名为 api.classsite.dpdns.org，大小不超过 5MB、时长不超过 30 秒。</p>';
+    h += '<p class="hint" style="margin:-4px 0 4px">重复次数大于 1 时按间隔再次提醒；最后一次执行时间须在未来 7 天内。</p>';
     h += '</details>';
     h += '<button type="button" class="btn" id="ctlSendBtn" onclick="ctlSend()">发送通知</button>';
     h += '<div class="msg" id="sendMsg"></div>';
@@ -672,6 +662,7 @@ details.more[open] summary{margin-bottom:8px}
       + '<option value="none"' + (F.voice === 'none' ? ' selected' : '') + '>只弹窗不朗读</option></select></div>';
     h += '</div>';
     h += '<p class="hint" style="margin:-6px 0 12px">默认「弹窗并朗读」：文件下载完成后弹出提醒，并朗读标题与正文全文。</p>';
+    h += '<p class="hint" style="margin:-6px 0 12px">普通提醒只会在下课后通知（设置指定执行时间则按时间通知）；需要立即通知请选择「紧急提醒」。</p>';
     h += '<div class="row2">';
     h += '<div class="field"><label for="fileWhen">执行时间</label><select class="inp" id="fileWhen" onchange="ctlFileForm(\'when\', this.value)">'
       + '<option value=""' + (F.when !== 'later' ? ' selected' : '') + '>立即下发</option>'
@@ -698,12 +689,17 @@ details.more[open] summary{margin-bottom:8px}
     var h = '<div class="card">';
     h += '<h2>自动化动作</h2>';
     h += '<p class="hint" style="margin-top:0">选择班级电脑 ClassIsland 已绑定的自动化动作下发；「打开班级网站」「打开大屏模式」为插件内置动作，无需绑定。其他动作由管理员在「动作清单」中维护，后缀须与 ClassIsland 自动化里「调用 Uri 时」的后缀一致。</p>';
+    h += '<div class="field"><label for="actSearch">搜索动作</label>'
+      + '<input class="inp" id="actSearch" maxlength="40" placeholder="输入名称、后缀或说明筛选" value="' + esc(S.actQuery) + '" oninput="ctlActFilter(this.value)"></div>';
     h += '<div class="field"><label for="actSel">动作</label><select class="inp" id="actSel" onchange="ctlActSelect(this.value)">';
     var matched = false;
+    var q = String(S.actQuery || '').trim().toLowerCase();
     for(var ai = 0; ai < S.actions.length; ai++){
       var ac = S.actions[ai];
       var on = af.suffix === ac.suffix;
       if(on) matched = true;
+      var hay = String((ac.label || '') + ' ' + (ac.suffix || '') + ' ' + (ac.desc || '')).toLowerCase();
+      if(q && hay.indexOf(q) < 0 && !on) continue;
       h += '<option value="' + esc(ac.suffix) + '"' + (on ? ' selected' : '') + '>' + esc(ac.label || ac.suffix) + '（' + esc(ac.suffix) + '）</option>';
     }
     h += '<option value="__custom"' + (!matched && af.suffix ? ' selected' : '') + '>自定义后缀…</option>';
@@ -737,9 +733,13 @@ details.more[open] summary{margin-bottom:8px}
     return h;
   }
 
-  /* ④ 最近指令 */
+  /* ④ 最近指令（v4.25.4：加刷新按钮，列表显示通知正文；管理员另显示插件接入状态） */
   function cardCmds(){
-    return '<div class="card"><h2>最近指令</h2><div id="cmdList"></div></div>';
+    var h = '<div class="card"><div class="cmds-head"><h2>最近指令</h2>'
+      + '<button type="button" class="btn btn-soft btn-sm" id="cmdRefreshBtn" onclick="ctlReloadCmds()">刷新</button></div>';
+    if(S.role === 'admin') h += '<div id="cmdCfgBox"></div>';
+    h += '<div id="cmdList"></div></div>';
+    return h;
   }
 
   /* ⑤ 管理员：老师入口二维码 */
@@ -767,17 +767,21 @@ details.more[open] summary{margin-bottom:8px}
     return h;
   }
 
-  /* ⑤ 管理员：动作清单 */
+  /* ⑤ 管理员：动作清单（v4.25.4：可搜索，支持批量一键补充） */
   function cardActions(){
     var h = '<div class="card"><h2>动作清单</h2>';
     h += '<p class="hint" style="margin-top:0">控制页「自动化动作」下拉的内容。后缀须与 ClassIsland 自动化里「调用 Uri 时」绑定的后缀一致；名称与说明可自定。</p>';
+    h += '<div class="field"><label for="actMgrSearch">搜索动作</label>'
+      + '<input class="inp" id="actMgrSearch" maxlength="40" placeholder="输入名称、后缀或说明筛选" value="' + esc(S.actMgrQuery) + '" oninput="ctlActMgrFilter(this.value)"></div>';
     if(!S.actions.length){
       h += '<div class="alert alert-warn">暂无动作，可在下方添加。</div>';
     }else{
-      h += '<div class="file-list">';
+      h += '<div class="file-list" id="actMgrList">';
       for(var mi = 0; mi < S.actions.length; mi++){
         var ma = S.actions[mi];
-        h += '<div class="file-item">';
+        var mq = String((ma.label || '') + ' ' + (ma.suffix || '') + ' ' + (ma.desc || '')).toLowerCase();
+        var mshow = !S.actMgrQuery || mq.indexOf(String(S.actMgrQuery).toLowerCase()) >= 0;
+        h += '<div class="file-item' + (mshow ? '' : ' act-hide') + '" data-act-row="1" data-q="' + esc(mq) + '">';
         h += '<div class="fi-main">'
           + '<input class="inp" maxlength="30" value="' + esc(ma.label || '') + '" placeholder="动作名称" oninput="ctlActEdit(' + mi + ',\'label\',this.value)">'
           + '<input class="inp" style="margin-top:6px" maxlength="64" value="' + esc(ma.suffix || '') + '" placeholder="自动化后缀" oninput="ctlActEdit(' + mi + ',\'suffix\',this.value)">'
@@ -787,6 +791,7 @@ details.more[open] summary{margin-bottom:8px}
           + '</div>';
       }
       h += '</div>';
+      h += '<p class="hint" id="actMgrEmpty" style="display:' + (S.actMgrQuery ? '' : 'none') + '">没有匹配的动作。</p>';
     }
     h += '<div class="field" style="margin-top:12px"><label>新增动作</label>'
       + '<input class="inp" id="actNewSuffix" maxlength="64" placeholder="自动化后缀，如 morning-mode" value="' + esc(S.actNew.suffix) + '" oninput="ctlActNewInput(\'suffix\', this.value)">'
@@ -796,6 +801,23 @@ details.more[open] summary{margin-bottom:8px}
     h += '<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" onclick="ctlActAdd()">添加动作</button>'
       + '<button type="button" class="btn btn-sm" onclick="ctlActSave()">保存动作清单</button></div>';
     h += '<div class="msg" id="actMgrMsg"></div>';
+    h += '<details class="more" style="margin-top:14px"><summary>一键补充多个动作（批量导入）</summary>'
+      + '<div class="field"><label for="actBatch">每行一个：后缀 | 名称 | 说明</label>'
+      + '<textarea class="inp" id="actBatch" rows="4" placeholder="weather_remind | 天气提醒 | 弹出天气提醒通知" oninput="ctlActBatchInput(this.value)">' + esc(S.actBatch) + '</textarea></div>'
+      + '<div class="btn-row"><button type="button" class="btn btn-soft btn-sm" onclick="ctlActBatchAdd()">一键补充</button></div>'
+      + '<p class="hint">已存在的后缀会自动跳过；直接粘贴 Markdown 表格行也可以，表头与分隔行会自动忽略。补充后需点击「保存动作清单」才会写入云端。</p>'
+      + '</details>';
+    h += '</div>';
+    return h;
+  }
+
+  /* ⑤-2 管理员：班级岛同步（由后台迁入控制页） */
+  function cardSync(){
+    var h = '<div class="card"><h2>班级岛同步</h2>';
+    h += '<p class="hint" style="margin-top:0">面向 ClassIsland 插件「同步」设置页的整包快照同步：插件可上传本机档案到云端，或从云端拉取并应用。接口地址：<span class="mono">' + esc(API_BASE + '/api/island/snapshot') + '</span>（携带插件令牌）。</p>';
+    h += '<div class="btn-row" style="margin-bottom:10px"><button type="button" class="btn btn-soft btn-sm" onclick="loadSync()">刷新状态</button></div>';
+    h += '<div id="syncCfg" class="cfg-box">读取中…</div>';
+    h += '<div id="syncState" class="cfg-box">读取中…</div>';
     h += '</div>';
     return h;
   }
@@ -814,7 +836,35 @@ details.more[open] summary{margin-bottom:8px}
     return h;
   }
 
+  function paintCmdCfg(){
+    var box = $('cmdCfgBox');
+    if(!box) return;
+    if(S.role !== 'admin'){ box.innerHTML = ''; return; }
+    var c = S.cmdCfg || {};
+    var srcTxt = function(s){
+      if(s === 'env') return '环境变量';
+      if(s === 'store') return '令牌管理';
+      return '未配置';
+    };
+    var badge = function(ok){
+      return ok ? '<span class="tag tag-ok">已配置</span>' : '<span class="tag tag-danger">未配置</span>';
+    };
+    var h = '<div class="cfg-box"><div class="sec-title">插件接入状态</div>'
+      + '<div class="row"><span>插件令牌（COMMANDS_READ_TOKEN）</span><span>' + badge(!!c.token) + '</span></div>'
+      + '<div class="row"><span>令牌来源</span><span>' + esc(srcTxt(c.tokenSrc)) + '</span></div>'
+      + '<div class="row"><span>签名密钥（COMMANDS_HMAC_KEY）</span><span>' + badge(!!c.hmac) + '</span></div>'
+      + '<div class="row"><span>密钥来源</span><span>' + esc(srcTxt(c.keySrc)) + '</span></div>'
+      + '<div class="row"><span>允许的文件直链域名</span><span class="mono">' + esc((c.fileHosts || []).join('、')) + '</span></div>'
+      + '<div class="row"><span>指令接口地址</span><span class="mono">' + esc((S.cmdApiBase || API_BASE) + '/api/commands') + '</span></div>'
+      + '</div>';
+    if(!c.token || !c.hmac){
+      h += '<div class="alert alert-warn">插件接口尚未完整配置：请在后台「令牌管理」中配置 COMMANDS_READ_TOKEN 与 COMMANDS_HMAC_KEY。</div>';
+    }
+    box.innerHTML = h;
+  }
+
   function paintCmds(){
+    paintCmdCfg();
     var box = $('cmdList');
     if(!box) return;
     var list = S.cmds || [];
@@ -834,6 +884,8 @@ details.more[open] summary{margin-bottom:8px}
         + (canCancel ? '<button type="button" class="btn btn-danger btn-sm" onclick="ctlCancel(\'' + esc(c.id) + '\')">撤销</button>' : '')
         + '</div>';
       h += '<div class="sum">' + esc(cmdSummary(c)) + '</div>';
+      var bodyText = String((c.payload && c.payload.content) || '');
+      if(bodyText) h += '<div class="cmd-content"><span class="k">通知内容</span>' + esc(bodyText) + '</div>';
       h += '<div class="meta">' + esc(cmdTimeText(c)) + (c.createdBy ? ' · 操作者 ' + esc(c.createdBy) : '') + '</div>';
       if(c.receipt){
         h += '<div class="meta">回执：' + esc(cmdTime(c.receipt.executedAt)) + (c.receipt.message ? ' · ' + esc(c.receipt.message) : '') + '</div>';
@@ -909,36 +961,6 @@ details.more[open] summary{margin-bottom:8px}
     var scheduled = S.fileForm.when === 'later' && !!localIso(S.fileForm.at);
     el.innerHTML = titlePreviewHtml(scheduled);
   }
-  function ctlAudioUrl(v){
-    S.form.audioUrl = String(v || '').trim();
-    S.form.audioSec = '';
-    paint();
-    if(S.form.audioUrl) probeDuration();
-  }
-  function ctlAudioProbe(){ probeDuration(true); }
-  function probeDuration(manual){
-    var u = String(S.form.audioUrl || '').trim();
-    if(!u){ if(manual) toast('请先填写音频直链'); return; }
-    try{
-      var a = new Audio();
-      a.preload = 'metadata';
-      a.onloadedmetadata = function(){
-        if(isFinite(a.duration) && a.duration > 0){
-          S.form.audioSec = String(Math.round(a.duration * 10) / 10);
-          var el = $('fAudioSec');
-          if(el) el.value = S.form.audioSec;
-          if(S.form.audioSec > 30){
-            setMsg('sendMsg', '音频时长超过 30 秒，请更换较短音频', true);
-          }else{
-            setMsg('sendMsg', '已读取音频时长：' + S.form.audioSec + ' 秒', false);
-          }
-        }
-      };
-      a.onerror = function(){ if(manual) toast('音频时长读取失败，请手动填写'); };
-      a.src = u;
-    }catch(e){ if(manual) toast('音频时长读取失败，请手动填写'); }
-  }
-
   function ctlSend(){
     setMsg('sendMsg', '', false);
     var payload;
@@ -961,7 +983,6 @@ details.more[open] summary{margin-bottom:8px}
       S.form.content = '';
       S.form.type = 'notice'; S.form.voice = 'both';
       S.form.repCount = '1'; S.form.repInterval = '5';
-      S.form.audioUrl = ''; S.form.audioName = ''; S.form.audioSizeMb = ''; S.form.audioSec = '';
       S.form.when = ''; S.form.at = '';
       loadConsole();
     }).catch(function(e){
@@ -1398,6 +1419,171 @@ details.more[open] summary{margin-bottom:8px}
     });
   }
 
+  /* 最近指令刷新（v4.25.4） */
+  function ctlReloadCmds(){
+    var btn = $('cmdRefreshBtn');
+    if(btn){ btn.disabled = true; btn.textContent = '刷新中…'; }
+    api('/commands?action=list').then(function(j){
+      if(btn){ btn.disabled = false; btn.textContent = '刷新'; }
+      S.cmds = (j && j.commands) || [];
+      if(j && j.configured) S.cmdCfg = j.configured;
+      if(j && j.apiBase) S.cmdApiBase = j.apiBase;
+      paintCmds();
+      toast('指令列表已刷新');
+    }).catch(function(e){
+      if(btn){ btn.disabled = false; btn.textContent = '刷新'; }
+      toast((e && e.message) ? e.message : '刷新失败');
+    });
+  }
+
+  /* 自动化动作搜索 / 批量补充（v4.25.4） */
+  function ctlActFilter(q){
+    S.actQuery = String(q == null ? '' : q);
+    var sel = $('actSel');
+    if(!sel) return;
+    var af = S.actForm;
+    var needle = String(S.actQuery || '').trim().toLowerCase();
+    var matched = false;
+    var opts = '';
+    for(var i = 0; i < S.actions.length; i++){
+      var ac = S.actions[i];
+      var on = af.suffix === ac.suffix;
+      var hay = String((ac.label || '') + ' ' + (ac.suffix || '') + ' ' + (ac.desc || '')).toLowerCase();
+      if(needle && hay.indexOf(needle) < 0 && !on) continue;
+      if(on) matched = true;
+      opts += '<option value="' + esc(ac.suffix) + '"' + (on ? ' selected' : '') + '>' + esc(ac.label || ac.suffix) + '（' + esc(ac.suffix) + '）</option>';
+    }
+    opts += '<option value="__custom"' + (!matched && af.suffix ? ' selected' : '') + '>自定义后缀…</option>';
+    sel.innerHTML = opts;
+    sel.value = matched ? af.suffix : '__custom';
+  }
+  function ctlActMgrFilter(q){
+    S.actMgrQuery = String(q == null ? '' : q);
+    var needle = String(S.actMgrQuery || '').trim().toLowerCase();
+    var rows = document.querySelectorAll('#actMgrList [data-act-row]');
+    var shown = 0;
+    for(var i = 0; i < rows.length; i++){
+      var hay = String(rows[i].getAttribute('data-q') || '');
+      var show = !needle || hay.indexOf(needle) >= 0;
+      rows[i].className = 'file-item' + (show ? '' : ' act-hide');
+      if(show) shown++;
+    }
+    var empty = $('actMgrEmpty');
+    if(empty) empty.style.display = (rows.length && shown === 0) ? '' : 'none';
+  }
+  function ctlActBatchInput(v){ S.actBatch = String(v == null ? '' : v); }
+  /* 单行解析：兼容「后缀 | 名称 | 说明」、全角竖线、Markdown 表格行（首尾竖线、反引号、加粗、表头与分隔行） */
+  function ctlActParseBatchLine(rawLine){
+    var line = String(rawLine == null ? '' : rawLine).trim();
+    if(!line) return null;
+    line = line.replace(/^\d+[.、)）]\s*/, '').replace(/^[-*+]\s+/, '');
+    line = line.replace(/^\|+/, '').replace(/\|+$/, '').trim();
+    if(!line) return null;
+    if(/^:?-{2,}:?(\s*\|?\s*:?-{2,}:?)*$/.test(line)) return null;   /* Markdown 表格分隔行 */
+    var parts = line.split(/[|｜]/);
+    var cell = function(n){
+      return String(parts[n] == null ? '' : parts[n]).replace(/[`*]/g, '').trim();
+    };
+    var suffix = cell(0), label = cell(1), desc = cell(2);
+    if(/后缀/.test(suffix) && /(名称|说明)/.test(label + desc)) return null;  /* 表头行 */
+    if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)) return { bad: 1 };
+    return { suffix: suffix, label: (label || suffix).slice(0, 30), desc: desc.slice(0, 60) };
+  }
+  function ctlActBatchAdd(){
+    var raw = String(S.actBatch || '').split(/\r?\n/);
+    var added = 0, skipped = 0, bad = 0;
+    for(var i = 0; i < raw.length; i++){
+      var row = ctlActParseBatchLine(raw[i]);
+      if(!row) continue;
+      if(row.bad){ bad++; continue; }
+      var suffix = row.suffix;
+      var dup = false;
+      for(var k = 0; k < S.actions.length; k++){
+        if(String(S.actions[k].suffix || '').toLowerCase() === suffix.toLowerCase()){ dup = true; break; }
+      }
+      if(dup){ skipped++; continue; }
+      if(S.actions.length >= 30){ skipped++; continue; }
+      var one = { suffix: suffix, label: row.label };
+      if(row.desc) one.desc = row.desc;
+      S.actions.push(one);
+      added++;
+    }
+    S.actBatch = '';
+    paint();
+    var msg = added
+      ? ('已补充 ' + added + ' 项' + (skipped ? '（跳过 ' + skipped + ' 项）' : '') + (bad ? '，' + bad + ' 行后缀不合法' : '') + '，请点击「保存动作清单」')
+      : ('没有可补充的新动作' + (skipped ? '（' + skipped + ' 项已存在或已达上限）' : '') + (bad ? '，' + bad + ' 行后缀不合法' : ''));
+    setMsg('actMgrMsg', msg, added ? false : true);
+  }
+
+  /* 班级岛同步（v4.25.4，仅管理员） */
+  function loadSync(){
+    if(S.role !== 'admin') return;
+    var cfg = $('syncCfg'), st = $('syncState');
+    if(cfg) cfg.textContent = '读取中…';
+    if(st) st.textContent = '读取中…';
+    api('/island/snapshot?action=status').then(function(j){
+      S.sync = j || {};
+      S.syncLoaded = true;
+      paintSync();
+    }).catch(function(e){
+      S.syncLoaded = false;
+      if(cfg) cfg.innerHTML = '<div class="alert alert-err" style="margin:0">加载失败：' + esc(e && e.message ? e.message : e) + '</div>';
+      if(st) st.textContent = '';
+    });
+  }
+  function paintSync(){
+    var cfg = $('syncCfg'), st = $('syncState');
+    if(!cfg || !st) return;
+    var j = S.sync || {};
+    var c = j.configured || {};
+    var srcTxt = function(s){
+      if(s === 'env') return '环境变量';
+      if(s === 'store') return '令牌管理';
+      return '未配置';
+    };
+    cfg.innerHTML = '<div class="sec-title">① 接口状态</div>'
+      + '<div class="row"><span>插件令牌（COMMANDS_READ_TOKEN）</span><span>'
+      + (c.token ? '<span class="tag tag-ok">已配置</span>' : '<span class="tag tag-danger">未配置</span>')
+      + '</span></div>'
+      + '<div class="row"><span>令牌来源</span><span>' + esc(srcTxt(c.tokenSrc)) + '</span></div>'
+      + '<div class="row"><span>接口地址</span><span class="mono">' + esc(String(j.apiBase || API_BASE) + String(j.endpoint || '/api/island/snapshot')) + '</span></div>'
+      + (c.token ? '' : '<div class="alert alert-warn" style="margin:8px 0 0">同步接口尚未启用：请在后台「令牌管理」配置 COMMANDS_READ_TOKEN。</div>');
+    var s = j.state || {};
+    if(!s.exists){
+      st.innerHTML = '<div class="sec-title">② 云端快照</div><p class="hint" style="margin:0">云端暂无快照。插件「同步」设置页启用同步并首次上传后，状态会显示在这里。</p>';
+      return;
+    }
+    var who = s.updatedBy === 'admin' ? '管理员操作' : '插件上传';
+    var keys = Array.isArray(s.keys) ? s.keys : [];
+    var hash = String(s.contentHash || '');
+    function sz(n){
+      n = Number(n || 0);
+      if(n >= 1048576) return (n / 1048576).toFixed(2) + ' MB';
+      if(n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+      return n + ' B';
+    }
+    st.innerHTML = '<div class="sec-title">② 云端快照</div>'
+      + '<div class="row"><span>版本号</span><span><b class="mono">rev ' + esc(String(s.rev)) + '</b> <span class="tag tag-ok">已同步</span></span></div>'
+      + '<div class="row"><span>大小</span><span>' + esc(sz(s.size)) + '</span></div>'
+      + '<div class="row"><span>最近更新</span><span>' + esc(cmdTime(s.updatedAt) || '—') + ' · ' + esc(who) + (s.device ? ' · ' + esc(s.device) : '') + '</span></div>'
+      + '<div class="row"><span>内容哈希</span><span class="mono">' + esc(hash ? hash.slice(0, 16) + '…' : '—') + '</span></div>'
+      + (keys.length ? '<div class="row"><span>顶层字段</span><span class="mono">' + esc(keys.join('、')) + '</span></div>' : '')
+      + '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-danger btn-sm" id="syncClearBtn">清空云端快照</button></div>'
+      + '<p class="hint" style="margin:8px 0 0">清空后云端版本号从 0 重新开始，插件下次同步按首次对接处理，原快照无法恢复。</p>';
+    var cb = $('syncClearBtn');
+    if(cb) cb.onclick = function(){ ctlSyncClear(Number(s.rev) || 0); };
+  }
+  function ctlSyncClear(rev){
+    if(!confirm('确定清空云端快照（当前 rev ' + rev + '）吗？清空后原快照无法恢复。')) return;
+    api('/island/snapshot?action=clear', { method: 'POST', body: {} }).then(function(){
+      toast('云端快照已清空');
+      loadSync();
+    }).catch(function(e){
+      toast((e && e.message) ? e.message : '清空失败');
+    });
+  }
+
   /* 撤销 */
   function ctlCancel(id){
     if(!id) return;
@@ -1442,8 +1628,6 @@ details.more[open] summary{margin-bottom:8px}
   window.ctlSwitchRole = ctlSwitchRole;
   window.ctlTab = ctlTab;
   window.ctlForm = ctlForm;
-  window.ctlAudioUrl = ctlAudioUrl;
-  window.ctlAudioProbe = ctlAudioProbe;
   window.ctlSend = ctlSend;
   window.ctlTplSelect = ctlTplSelect;
   window.ctlTplApply = ctlTplApply;
@@ -1479,6 +1663,13 @@ details.more[open] summary{margin-bottom:8px}
   window.ctlActNewInput = ctlActNewInput;
   window.ctlActAdd = ctlActAdd;
   window.ctlActSave = ctlActSave;
+  window.ctlActFilter = ctlActFilter;
+  window.ctlActMgrFilter = ctlActMgrFilter;
+  window.ctlActBatchInput = ctlActBatchInput;
+  window.ctlActBatchAdd = ctlActBatchAdd;
+  window.ctlReloadCmds = ctlReloadCmds;
+  window.loadSync = loadSync;
+  window.ctlSyncClear = ctlSyncClear;
 
   /* 启动：支持 ?role=headteacher 或 ?role=subject&subject=数学 预选身份（二维码用） */
   function boot(){

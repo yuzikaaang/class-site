@@ -11412,6 +11412,8 @@ function islandRender(){
          + '<span class="v" title="' + attr(ISLAND.term || '') + '">' + esc(term || '—') + '</span></div>';
   }
   if(!row) row = '<div class="island-chip"><span class="k">今日</span><span class="v" id="islTime">—</span></div>';
+  /* v4.25.4：班级岛不再显示今日事项，保留课表入口（桌面在信息块里，手机在信息条里） */
+  row += '<button type="button" class="island-chip isl-tt-chip" onclick="islTtOpen()"><span class="v">课表</span></button>';
 
   /* v3.9.15（站主）：手机端太占地方 —— 四个信息块在窄屏折成「一行信息条」，
      点击才展开成原来的四格。位置不动（仍在公告上面），但高度从 ~172px 降到 ~90px。 */
@@ -11420,6 +11422,7 @@ function islandRender(){
   if(comps.indexOf('weather') >= 0) meta.push('<span id="islWxM" onclick="event.stopPropagation();islWxOpen()">—</span>');
   if(comps.indexOf('week') >= 0) meta.push(esc(islandWeekNo() || '—'));
   if(comps.indexOf('term') >= 0) meta.push(esc(term || '—'));
+  meta.push('<button type="button" class="isl-meta-tt" onclick="event.stopPropagation();islTtOpen()">课表</button>');
 
   host.innerHTML = '<div class="island-meta" id="islMeta" onclick="islandToggleMeta()">'
     +   meta.join('<i>·</i>')
@@ -11429,8 +11432,8 @@ function islandRender(){
     /* v4.9.1（站主第 8 条）：天气总览**不放班级岛**了。
        站主原话：「我的意思不是放到班级岛里，是我点了那个天气按钮之后在这里面显示」。
        现在总览画在天气弹窗顶部（#islWxOv），班级岛只留原来的「天气」小格子。 */
-    + '<div class="island-row" id="islBannerRow"></div>'
-    + '<div class="island-foot"><span id="islFootL">今日事项</span>'
+    + '<div class="island-row" id="islBannerRow" style="display:none"></div>'
+    + '<div class="island-foot"><span id="islFootL"></span>'
     +   '<b id="islFoot"></b>'
     /* v4.10.4（站主第 7 条）：学期倒计时直接落在班级岛右下角，
        不额外占一块地方。没填「学期结束」时这块整个不出现。 */
@@ -11496,62 +11499,12 @@ function islFmt(text){
 }
 
 function islandBanner(){
-  var host = document.getElementById('islBannerRow');
-  if(!host || !ISLAND) return;
-  var tomorrow = islShowTomorrow();
-  var t = islandToday(tomorrow ? 1 : 0);
+  /* v4.25.4（站主）：主界面班级岛不再显示今日事项横幅，只保留时间/天气/周数/学期与课表入口。
+     这里只维护底部的日期与周数；保留空函数供 islandTick / 旧调用点安全调用。 */
+  if(!ISLAND) return;
   var footL = document.getElementById('islFootL');
   var foot = document.getElementById('islFoot');
-  /* 21 点后才出现「看今天 / 看明天」的切换按钮：不加高度，跟标签同一行 */
-  var sw = islIsNight()
-    ? '<button type="button" class="isl-switch" onclick="event.stopPropagation();islSwitchView()">'
-      + (tomorrow ? '看今天' : '看明天') + '</button>'
-    : '';
-  var tagRow = function(tag){
-    /* v4.25.2：标签旁加「课表」小按钮，点开今日课表 / 本周课表 / 作息时间 */
-    return '<span class="tag-row"><span class="tag">' + tag + '</span>' + sw
-      + '<button type="button" class="isl-tt-btn" onclick="event.stopPropagation();islTtOpen()">课表</button></span>';
-  };
-
-  if(t.kind === 'holiday'){
-    host.innerHTML = '<div class="island-banner hol">'
-      + tagRow(tomorrow ? (t.firstDay ? '明天放假' : '明日放假')
-                        : (t.startTonight ? '假期开始' : (t.firstDay ? '今天放假' : '放假中')))
-      + '<span class="txt" id="islHolTxt">' + islHolText(t) + '</span>'
-      + '</div>';
-    islBindPhoto(host);
-    if(footL) footL.textContent = '假期';
-    if(foot) foot.textContent = islandWeekNo();
-    return;
-  }
-
-  if(t.kind === 'off'){
-    host.innerHTML = '<div class="island-banner hol">'
-      + tagRow(tomorrow ? '明天' : '今天')
-      + '<span class="txt"><b>' + esc(t.label) + '</b>' + (t.text ? '　' + esc(t.text) : '') + '</span>'
-      + '</div>';
-    islBindPhoto(host);
-    if(footL) footL.textContent = '放假';
-    if(foot) foot.textContent = islandWeekNo();
-    return;
-  }
-
-  var txt = t.text || '今天没有安排';
-  var cam = ISLAND.photo
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
-    : '';
-  var cls = 'txt' + (t.bold === true ? ' bold' : (t.bold === false ? ' soft' : ''))
-    + (t.center === false ? ' left' : '');
-  host.innerHTML = '<div class="island-banner' + (ISLAND.photo ? ' can-photo' : '')
-    + (t.center === false ? ' left-align' : '') + '"'
-    + (ISLAND.photo ? ' title="点击查看照片"' : '') + '>'
-    + tagRow((tomorrow ? '明日事项' : '今日事项') + cam)
-    + (t.soon ? '<span class="isl-soon">' + esc(t.soon) + '</span>' : '')
-    + '<span class="' + cls + '"' + (t.size ? ' style="font-size:' + t.size + 'px"' : '') + '>'
-    +   islFmt(txt) + '</span>'
-    + '</div>';
-  islBindPhoto(host);
-  var vd = t.date || new Date();
+  var vd = new Date();
   if(footL) footL.textContent = ISLAND_DOW_CN[islandDayKey(vd)] + ' ' + (vd.getMonth() + 1) + '/' + vd.getDate();
   if(foot) foot.textContent = islandWeekNo();
 }

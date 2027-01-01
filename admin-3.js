@@ -3234,6 +3234,27 @@ function loadReleases(){
  * ⚠️ 加新版本时：在这里追加一条，同时在 index.html/admin.html 升 SITE_VERSION。
  * ========================================================================= */
 var REL_BUILTIN = [
+  { version: '4.25.4', date: '2027-01-01', type: 'feat', title: '插件功能归入控制页与课表合并维护', items: [
+      '控制页自动化动作支持搜索（下拉与动作清单均可筛选），动作清单新增批量一键补充：每行「后缀 | 名称 | 说明」，可直接粘贴 Markdown 表格行（首尾竖线、反引号、表头与分隔行自动处理），自动跳过已存在项，补充后统一保存',
+      '通知与文件下发增加提醒说明：普通提醒只在下课后通知（设置指定执行时间则按时间通知），需要立即通知时选择紧急提醒',
+      '最近指令新增刷新按钮，列表显示通知正文内容，避免已执行却仍显示待回执',
+      '通知与文件下发的标题只包含职务（管理员 / 班主任 / 语文老师等），不再拼接姓名；操作者记录仍保留姓名',
+      '后台插件分组三个页面（远程指令 / 班级岛同步 / 控制页入口）全部迁入控制页：远程指令接入状态并入最近指令标签，新增管理员「班级岛同步」标签，控制页入口由老师二维码与入口设置标签承担；后台不再保留插件分组',
+      '后台「班级岛」与「课表时间表」合并为一页，通过页内子标签切换；课表页注明线上存储位置：Neon 数据库 site_settings 表的 timetable 键（JSON，含 rev 与 updatedAt）',
+      '课表保存接口支持管理员会话或插件令牌（X-Plugin-Token / X-Timetable-Token / Bearer），本地插件与线上页面均可修改，rev 乐观锁冲突返回 409',
+      '首页班级岛不再显示今日事项横幅，保留时间 / 天气 / 周数 / 学期与「课表」入口（桌面信息块、手机信息条均可打开）',
+      '控制页移除通知音频附件直链功能，保留重复提醒；服务端仍兼容既有 audio 字段',
+      '版本号升至 4.25.4，缓存参数 v=4254'
+    ], pub: [
+      { cat: '界面', text: '控制页支持搜索与批量补充自动化动作' },
+      { cat: '体验', text: '最近指令可刷新并显示通知正文' },
+      { cat: '体验', text: '通知标题只显示职务，不显示姓名' },
+      { cat: '界面', text: '插件功能统一迁入控制页' },
+      { cat: '界面', text: '班级岛与课表时间表合并为一页' },
+      { cat: '班级', text: '首页班级岛移除今日事项，保留课表入口' },
+      { cat: '体验', text: '控制页移除音频附件并提示普通与紧急提醒规则' },
+      { cat: '体验', text: '课表支持班级电脑与线上页面同时修改' }
+    ] },
   { version: '4.25.3', date: '2027-01-01', type: 'fix', title: '修复控制页通知与文件下发被跨域拦截', items: [
       '修复控制页通知与文件下发失败：/api/commands 的跨域预检未放行控制页身份头（X-Control-Role / X-Control-Subject / X-Control-Name），浏览器端老师发送被拦截',
       '控制页二维码选身份后不再做凭证校验，行为不变；插件拉取指令仍放行任意来源',
@@ -9923,7 +9944,7 @@ function ttRowHead(i, extra) {
 
 function paintTimetable() {
   if (!TT) return;
-  var h = '';
+  var h = (typeof islSubNav === 'function' ? islSubNav() : '');
   h += '<div class="toolbar" style="background:var(--panel)">'
     + '<div style="flex:1;min-width:0">'
     +   '<b style="font-size:.92rem">课表与时间表</b>'
@@ -10060,8 +10081,10 @@ function paintTimetable() {
   }
   h += '</div></section>';
 
-  h += '<p class="muted" style="font-size:.74rem;text-align:center;margin:18px 0 0">'
-    + '接口：<span class="mono">GET https://api.classsite.dpdns.org/api/timetable</span>（公开读，含按东八区算好的今日课表 today）'
+  h += '<p class="muted" style="font-size:.74rem;text-align:center;margin:18px 0 0;line-height:1.8">'
+    + '线上存储：Neon 数据库 <span class="mono">site_settings</span> 表的 <span class="mono">timetable</span> 键（JSON，含 rev 与 updatedAt）<br>'
+    + '接口：<span class="mono">GET https://api.classsite.dpdns.org/api/timetable</span>（公开读，含按东八区算好的今日课表 today）；'
+    + '保存由本页管理员或本地插件（插件令牌）调用 <span class="mono">POST /api/timetable?action=save</span> 完成'
     + '</p>';
 
   $('view').innerHTML = h;

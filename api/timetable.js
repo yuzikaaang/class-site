@@ -15,15 +15,17 @@
  *
  * 接口：
  *   GET  /api/timetable                公开：整份课表 + 服务端按东八区算好的 today
- *   POST /api/timetable?action=save    管理员：保存整份课表（rev 冲突 409）
+ *   POST /api/timetable?action=save    管理员会话或插件令牌：保存整份课表（rev 冲突 409）
  *
  * 读接口同时给首页班级岛弹窗与插件 / 大屏使用：
  *   today = { date, dow, cells:[{ period, name, start, end, subject|null, overridden }] }
  * ========================================================================= */
 
 import { getSql, getSiteSetting, setSiteSetting } from './_lib/db.js';
+import { getEnv } from './_lib/env.js';
+import { listSecrets } from './_lib/secrets-store.js';
 import {
-  cors, handlePreflight, ok, fail, body, requireUser, audit,
+  cors, handlePreflight, ok, fail, body, currentUser, audit,
 } from './_lib/http.js';
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -37,6 +39,56 @@ const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const DEFAULT_COLOR = '#b45309';
 
 function p2(n) { return String(n).padStart(2, '0'); }
+
+/* v4.25.4：课表属于类集控数据，本地插件（插件令牌）与线上管理员都可修改 */
+function safeEq(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+async function pluginTokenCandidates(req) {
+  const out = [];
+  const push = (v) => { const s = String(v || '').trim(); if (s && !out.includes(s)) out.push(s); };
+  push(getEnv('COMMANDS_READ_TOKEN'));
+  push(getEnv('TIMETABLE_TOKEN'));
+  push(getEnv('SNAPSHOT_TOKEN'));
+  try {
+    const data = await listSecrets(req);
+    const map = {};
+    for (const s of (data.secrets || [])) {
+      if (s && s.name && typeof s.value === 'string' && !/^【/.test(s.value)) map[s.name] = s.value;
+    }
+    push(map.COMMANDS_READ_TOKEN);
+    push(map.TIMETABLE_TOKEN);
+    push(map.SNAPSHOT_TOKEN);
+  } catch (e) { /* 令牌库读不到按未配置处理 */ }
+  return out;
+}
+function presentedToken(req) {
+  const h = (req && req.headers) || {};
+  const authz = String(h.authorization || '').trim();
+  const m = /^Bearer\s+(.+)$/i.exec(authz);
+  return (m ? m[1].trim() : '') || String(h['x-plugin-token'] || '').trim() || String(h['x-timetable-token'] || '').trim();
+}
+/** 返回 { ok, actorId, via }；管理员会话或插件令牌均可 */
+async function resolveWriter(req) {
+  let u = null;
+  try { u = await currentUser(req); } catch (e) { u = null; }
+  if (u) {
+    if (u.role !== 'admin') return { error: '只有管理员能改课表', status: 403 };
+    return { ok: true, actorId: u.id, via: 'admin' };
+  }
+  const tok = presentedToken(req);
+  if (tok) {
+    const list = await pluginTokenCandidates(req);
+    for (const cand of list) {
+      if (safeEq(tok, cand)) return { ok: true, actorId: null, via: 'plugin' };
+    }
+    return { error: '插件令牌无效', status: 401 };
+  }
+  return { error: '请先登录管理员账号，或提供插件令牌', status: 401 };
+}
 
 /** 截断到 n 个字（按码点）并去首尾空白；不是字符串时按空串 */
 function txt(v, n) {
@@ -176,9 +228,8 @@ export default async function handler(req, res) {
     }
 
     if (method === 'POST' && action === 'save') {
-      const u = await requireUser(req, res);
-      if (!u) return;
-      if (u.role !== 'admin') return fail(res, 403, '只有管理员能改课表');
+      const who = await resolveWriter(req);
+      if (!who.ok) return fail(res, who.status, who.error);
       const b = await body(req);
       const n = normalize(b && b.timetable ? b.timetable : (b || {}));
       if (n.error) return fail(res, 400, n.error);
@@ -198,10 +249,11 @@ export default async function handler(req, res) {
       next.rev = cur.rev + 1;
       next.updatedAt = new Date().toISOString();
       await setSiteSetting(sql, 'timetable', next);
-      await audit(u.id, 'timetable.save', 'site_setting', 0,
-        '节次 ' + next.periods.length + ' / 科目 ' + next.subjects.length
-        + ' / 临时调整 ' + next.overrides.length + ' / rev ' + next.rev);
-      return ok(res, { timetable: next, today: todayOf(next) });
+      await audit(who.actorId, 'timetable.save', 'site_setting', 0,
+        (who.via === 'plugin' ? '[插件令牌] ' : '') + '节次 ' + next.periods.length
+        + ' / 科目 ' + next.subjects.length + ' / 临时调整 ' + next.overrides.length
+        + ' / rev ' + next.rev);
+      return ok(res, { timetable: next, today: todayOf(next), savedBy: who.via });
     }
 
     return fail(res, 404, '未知的 action：' + (action || '(空)'));
