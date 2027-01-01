@@ -1,30 +1,35 @@
 /* ============================================================================
- * /api/control —— 插件控制页（独立页面）的服务端接口（v4.25.0）
+ * /api/control —— 插件控制页（独立页面）的服务端接口（v4.25.0 / v4.25.1）
  * ----------------------------------------------------------------------------
- * 站主 2027-01-01 要求：
+ * 站主 2027-01-01 要求（v4.25.0）：
  *   · 插件控制页做成独立页面（control.html），不并入后台；
- *   · 进入前须选择身份：管理员 / 班主任 / 语数英物化生科任老师；
- *   · 班主任与科任老师只能通过站主分享的二维码扫码进入（二维码含老师凭证）；
+ *   · 进入前须选择身份：管理员 / 班主任 / 科任老师；
  *   · 网站后台可设置「跳转页面」（控制页入口），只对管理员显示、放在班级事务栏；
  *   · 控制页不设返回网站入口。
  *
+ * 站主 2027-01-01 午后修正（v4.25.1）：
+ *   · 班主任与科任老师不做身份校验（站主只把二维码发给信任的老师），去掉老师凭证；
+ *   · 科任老师学科为语文、数学、英语、化学、生物（物理老师即班主任，不再单列）；
+ *   · 新增「自动化动作清单」（site_control.data.actions），控制页可直接点选动作；
+ *   · 操作者身份由控制页选择的身份决定，写入指令 created_by / 通知标题。
+ *
  * 接口一览（路径 /api/control）：
- *   GET  ?action=public            公开    控制页入口设置 { enabled, url }（不含老师凭证）
- *   POST ?action=gate              公开    校验老师二维码凭证 { key }
- *   GET  ?action=config            管理员  入口设置 + 老师凭证（用于生成二维码）
+ *   GET  ?action=public            公开    控制页入口设置与动作清单 { entry, actions }
+ *   GET  ?action=config            管理员  入口设置 + 动作清单 + 学科名单
  *   POST ?action=config            管理员  保存入口设置 { enabled?, url? }
- *   POST ?action=rotate-key        管理员  重置老师凭证（旧二维码失效）
- *   GET  ?action=templates         管理员/老师凭证  通知模板列表
- *   POST ?action=template-save     管理员/老师凭证  保存通知模板 { id?, name, payload }
- *   POST ?action=template-delete   管理员/老师凭证  删除通知模板 { id }
+ *   POST ?action=actions-save      管理员  保存动作清单 { actions:[{suffix,label,desc}] }
+ *   GET  ?action=templates         管理员/老师  通知模板列表
+ *   POST ?action=template-save     管理员/老师  保存通知模板 { id?, name, payload }
+ *   POST ?action=template-delete   管理员/老师  删除通知模板 { id }
  *
  * 存储：Neon 两张小表（见 schema.sql 与 ensureSchema 两路径；SCHEMA_VER 4.25.0）
- *   site_control            单行（id = 1）{ teacherKey, entry:{ enabled, url } }
+ *   site_control            单行（id = 1）{ entry:{ enabled, url }, actions:[…] }
  *   site_notice_templates   通知模板（name / payload / created_by / 时间）
  *
- * 鉴权：管理员沿用站点会话（requireAdmin）；老师凭证放在请求头 X-Control-Key
- *   （不是账号密码，也不复用插件令牌）；老师身份随请求头 X-Control-Role /
- *   X-Control-Subject / X-Control-Name 上报，仅用于记录操作者，服务端校验凭证本身。
+ * 鉴权：管理员沿用站点会话（Bearer）；老师身份由控制页在请求头带
+ *   X-Control-Role（headteacher / subject）、X-Control-Subject、X-Control-Name
+ *   （中文用 encodeURIComponent，服务端解码还原）。按站主要求不做凭证校验，
+ *   只用于记录操作者；服务端只校验字段格式与长度。
  * ========================================================================= */
 
 import { getSql, jsonCol } from './_lib/db.js';
@@ -33,9 +38,16 @@ import {
 } from './_lib/http.js';
 import { normNotice, clen } from './_lib/notice.js';
 
-/* 科任老师科目：语、数、英、物、化、生（按物化生选科补齐物理） */
-export const SUBJECTS = ['语文', '数学', '英语', '物理', '化学', '生物'];
+/* 科任老师科目（v4.25.1：去掉物理——物理老师即班主任） */
+export const SUBJECTS = ['语文', '数学', '英语', '化学', '生物'];
 const DEFAULT_ENTRY = { enabled: true, url: './control.html' };
+const ACTION_MAX = 30;
+const ACTION_SUFFIX_RE = /^[A-Za-z0-9_-]{1,64}$/;
+/* 内置动作：ClassIsland 插件直接处理的两个保留后缀（无需在自动化里绑定） */
+export const DEFAULT_ACTIONS = [
+  { suffix: 'open_class_site', label: '打开班级网站', desc: '最大化打开已安装的班级站应用' },
+  { suffix: 'open_class_site_big', label: '打开大屏模式', desc: '最大化打开班级站大屏模式' },
+];
 const ENTRY_TTL = 30000;
 let _entryCache = null;
 let _entryCacheAt = 0;
@@ -55,19 +67,6 @@ function iso8(v) {
   const d = v === null || v === undefined ? new Date() : (v instanceof Date ? v : toDate(v));
   if (!d) return null;
   return new Date(d.getTime() + 8 * 3600000).toISOString().slice(0, 19) + '+08:00';
-}
-function safeEq(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r ^= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
-}
-function newTeacherKey() {
-  const buf = new Uint8Array(16);
-  crypto.getRandomValues(buf);
-  let hex = '';
-  for (let i = 0; i < buf.length; i++) hex += pad2(buf[i].toString(16));
-  return 'ctrl_' + hex;
 }
 function newTemplateId(now) {
   const d = new Date((now || Date.now()) + 8 * 3600000);
@@ -90,7 +89,36 @@ export function safeEntryUrl(raw) {
   return '';
 }
 
-/** 读取控制页配置；createIfMissing=true 时缺行或缺老师凭证会补写（仅管理端动作调用） */
+/**
+ * 动作清单归一化：1–30 项，每项 { suffix, label, desc }。
+ * suffix 必须满足 [A-Za-z0-9_-]{1,64}；label ≤ 30 字；desc ≤ 60 字；后缀去重。
+ */
+export function normActions(raw) {
+  if (!Array.isArray(raw)) return { error: '动作清单格式不正确' };
+  if (raw.length > ACTION_MAX) return { error: '动作清单最多 ' + ACTION_MAX + ' 项' };
+  const out = [];
+  const seen = {};
+  for (let i = 0; i < raw.length; i++) {
+    const it = raw[i] || {};
+    const suffix = String(it.suffix == null ? '' : it.suffix).trim();
+    if (!ACTION_SUFFIX_RE.test(suffix)) {
+      return { error: '第 ' + (i + 1) + ' 项自动化后缀只允许字母、数字、下划线与连字符，长度 1–64' };
+    }
+    const key = suffix.toLowerCase();
+    if (seen[key]) continue;
+    seen[key] = 1;
+    const label = String(it.label == null ? '' : it.label).trim() || suffix;
+    if (clen(label) > 30) return { error: '第 ' + (i + 1) + ' 项动作名称最多 30 个字' };
+    const desc = String(it.desc == null ? '' : it.desc).trim();
+    if (clen(desc) > 60) return { error: '第 ' + (i + 1) + ' 项动作说明最多 60 个字' };
+    const one = { suffix, label };
+    if (desc) one.desc = desc;
+    out.push(one);
+  }
+  return { actions: out };
+}
+
+/** 读取控制页配置；createIfMissing=true 时缺行会补写默认值（仅管理端动作调用） */
 export async function getControlConfig(createIfMissing) {
   await ensureSchema();
   const sql = getSql();
@@ -100,21 +128,26 @@ export async function getControlConfig(createIfMissing) {
   } catch (e) { rows = []; }
   const data = rows.length ? (jsonCol(rows[0].data) || {}) : {};
   const rawEntry = (data.entry && typeof data.entry === 'object' && !Array.isArray(data.entry)) ? data.entry : null;
-  let teacherKey = typeof data.teacherKey === 'string' ? data.teacherKey : '';
-  let entry = {
+  const entry = {
     enabled: rawEntry ? rawEntry.enabled !== false : true,
     url: rawEntry ? (safeEntryUrl(rawEntry.url) || DEFAULT_ENTRY.url) : DEFAULT_ENTRY.url,
   };
+  let actions = DEFAULT_ACTIONS;
   let dirty = !rawEntry;
-  if (!teacherKey && createIfMissing) { teacherKey = newTeacherKey(); dirty = true; }
+  if (Array.isArray(data.actions)) {
+    const na = normActions(data.actions);
+    if (!na.error) actions = na.actions;
+  } else {
+    dirty = true;
+  }
   if (createIfMissing && dirty) {
     await sql`
       insert into site_control (id, data, updated_at)
-      values (1, ${JSON.stringify({ teacherKey, entry })}::jsonb, now())
+      values (1, ${JSON.stringify({ entry, actions })}::jsonb, now())
       on conflict (id) do update set data = excluded.data, updated_at = now()
     `;
   }
-  return { entry, teacherKey };
+  return { entry, actions };
 }
 
 async function writeControlRow(sql, obj) {
@@ -140,52 +173,59 @@ export async function getControlEntry() {
   }
 }
 
+/** 公开动作清单（控制页老师身份需要读取，用于下拉选择） */
+export async function getControlActions() {
+  try {
+    const c = await getControlConfig(false);
+    return c.actions;
+  } catch (e) {
+    return DEFAULT_ACTIONS;
+  }
+}
+
 /* ============================================================================
- * 操作者鉴权：管理员会话 或 老师凭证（供 /api/commands 的新建 / 列表 / 撤销共用）
+ * 操作者鉴权（/api/commands 新建 / 列表 / 撤销与模板共用）
+ *   · 管理员：Authorization: Bearer <会话>，服务端校验管理员身份；
+ *   · 老师：请求头 X-Control-Role + X-Control-Name（+ X-Control-Subject），
+ *     v4.25.1 起不再校验凭证（站主只把二维码发给信任的老师）。
  * ========================================================================= */
 export async function requireControlActor(req, res) {
   const hdrs = (req && req.headers) || {};
   const authz = String(hdrs.authorization || '').trim();
-  let authUser = null;
   if (authz) {
+    let authUser = null;
     try { authUser = await currentUser(req); } catch (e) { authUser = null; }
-    if (authUser && authUser.role === 'admin') {
-      return { id: authUser.id, username: String(authUser.username || '管理员'), actor: 'admin' };
-    }
-  }
-  const key = String(hdrs['x-control-key'] || '').trim();
-  if (!key && authz) {
-    /* 带了登录头但会话无效 → 401；会话有效但不是管理员 → 403 */
     if (!authUser) { fail(res, 401, '未登录或登录已过期，请重新登录'); return null; }
-    fail(res, 403, '需要管理员权限');
-    return null;
+    if (authUser.role !== 'admin') { fail(res, 403, '需要管理员权限'); return null; }
+    return {
+      id: authUser.id,
+      username: String(authUser.displayName || authUser.username || '管理员'),
+      actor: 'admin',
+    };
   }
-  if (key) {
-    let cfg = null;
-    try { cfg = await getControlConfig(false); } catch (e) { cfg = null; }
-    if (cfg && cfg.teacherKey && safeEq(key, cfg.teacherKey)) {
-      /* 请求头只允许 ISO-8859-1 字符，中文身份与姓名在前端用 encodeURIComponent 编码 */
-      const dec = (v) => { const t = String(v == null ? '' : v).trim(); try { return decodeURIComponent(t); } catch (e) { return t; } };
-      const role = dec(hdrs['x-control-role']);
-      const subject = dec(hdrs['x-control-subject']);
-      const name = Array.from(dec(hdrs['x-control-name'])).slice(0, 20).join('');
-      let label = '科任老师';
-      if (role === 'headteacher') label = '班主任';
-      else if (role === 'subject' && SUBJECTS.includes(subject)) label = subject + '老师';
-      const who = label + (name ? '·' + name : '');
-      return { id: null, username: who, actor: 'teacher' };
-    }
-    fail(res, 403, '控制页凭证无效，请重新扫码进入');
-    return null;
+  /* 请求头只允许 ISO-8859-1 字符，中文身份与姓名由前端 encodeURIComponent 编码 */
+  const dec = (v) => {
+    const t = String(v == null ? '' : v).trim();
+    try { return decodeURIComponent(t); } catch (e) { return t; }
+  };
+  const role = dec(hdrs['x-control-role']).toLowerCase();
+  const subject = dec(hdrs['x-control-subject']);
+  const name = Array.from(dec(hdrs['x-control-name'])).slice(0, 20).join('').replace(/[·【】\r\n\t]/g, '').trim();
+  if (role === 'headteacher' || role === 'subject') {
+    let label = '科任老师';
+    if (role === 'headteacher') label = '班主任';
+    else if (SUBJECTS.includes(subject)) label = subject + '老师';
+    return { id: null, username: label + (name ? '·' + name : ''), actor: 'teacher' };
   }
-  fail(res, 401, '未登录或登录已过期，请重新登录');
+  fail(res, 401, '请先选择身份');
   return null;
 }
 
 /* ---------------- 各动作 ---------------- */
-async function getPublicEntry(req, res) {
+async function getPublic(req, res) {
   const entry = await getControlEntry();
-  return ok(res, { entry });
+  const actions = await getControlActions();
+  return ok(res, { entry, actions });
 }
 
 async function getConfig(req, res) {
@@ -194,7 +234,7 @@ async function getConfig(req, res) {
   const cfg = await getControlConfig(true);
   _entryCache = cfg.entry;
   _entryCacheAt = Date.now();
-  return ok(res, { entry: cfg.entry, teacherKey: cfg.teacherKey, subjects: SUBJECTS });
+  return ok(res, { entry: cfg.entry, actions: cfg.actions, subjects: SUBJECTS });
 }
 
 async function setConfig(req, res) {
@@ -211,31 +251,22 @@ async function setConfig(req, res) {
     entry.url = u;
   }
   const sql = getSql();
-  await writeControlRow(sql, { teacherKey: cfg.teacherKey, entry });
+  await writeControlRow(sql, { entry, actions: cfg.actions });
   await audit(me.id, 'control.set_entry', 'site_control', '1', JSON.stringify(entry));
   return ok(res, { entry });
 }
 
-async function rotateKey(req, res) {
+async function saveActions(req, res) {
   const me = await requireAdmin(req, res);
   if (!me) return;
-  const cfg = await getControlConfig(true);
-  const teacherKey = newTeacherKey();
-  const sql = getSql();
-  await writeControlRow(sql, { teacherKey, entry: cfg.entry });
-  await audit(me.id, 'control.rotate_key', 'site_control', '1', '重置老师二维码凭证');
-  return ok(res, { teacherKey });
-}
-
-async function gate(req, res) {
   const b = (await body(req)) || {};
-  const key = String(b.key || '').trim();
-  let cfg = null;
-  try { cfg = await getControlConfig(false); } catch (e) { cfg = null; }
-  if (!cfg || !cfg.teacherKey || !key || !safeEq(key, cfg.teacherKey)) {
-    return fail(res, 403, '二维码无效或已失效');
-  }
-  return ok(res, { gate: true });
+  const norm = normActions(b.actions);
+  if (norm.error) return fail(res, 400, norm.error);
+  const cfg = await getControlConfig(true);
+  const sql = getSql();
+  await writeControlRow(sql, { entry: cfg.entry, actions: norm.actions });
+  await audit(me.id, 'control.set_actions', 'site_control', '1', '动作清单 ' + norm.actions.length + ' 项');
+  return ok(res, { actions: norm.actions });
 }
 
 /* ---------------- 通知模板（B9 模板入库） ---------------- */
@@ -273,9 +304,13 @@ async function saveTemplate(req, res) {
   if (clen(name) > 30) return fail(res, 400, '模板名称最多 30 个字');
   const norm = normNotice(b.payload);
   if (norm.error) return fail(res, 400, norm.error);
+  /* 标题由发送时按操作者身份生成，模板里不保存标题、发送者与朗读文字 */
+  const tplPayload = { ...norm.payload };
+  delete tplPayload.title;
+  delete tplPayload.speakText;
   await ensureSchema();
   const sql = getSql();
-  const payloadJson = JSON.stringify(norm.payload);
+  const payloadJson = JSON.stringify(tplPayload);
   const idRaw = String(b.id || '').trim();
   if (idRaw) {
     const hit = await sql`select id from site_notice_templates where id = ${idRaw} limit 1`;
@@ -332,11 +367,10 @@ export default async function handler(req, res) {
   cors(req, res);
 
   try {
-    if (method === 'GET' && action === 'public') return await getPublicEntry(req, res);
+    if (method === 'GET' && action === 'public') return await getPublic(req, res);
     if (method === 'GET' && action === 'config') return await getConfig(req, res);
     if (method === 'POST' && action === 'config') return await setConfig(req, res);
-    if (method === 'POST' && action === 'rotate-key') return await rotateKey(req, res);
-    if (method === 'POST' && action === 'gate') return await gate(req, res);
+    if (method === 'POST' && action === 'actions-save') return await saveActions(req, res);
     if (method === 'GET' && action === 'templates') return await listTemplates(req, res);
     if (method === 'POST' && action === 'template-save') return await saveTemplate(req, res);
     if (method === 'POST' && action === 'template-delete') return await deleteTemplate(req, res);

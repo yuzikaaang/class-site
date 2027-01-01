@@ -6,6 +6,11 @@
  *   · /api/control 保存通知模板要用（同一套口径）
  *   两个接口共用一份校验，避免「控制页能保存、发送时被拒」这类漂移。
  *
+ * v4.25.1：
+ *   · 通知标题由服务端统一生成「【身份】发来一条【定时/即时】消息」，不再让发送者手填；
+ *   · 去掉 sender 字段（身份已在标题里）；voice 默认 both；
+ *   · 新增 composeNoticeTitle / composeSpeakText（标题与正文一起朗读）。
+ *
  * v4.25.0 通知拓展（V5 块 2）：
  *   repeat —— { count: 1–10, intervalMin: 1–120 }，服务端按次数展开成多条 notice 指令
  *             （插件端无需改动即可按 executeAt 依次弹出；payload 带 index 标明第几次）
@@ -108,25 +113,47 @@ function normAudio(raw) {
 }
 
 /**
+ * 通知标题（服务端统一生成，v4.25.1）：
+ *   【身份】发来一条【定时/即时】消息
+ * 身份最多占 8 个字（标题整体上限 20 字），超长时截断身份。
+ */
+export function composeNoticeTitle(who, scheduled) {
+  let w = String(who == null ? '' : who).replace(/[【】\r\n\t]/g, '').trim() || '班级站';
+  const arr = Array.from(w);
+  if (arr.length > 8) w = arr.slice(0, 8).join('');
+  return '【' + w + '】发来一条' + (scheduled ? '【定时】' : '【即时】') + '消息';
+}
+
+/** 朗读文字：标题与正文连起来读（上限 500 字，与插件口径一致；无正文时只读标题） */
+export function composeSpeakText(title, content) {
+  const t = String(title == null ? '' : title).trim();
+  const c = String(content == null ? '' : content).trim();
+  const full = t && c ? (t + '，' + c) : (t || c);
+  const arr = Array.from(full);
+  return arr.length > 500 ? arr.slice(0, 500).join('') : full;
+}
+
+/**
  * notice 负载归一化（唯一裁判）。
  * 成功返回 { payload }，失败返回 { error }。
+ * v4.25.1：title 可缺省（发通知时由服务端生成）；sender 不再写入；
+ *   content 必填（1–500 字）；voice 缺省为 both（标题和正文都朗读）。
  */
 export function normNotice(p) {
   if (!p || typeof p !== 'object') return bad('notice.payload 格式不正确');
   const title = String(p.title == null ? '' : p.title).trim();
-  if (clen(title) < 1) return bad('通知标题不能为空');
-  if (clen(title) > 20) return bad('通知标题最多 20 个字');
+  if (title && clen(title) > 20) return bad('通知标题最多 20 个字');
   const content = String(p.content == null ? '' : p.content);
+  if (clen(content.trim()) < 1) return bad('通知正文不能为空');
   if (clen(content) > 500) return bad('通知正文最多 500 个字');
   const type = String(p.type == null || p.type === '' ? 'notice' : p.type).toLowerCase();
   if (type !== 'notice' && type !== 'urgent') return bad('通知类型只能是 notice 或 urgent');
-  const sender = String(p.sender == null ? '' : p.sender).trim() || '班级站';
-  if (clen(sender) > 20) return bad('发送者最多 20 个字');
-  const voice = String(p.voice == null || p.voice === '' ? 'none' : p.voice).toLowerCase();
+  const voice = String(p.voice == null || p.voice === '' ? 'both' : p.voice).toLowerCase();
   if (voice !== 'none' && voice !== 'speech' && voice !== 'both') {
     return bad('语音方式只能是 none、speech 或 both');
   }
-  const out = { title, content, type, sender, voice };
+  const out = { content, type, voice };
+  if (title) out.title = title;
   if (p.speakText !== undefined && p.speakText !== null && String(p.speakText) !== '') {
     const st = String(p.speakText);
     if (clen(st) > 500) return bad('播报文字最多 500 个字');

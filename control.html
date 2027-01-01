@@ -36,7 +36,7 @@ h1{font-size:24px;margin:8px 0 4px;font-weight:800;letter-spacing:-.01em}
 }
 .inp:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(180,83,9,.12)}
 textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 @media(max-width:420px){.row2{grid-template-columns:1fr}}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -49,6 +49,7 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
 .btn-soft{background:var(--primary-soft);color:var(--primary);border-color:#f3dfc8}
 .btn-sm{padding:7px 11px;font-size:13px;width:auto;border-radius:9px;font-weight:600}
 .btn-danger{background:#fff;color:var(--danger);border-color:#f3c9c9}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .roles{display:flex;flex-wrap:wrap;gap:9px;margin:4px 0 14px}
 .role{
   flex:1 1 28%;min-width:96px;padding:13px 10px;border-radius:12px;border:1px solid var(--line);
@@ -62,6 +63,7 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
 .alert-warn{background:#fff7ed;border:1px solid #f5d4a8;color:#8a4b08}
 .alert-err{background:#fef2f2;border:1px solid #f3c9c9;color:#9b1c1c}
 .alert-info{background:#eff6ff;border:1px solid #cfe0fb;color:#1e40af}
+.alert-ok{background:#ecfdf3;border:1px solid #b9e6c9;color:#166534}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
 .top .who{font-size:13px;color:var(--muted);margin-top:2px}
 .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;vertical-align:middle}
@@ -97,7 +99,7 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .modal{position:fixed;inset:0;background:rgba(30,22,16,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
 .modal.show{display:flex}
-.modal-box{background:#fff;border-radius:16px;padding:18px;width:min(92vw,400px);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.modal-box{background:#fff;border-radius:16px;padding:18px;width:min(92vw,400px);box-shadow:0 18px 50px rgba(0,0,0,.25);max-height:86vh;overflow:auto}
 .modal-box h3{margin:0 0 10px;font-size:16px}
 .modal-ft{display:flex;gap:9px;margin-top:14px}
 .modal-ft .btn{flex:1}
@@ -107,6 +109,20 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
 .tpl-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .tpl-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:13.5px}
 .tpl-item b{flex:1;font-weight:600;word-break:break-word}
+.title-preview{background:#fffaf3;border:1px dashed #e6cfb4;border-radius:11px;padding:10px 12px;font-size:13.5px;margin:0 0 12px;word-break:break-word}
+.title-preview b{font-weight:750}
+details.more{margin:4px 0 12px;border:1px solid var(--line);border-radius:11px;padding:8px 12px;background:#fffdf9}
+details.more summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--muted);outline:none}
+details.more[open] summary{margin-bottom:8px}
+.dropzone{border:1px dashed #d9c7b2;border-radius:12px;padding:16px 12px;text-align:center;background:#fffaf3;font-size:13px;color:var(--muted);line-height:1.7}
+.dropzone.on{border-color:var(--primary);background:var(--primary-soft)}
+.file-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.file-item{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:11px;padding:9px 10px;background:#fff}
+.file-item .fi-main{flex:1;min-width:150px}
+.file-item .fi-meta{font-size:11.5px;color:var(--muted);margin-top:3px;word-break:break-all}
+.preview-box img,.preview-box video{max-width:100%;border-radius:10px;display:block;margin:0 auto}
+.preview-box audio{width:100%}
+.preview-box pre{white-space:pre-wrap;word-break:break-word;font-size:13px;background:#faf7f3;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:52vh;overflow:auto}
 .foot{text-align:center;color:#a59483;font-size:12px;margin-top:26px;line-height:1.7}
 </style>
 </head>
@@ -127,7 +143,16 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     </div>
   </div>
 </div>
-<script src="./qrcode.js?v=4250"></script>
+<div class="modal" id="pvModal" role="dialog" aria-modal="true">
+  <div class="modal-box" style="width:min(92vw,520px)">
+    <h3 id="pvTitle">文件预览</h3>
+    <div class="preview-box" id="pvBody"></div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="ctlPvClose()">关闭</button>
+    </div>
+  </div>
+</div>
+<script src="./qrcode.js?v=4251"></script>
 <script>
 (function(){
   'use strict';
@@ -137,30 +162,36 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     : API_BASE_DEFAULT.replace(/\/+$/, '');
   var API_ROOT = API_BASE + '/api';
   var AUTH_KEY = 'cls_auth';
-  var SUBJECTS = ['语文','数学','英语','物理','化学','生物'];
+  /* v4.25.1：物理老师即班主任，科任老师只列五科 */
+  var SUBJECTS = ['语文','数学','英语','化学','生物'];
   var ROLE_NAME = { admin:'管理员', headteacher:'班主任', subject:'科任老师' };
+  var FILE_MAX_ITEM = 24 * 1024 * 1024;
+  var FILE_MAX_COUNT = 10;
+  var FILE_MAX_TOTAL = 200 * 1024 * 1024;
+  var FILE_TTL_DAYS = 7;
 
   var S = {
     view: 'gate',
-    key: '',
-    keyValid: false,
-    keyError: '',
-    keyChecking: false,
     role: '',
     subject: '',
     name: '',
     auth: { token: '', user: null },
     entry: { enabled: true, url: './control.html' },
-    teacherKey: '',
+    actions: [],
     templates: [],
     cmds: [],
     consoleReady: false,
     loading: false,
+    loadError: '',
     tplId: '',
+    qrRole: 'headteacher',
     form: {
-      title:'', content:'', type:'notice', sender:'班级站', voice:'none', speakText:'',
+      content:'', type:'notice', voice:'both', when:'', at:'',
       repCount:'1', repInterval:'5', audioUrl:'', audioName:'', audioSizeMb:'', audioSec:''
-    }
+    },
+    actForm: { suffix: '', label: '', when: '', at: '' },
+    actNew: { suffix: '', label: '', desc: '' },
+    fileForm: { noticeTitle: '', when: '', at: '', items: [], uploading: false, progress: '' }
   };
 
   function esc(s){
@@ -194,9 +225,8 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     if(S.role === 'admin' && S.auth.token){
       headers['Authorization'] = 'Bearer ' + S.auth.token;
     }else if(S.role === 'headteacher' || S.role === 'subject'){
-      headers['X-Control-Key'] = S.key;
+      /* v4.25.1：不再携带老师凭证，只上报所选身份与姓名（中文统一百分号编码） */
       headers['X-Control-Role'] = S.role;
-      /* 请求头不能带中文，学科与姓名统一百分号编码，服务端解码还原 */
       if(S.role === 'subject' && S.subject) headers['X-Control-Subject'] = encodeURIComponent(S.subject);
       if(S.name) headers['X-Control-Name'] = encodeURIComponent(S.name);
     }
@@ -221,14 +251,43 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
   }
   function whoLabel(){
     if(S.role === 'admin') return String((S.auth.user && (S.auth.user.displayName || S.auth.user.username)) || '管理员');
-    if(S.role === 'headteacher') return '班主任' + (S.name ? ' · ' + S.name : '');
-    if(S.role === 'subject') return (S.subject ? S.subject + '老师' : '科任老师') + (S.name ? ' · ' + S.name : '');
+    if(S.role === 'headteacher') return '班主任' + (S.name ? '·' + S.name : '');
+    if(S.role === 'subject') return (S.subject ? S.subject + '老师' : '科任老师') + (S.name ? '·' + S.name : '');
     return '';
+  }
+  /* 标题里的身份最多 8 个字（整条标题上限 20 字，与服务端 composeNoticeTitle 一致） */
+  function titleWho(){
+    var w = whoLabel().replace(/[【】\r\n\t]/g, '');
+    var arr = Array.from(w);
+    return arr.length > 8 ? arr.slice(0, 8).join('') : w;
+  }
+  function titlePreview(scheduled){
+    return '【' + titleWho() + '】发来一条【' + (scheduled ? '定时' : '即时') + '】消息';
   }
   function tagClass(){
     if(S.role === 'admin') return 'tag-admin';
     if(S.role === 'headteacher') return 'tag-head';
     return 'tag-sub';
+  }
+  function setMsg(id, text, isErr){
+    var el = $(id);
+    if(!el) return;
+    el.textContent = String(text || '');
+    el.className = 'msg' + (isErr ? ' err' : (text ? ' ok' : ''));
+  }
+  function fmtBytes(n){
+    n = Number(n) || 0;
+    if(n < 1024) return n + ' B';
+    if(n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(2) + ' MB';
+  }
+  function localIso(v){
+    v = String(v || '').trim();
+    if(!v) return '';
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return '';
+    if(v.length === 16) return v + ':00+08:00';
+    if(v.length === 19) return v + '+08:00';
+    return v + '+08:00';
   }
 
   /* ======================== 身份选择门 ======================== */
@@ -237,21 +296,9 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     h += '<div class="brandline"><i></i><span>班级信息建设站 · 插件控制页</span></div>';
     h += '<h1>选择身份</h1>';
     h += '<p class="sub">选择对应身份后进入控制台</p>';
-    if(S.keyChecking){
-      h += '<div class="alert alert-info">正在验证二维码凭证…</div>';
-    }else if(S.key){
-      if(S.keyValid){
-        h += '<div class="alert alert-info">二维码凭证有效，可选择班主任或科任老师身份。</div>';
-      }else{
-        h += '<div class="alert alert-err">' + esc(S.keyError || '二维码无效或已失效') + '，请向管理员获取新的二维码。</div>';
-      }
-    }
     h += '<div class="card">';
     h += '<div class="field"><label>身份</label><div class="roles">';
-    var canAdmin = isAdminAuth() || !S.key;
-    if(canAdmin){
-      h += '<button type="button" class="role' + (S.role === 'admin' ? ' on' : '') + '" onclick="ctlPickRole(\'admin\')">管理员</button>';
-    }
+    h += '<button type="button" class="role' + (S.role === 'admin' ? ' on' : '') + '" onclick="ctlPickRole(\'admin\')">管理员</button>';
     h += '<button type="button" class="role' + (S.role === 'headteacher' ? ' on' : '') + '" onclick="ctlPickRole(\'headteacher\')">班主任</button>';
     h += '<button type="button" class="role' + (S.role === 'subject' ? ' on' : '') + '" onclick="ctlPickRole(\'subject\')">科任老师</button>';
     h += '</div></div>';
@@ -272,37 +319,21 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
         h += '<div class="alert alert-warn">需先在班级站登录管理员账号，再打开本页选择管理员身份。</div>';
       }
     }else if(S.role){
-      if(S.key && S.keyValid){
-        h += '<div class="field"><label for="ctlName">姓名（1–20 字）</label>'
-          + ' <input class="inp" id="ctlName" maxlength="20" placeholder="请输入姓名" value="' + esc(S.name) + '" oninput="ctlNameInput(this.value)"></div>';
-        if(S.role === 'subject' && !S.subject){
-          h += '<div class="alert alert-warn">请选择任教学科。</div>';
-        }
-      }else{
-        h += '<div class="alert alert-warn">班主任与科任老师须扫描站主分享的二维码进入。</div>';
+      h += '<div class="field"><label for="ctlName">姓名（可不填，仅用于通知署名）</label>'
+        + '<input class="inp" id="ctlName" maxlength="20" placeholder="如：张三" value="' + esc(S.name) + '" oninput="ctlNameInput(this.value)"></div>';
+      if(S.role === 'subject' && !S.subject){
+        h += '<div class="alert alert-warn">请选择任教学科。</div>';
       }
     }
     h += '<button type="button" class="btn" id="ctlEnterBtn" onclick="ctlEnter()">进入控制台</button>';
     h += '</div>';
-    h += '<p class="foot">本页仅用于班级电脑插件的通知管理</p>';
+    h += '<p class="foot">本页用于班级电脑插件的通知、文件与自动化动作管理</p>';
     $('app').innerHTML = h;
   }
 
-  function ctlPickRole(role){
-    if(role === 'admin' && !isAdminAuth() && S.key && !S.keyValid){
-      // 无管理员登录态时仍允许选择，进入时给出提示
-    }
-    S.role = role;
-    if(role !== 'subject') S.subject = '';
-    paint();
-  }
-  function ctlPickSubject(sj){
-    S.subject = sj;
-    paint();
-  }
-  function ctlNameInput(v){
-    S.name = String(v || '');
-  }
+  function ctlPickRole(role){ S.role = role; if(role !== 'subject') S.subject = ''; paint(); }
+  function ctlPickSubject(sj){ S.subject = sj; paint(); }
+  function ctlNameInput(v){ S.name = String(v || ''); }
   function ctlEnter(){
     if(!S.role){ toast('请先选择身份'); return; }
     if(S.role === 'admin'){
@@ -316,17 +347,15 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
       });
       return;
     }
-    if(!S.key || !S.keyValid){ toast('请扫描站主分享的二维码进入'); return; }
     if(S.role === 'subject' && !S.subject){ toast('请选择任教学科'); return; }
-    var nm = String(S.name || '').trim();
-    if(!nm){ toast('请输入姓名'); return; }
-    S.name = nm;
+    S.name = String(S.name || '').trim();
     enterConsole();
   }
   function enterConsole(){
     S.view = 'console';
     S.consoleReady = false;
     S.loading = true;
+    S.loadError = '';
     paint();
     loadConsole();
   }
@@ -338,20 +367,26 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     S.consoleReady = false;
     S.templates = [];
     S.cmds = [];
+    S.loadError = '';
     paint();
   }
 
   /* ======================== 控制台 ======================== */
   function loadConsole(){
     var ps = [api('/commands?action=list'), api('/control?action=templates')];
-    if(S.role === 'admin') ps.push(api('/control?action=config'));
+    if(S.role !== 'admin') ps.push(api('/control?action=public'));
+    else ps.push(api('/control?action=config'));
     Promise.all(ps).then(function(res){
       S.cmds = (res[0] && res[0].commands) || [];
       S.templates = (res[1] && res[1].templates) || [];
-      if(res[2]){
-        S.entry = res[2].entry || S.entry;
-        S.teacherKey = String(res[2].teacherKey || '');
+      if(S.role === 'admin'){
+        S.entry = (res[2] && res[2].entry) || S.entry;
+        S.actions = (res[2] && res[2].actions) || [];
+      }else{
+        S.entry = (res[2] && res[2].entry) || S.entry;
+        S.actions = (res[2] && res[2].actions) || [];
       }
+      if(S.actions.length && !S.actForm.suffix) S.actForm.suffix = S.actions[0].suffix;
       S.loading = false;
       S.consoleReady = true;
       paint();
@@ -365,12 +400,9 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
 
   function applyTemplatePayload(p){
     p = p || {};
-    S.form.title = p.title || '';
     S.form.content = p.content || '';
     S.form.type = p.type === 'urgent' ? 'urgent' : 'notice';
-    S.form.sender = p.sender || '班级站';
-    S.form.voice = p.voice || 'none';
-    S.form.speakText = p.speakText || '';
+    S.form.voice = p.voice || 'both';
     S.form.repCount = p.repeat && p.repeat.count ? String(p.repeat.count) : '1';
     S.form.repInterval = p.repeat && p.repeat.intervalMin ? String(p.repeat.intervalMin) : '5';
     if(p.audio && p.audio.url){
@@ -383,17 +415,15 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     }
   }
 
-  function buildPayloadFromForm(){
+  function buildNoticePayload(){
     var f = S.form;
+    var content = String(f.content || '');
+    if(!content.trim()) throw new Error('请填写通知正文');
     var payload = {
-      title: String(f.title || '').trim(),
-      content: String(f.content || ''),
+      content: content,
       type: f.type === 'urgent' ? 'urgent' : 'notice',
-      sender: String(f.sender || '').trim() || '班级站',
-      voice: f.voice || 'none'
+      voice: f.voice || 'both'
     };
-    var st = String(f.speakText || '').trim();
-    if(st) payload.speakText = st;
     var rc = Number(f.repCount);
     var ri = Number(f.repInterval);
     if(!isFinite(rc) || Math.floor(rc) !== rc || rc < 1 || rc > 10) throw new Error('重复次数须为 1–10 的整数');
@@ -417,6 +447,13 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     return payload;
   }
 
+  function buildExecuteAt(when, at){
+    if(when !== 'later') return { ok: true, iso: '' };
+    var iso = localIso(at);
+    if(!iso) return { ok: false, error: '请选择执行时间' };
+    return { ok: true, iso: iso };
+  }
+
   function renderConsole(){
     if(S.loading || !S.consoleReady){
       $('app').innerHTML = '<div class="top"><div><h1>插件控制台</h1>'
@@ -435,6 +472,7 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
 
     /* ① 发送通知 */
     var f = S.form;
+    var noticeScheduled = f.when === 'later' && !!localIso(f.at);
     h += '<div class="card">';
     h += '<h2>发送通知</h2>';
     h += '<div class="tplrow">';
@@ -453,38 +491,44 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
       for(var tl = 0; tl < S.templates.length; tl++){
         var tt = S.templates[tl];
         h += '<div class="tpl-item"><b>' + esc(tt.name) + '</b>'
-          + '<span class="meta" style="color:var(--muted);font-size:11.5px">' + esc(tt.createdBy || '') + '</span>'
+          + '<span style="color:var(--muted);font-size:11.5px">' + esc(tt.createdBy || '') + '</span>'
           + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlDeleteTemplate(\'' + esc(tt.id) + '\')">删除</button></div>';
       }
       h += '</div>';
     }
-    h += '<div class="field"><label for="fTitle">通知标题（必填，最多 20 字）</label>'
-      + '<input class="inp" id="fTitle" maxlength="20" placeholder="如：早读提醒" value="' + esc(f.title) + '" oninput="ctlForm(\'title\', this.value)"></div>';
-    h += '<div class="field"><label for="fContent">通知正文（最多 500 字）</label>'
-      + '<textarea class="inp" id="fContent" maxlength="500" placeholder="插件弹窗显示的正文" oninput="ctlForm(\'content\', this.value)">' + esc(f.content) + '</textarea></div>';
+    h += '<div class="title-preview" id="titlePreviewBox">标题（自动生成）<b>' + esc(titlePreview(noticeScheduled)) + '</b></div>';
+    h += '<div class="field"><label for="fContent">通知正文（必填，最多 500 字）</label>'
+      + '<textarea class="inp" id="fContent" maxlength="500" placeholder="插件弹窗显示并朗读的正文" oninput="ctlForm(\'content\', this.value)">' + esc(f.content) + '</textarea></div>';
     h += '<div class="row2">';
     h += '<div class="field"><label for="fType">提醒类型</label><select class="inp" id="fType" onchange="ctlForm(\'type\', this.value)">'
       + '<option value="notice"' + (f.type !== 'urgent' ? ' selected' : '') + '>普通提醒</option>'
       + '<option value="urgent"' + (f.type === 'urgent' ? ' selected' : '') + '>紧急提醒</option></select></div>';
-    h += '<div class="field"><label for="fSender">发送者（最多 20 字）</label>'
-      + '<input class="inp" id="fSender" maxlength="20" value="' + esc(f.sender) + '" oninput="ctlForm(\'sender\', this.value)"></div>';
-    h += '</div>';
-    h += '<div class="row2">';
     h += '<div class="field"><label for="fVoice">语音播报</label><select class="inp" id="fVoice" onchange="ctlForm(\'voice\', this.value)">'
-      + '<option value="none"' + (f.voice === 'none' ? ' selected' : '') + '>不朗读</option>'
+      + '<option value="both"' + (f.voice === 'both' ? ' selected' : '') + '>弹窗并朗读</option>'
       + '<option value="speech"' + (f.voice === 'speech' ? ' selected' : '') + '>仅朗读</option>'
-      + '<option value="both"' + (f.voice === 'both' ? ' selected' : '') + '>弹窗并朗读</option></select></div>';
-    h += '<div class="field"><label for="fSpeak">播报文字（可选，最多 500 字）</label>'
-      + '<input class="inp" id="fSpeak" maxlength="500" placeholder="留空则朗读正文" value="' + esc(f.speakText) + '" oninput="ctlForm(\'speakText\', this.value)"></div>';
+      + '<option value="none"' + (f.voice === 'none' ? ' selected' : '') + '>只弹窗不朗读</option></select></div>';
     h += '</div>';
+    h += '<p class="hint" style="margin:-6px 0 12px">朗读内容为标题与正文全文，由班级电脑插件执行。</p>';
+    h += '<div class="row2">';
+    h += '<div class="field"><label for="fWhen">执行时间</label><select class="inp" id="fWhen" onchange="ctlForm(\'when\', this.value)">'
+      + '<option value=""' + (f.when !== 'later' ? ' selected' : '') + '>立即发送</option>'
+      + '<option value="later"' + (f.when === 'later' ? ' selected' : '') + '>指定时间</option></select></div>';
+    if(f.when === 'later'){
+      h += '<div class="field"><label for="fAt">指定执行时间</label>'
+        + '<input class="inp" id="fAt" type="datetime-local" value="' + esc(f.at) + '" oninput="ctlForm(\'at\', this.value)"></div>';
+    }
+    h += '</div>';
+    if(f.when === 'later'){
+      h += '<p class="hint" style="margin:-6px 0 12px">执行时间须在当前时间至未来 7 天内。</p>';
+    }
+    h += '<details class="more"><summary>重复提醒与音频附件（可选）</summary>';
     h += '<div class="row2">';
     h += '<div class="field"><label for="fRepCount">重复次数（1–10）</label>'
       + '<input class="inp" id="fRepCount" type="number" min="1" max="10" step="1" value="' + esc(f.repCount) + '" oninput="ctlForm(\'repCount\', this.value)"></div>';
     h += '<div class="field"><label for="fRepInterval">重复间隔（分钟，1–120）</label>'
       + '<input class="inp" id="fRepInterval" type="number" min="1" max="120" step="1" value="' + esc(f.repInterval) + '" oninput="ctlForm(\'repInterval\', this.value)"></div>';
     h += '</div>';
-    h += '<p class="hint" style="margin:-4px 0 12px">重复次数大于 1 时按间隔依次再次提醒；最后一次执行时间须在未来 7 天内。</p>';
-
+    h += '<p class="hint" style="margin:-4px 0 12px">重复次数大于 1 时按间隔再次提醒；最后一次执行时间须在未来 7 天内。</p>';
     h += '<div class="field"><label for="fAudioUrl">音频附件直链（可选）</label>'
       + '<input class="inp" id="fAudioUrl" placeholder="https://api.classsite.dpdns.org/…" value="' + esc(f.audioUrl) + '" onchange="ctlAudioUrl(this.value)"></div>';
     if(f.audioUrl){
@@ -500,31 +544,145 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
       h += '<div class="field" style="display:flex;align-items:flex-end"><button type="button" class="btn btn-ghost btn-sm" style="width:100%" onclick="ctlAudioProbe()">读取音频时长</button></div>';
       h += '</div>';
     }
-    h += '<p class="hint" style="margin:-4px 0 10px">音频须为 https 直链且域名为 api.classsite.dpdns.org，大小不超过 5MB、时长不超过 30 秒。</p>';
+    h += '<p class="hint" style="margin:-4px 0 4px">音频须为 https 直链且域名为 api.classsite.dpdns.org，大小不超过 5MB、时长不超过 30 秒。</p>';
+    h += '</details>';
     h += '<button type="button" class="btn" id="ctlSendBtn" onclick="ctlSend()">发送通知</button>';
     h += '<div class="msg" id="sendMsg"></div>';
     h += '</div>';
 
-    /* ② 最近指令 */
+    /* ② 文件下发 */
+    var ff = S.fileForm;
+    h += '<div class="card" id="fileCard">';
+    h += '<h2>文件下发</h2>';
+    h += '<p class="hint" style="margin-top:0">上传多个文件后下发，班级电脑插件直接下载到本地 Downloads 目录，无需打开网页。单个不超过 24MB，最多 10 个，合计不超过 200MB；文件保留 ' + FILE_TTL_DAYS + ' 天。</p>';
+    h += '<div class="dropzone" id="dropZone" ondragover="ctlDropOver(event)" ondragleave="ctlDropLeave(event)" ondrop="ctlFileDrop(event)">'
+      + '<div>将文件拖到此处，或点击下方按钮选择</div>'
+      + '<div style="margin-top:8px"><label for="filePick" class="btn btn-soft btn-sm" style="display:inline-flex;cursor:pointer">选择文件（可多选）</label></div>'
+      + '<input type="file" id="filePick" multiple style="display:none" onchange="ctlFilePick(this.files)"></div>';
+    if(ff.items.length){
+      h += '<div class="file-list">';
+      for(var fi = 0; fi < ff.items.length; fi++){
+        var it = ff.items[fi];
+        h += '<div class="file-item">';
+        h += '<div class="fi-main"><input class="inp" maxlength="120" value="' + esc(it.name) + '" placeholder="文件名" oninput="ctlFileName(' + fi + ', this.value)">'
+          + '<div class="fi-meta">' + esc(fmtBytes(it.size)) + (it.type ? ' · ' + esc(it.type) : '') + '</div></div>';
+        h += '<button type="button" class="btn btn-ghost btn-sm" onclick="ctlFilePreview(' + fi + ')">预览</button>';
+        h += '<button type="button" class="btn btn-danger btn-sm" onclick="ctlFileRemove(' + fi + ')">移除</button>';
+        h += '</div>';
+      }
+      h += '</div>';
+    }
+    h += '<div class="row2" style="margin-top:12px">';
+    h += '<div class="field"><label for="fileTitle">提醒标题（可选，20 字内）</label>'
+      + '<input class="inp" id="fileTitle" maxlength="20" placeholder="留空则显示默认标题" value="' + esc(ff.noticeTitle) + '" oninput="ctlFileForm(\'noticeTitle\', this.value)"></div>';
+    h += '<div class="field"><label for="fileWhen">执行时间</label><select class="inp" id="fileWhen" onchange="ctlFileForm(\'when\', this.value)">'
+      + '<option value=""' + (ff.when !== 'later' ? ' selected' : '') + '>立即下发</option>'
+      + '<option value="later"' + (ff.when === 'later' ? ' selected' : '') + '>指定时间</option></select></div>';
+    h += '</div>';
+    if(ff.when === 'later'){
+      h += '<div class="field"><label for="fileAt">指定下发时间</label>'
+        + '<input class="inp" id="fileAt" type="datetime-local" value="' + esc(ff.at) + '" oninput="ctlFileForm(\'at\', this.value)"></div>';
+    }
+    h += '<button type="button" class="btn" id="fileSendBtn" onclick="ctlFileSend()"' + (ff.uploading ? ' disabled' : '') + '>'
+      + (ff.uploading ? '上传中…' : '上传并下发') + '</button>';
+    h += '<div class="msg" id="fileMsg"></div>';
+    h += '</div>';
+
+    /* ③ 自动化动作 */
+    var af = S.actForm;
+    h += '<div class="card">';
+    h += '<h2>自动化动作</h2>';
+    h += '<p class="hint" style="margin-top:0">选择班级电脑 ClassIsland 已绑定的自动化动作下发；「打开班级网站」「打开大屏模式」为插件内置动作，无需绑定。其他动作由管理员在「动作清单」中维护，后缀须与 ClassIsland 自动化里「调用 Uri 时」的后缀一致。</p>';
+    h += '<div class="field"><label for="actSel">动作</label><select class="inp" id="actSel" onchange="ctlActSelect(this.value)">';
+    var matched = false;
+    for(var ai = 0; ai < S.actions.length; ai++){
+      var ac = S.actions[ai];
+      var on = af.suffix === ac.suffix;
+      if(on) matched = true;
+      h += '<option value="' + esc(ac.suffix) + '"' + (on ? ' selected' : '') + '>' + esc(ac.label || ac.suffix) + '（' + esc(ac.suffix) + '）</option>';
+    }
+    h += '<option value="__custom"' + (!matched && af.suffix ? ' selected' : '') + '>自定义后缀…</option>';
+    h += '</select></div>';
+    if(!matched || !af.suffix){
+      h += '<div class="field"><label for="actCustom">自定义自动化后缀</label>'
+        + '<input class="inp" id="actCustom" maxlength="64" placeholder="如：morning-mode" value="' + esc(af.suffix) + '" oninput="ctlActCustom(this.value)"></div>';
+    }
+    if(af.suffix){
+      var curAct = null;
+      for(var ax = 0; ax < S.actions.length; ax++){ if(S.actions[ax].suffix === af.suffix){ curAct = S.actions[ax]; } }
+      if(curAct && curAct.desc) h += '<div class="alert alert-info">' + esc(curAct.desc) + '</div>';
+    }
+    if(!S.actions.length && !af.suffix){
+      h += '<div class="alert alert-warn">暂无可选动作，可在下方填写自定义后缀，或请管理员在控制台维护动作清单。</div>';
+    }
+    h += '<div class="field"><label for="actLabel">动作名称（可选，最多 40 字）</label>'
+      + '<input class="inp" id="actLabel" maxlength="40" placeholder="如：开启早读模式" value="' + esc(af.label) + '" oninput="ctlActLabel(this.value)"></div>';
+    h += '<div class="row2">';
+    h += '<div class="field"><label for="actWhen">执行时间</label><select class="inp" id="actWhen" onchange="ctlActWhen(this.value)">'
+      + '<option value=""' + (af.when !== 'later' ? ' selected' : '') + '>立即执行</option>'
+      + '<option value="later"' + (af.when === 'later' ? ' selected' : '') + '>指定时间</option></select></div>';
+    if(af.when === 'later'){
+      h += '<div class="field"><label for="actAt">指定执行时间</label>'
+        + '<input class="inp" id="actAt" type="datetime-local" value="' + esc(af.at) + '" oninput="ctlActAt(this.value)"></div>';
+    }
+    h += '</div>';
+    h += '<button type="button" class="btn" id="actSendBtn" onclick="ctlActSend()">发送动作</button>';
+    h += '<div class="msg" id="actMsg"></div>';
+    h += '</div>';
+
+    /* ④ 最近指令 */
     h += '<div class="card"><h2>最近指令</h2><div id="cmdList"></div></div>';
 
-    /* ③ 管理员区 */
+    /* ⑤ 管理员区 */
     if(S.role === 'admin'){
       h += '<div class="card"><h2>老师入口二维码</h2>';
-      if(S.teacherKey){
-        var qurl = location.origin + location.pathname + '?key=' + encodeURIComponent(S.teacherKey);
-        var qimg = '';
-        try{ qimg = qrDataUrl(qurl); }catch(e){ qimg = ''; }
-        h += '<div class="qrbox">' + (qimg ? '<img src="' + qimg + '" alt="老师入口二维码">' : '<div class="alert alert-warn">二维码生成失败，请复制下方链接使用。</div>') + '</div>';
-        h += '<div class="qrtxt">' + esc(qurl) + '</div>';
-        h += '<div class="row2" style="margin-bottom:12px">'
-          + '<button type="button" class="btn btn-soft btn-sm" style="width:100%" onclick="ctlCopyLink()">复制二维码链接</button>'
-          + '<button type="button" class="btn btn-danger btn-sm" style="width:100%" onclick="ctlRotateKey()">重置二维码</button></div>';
-        h += '<p class="hint">班主任与科任老师扫码进入；重置后原二维码立即失效。</p>';
-      }else{
-        h += '<div class="alert alert-warn">暂未获取老师凭证，请点击下方按钮重新加载。</div>';
+      h += '<div class="field"><label for="qrRole">扫码后进入的身份</label><select class="inp" id="qrRole" onchange="ctlQrPick(this.value)">';
+      h += '<option value="headteacher"' + (S.qrRole === 'headteacher' ? ' selected' : '') + '>班主任</option>';
+      for(var qi = 0; qi < SUBJECTS.length; qi++){
+        var qs = SUBJECTS[qi];
+        h += '<option value="subject:' + esc(qs) + '"' + (S.qrRole === 'subject:' + qs ? ' selected' : '') + '>' + esc(qs) + '老师</option>';
       }
+      h += '</select></div>';
+      var qurl = qrUrl();
+      var qimg = '';
+      try{ qimg = qrDataUrl(qurl); }catch(e){ qimg = ''; }
+      h += '<div class="qrbox">' + (qimg ? '<img src="' + qimg + '" alt="老师入口二维码">' : '<div class="alert alert-warn">二维码生成失败，请复制下方链接使用。</div>') + '</div>';
+      h += '<div class="qrtxt">' + esc(qurl) + '</div>';
+      h += '<div class="btn-row" style="margin-bottom:12px">'
+        + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlCopyLink()">复制入口链接</button>'
+        + (qimg ? '<button type="button" class="btn btn-soft btn-sm" onclick="ctlSaveQr()">保存二维码</button>' : '')
+        + '</div>';
+      h += '<p class="hint">把对应身份的二维码发给信任的老师，扫码后自动选中该身份进入控制页。控制页不做凭证校验。</p>';
       h += '<div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" style="width:100%" onclick="loadConsole()">刷新二维码与模板</button></div>';
+      h += '</div>';
+
+      h += '<div class="card"><h2>动作清单</h2>';
+      h += '<p class="hint" style="margin-top:0">控制页「自动化动作」下拉的内容。后缀须与 ClassIsland 自动化里「调用 Uri 时」绑定的后缀一致；名称与说明可自定。</p>';
+      if(!S.actions.length){
+        h += '<div class="alert alert-warn">暂无动作，可在下方添加。</div>';
+      }else{
+        h += '<div class="file-list">';
+        for(var mi = 0; mi < S.actions.length; mi++){
+          var ma = S.actions[mi];
+          h += '<div class="file-item">';
+          h += '<div class="fi-main">'
+            + '<input class="inp" maxlength="30" value="' + esc(ma.label || '') + '" placeholder="动作名称" oninput="ctlActEdit(' + mi + ',\'label\',this.value)">'
+            + '<input class="inp" style="margin-top:6px" maxlength="64" value="' + esc(ma.suffix || '') + '" placeholder="自动化后缀" oninput="ctlActEdit(' + mi + ',\'suffix\',this.value)">'
+            + '<input class="inp" style="margin-top:6px" maxlength="60" value="' + esc(ma.desc || '') + '" placeholder="说明（可选）" oninput="ctlActEdit(' + mi + ',\'desc\',this.value)">'
+            + '</div>'
+            + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlActDel(' + mi + ')">删除</button>'
+            + '</div>';
+        }
+        h += '</div>';
+      }
+      h += '<div class="field" style="margin-top:12px"><label>新增动作</label>'
+        + '<input class="inp" id="actNewSuffix" maxlength="64" placeholder="自动化后缀，如 morning-mode" value="' + esc(S.actNew.suffix) + '" oninput="ctlActNewInput(\'suffix\', this.value)">'
+        + '<input class="inp" style="margin-top:6px" id="actNewLabel" maxlength="30" placeholder="动作名称，如 开启早读模式" value="' + esc(S.actNew.label) + '" oninput="ctlActNewInput(\'label\', this.value)">'
+        + '<input class="inp" style="margin-top:6px" id="actNewDesc" maxlength="60" placeholder="说明（可选）" value="' + esc(S.actNew.desc) + '" oninput="ctlActNewInput(\'desc\', this.value)">'
+        + '</div>';
+      h += '<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" onclick="ctlActAdd()">添加动作</button>'
+        + '<button type="button" class="btn btn-sm" onclick="ctlActSave()">保存动作清单</button></div>';
+      h += '<div class="msg" id="actMgrMsg"></div>';
       h += '</div>';
 
       h += '<div class="card"><h2>班级事务栏入口设置</h2>';
@@ -594,10 +752,12 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
       if(p.audio) s += ' · 含音频';
       return s;
     }
-    if(c.kind === 'action') return String(p.uriSuffix || '');
+    if(c.kind === 'action') return String(p.uriSuffix || '') + (p.label ? ' · ' + p.label : '');
     if(c.kind === 'file'){
       var n = (p.files && p.files.length) || 0;
-      return n + ' 个文件' + (p.noticeTitle ? ' · ' + p.noticeTitle : '');
+      var names = '';
+      if(p.files && p.files.length) names = ' · ' + p.files.map(function(x){ return x.fileName; }).join('、');
+      return n + ' 个文件' + (p.noticeTitle ? ' · ' + p.noticeTitle : '') + names;
     }
     return '';
   }
@@ -614,9 +774,17 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     return s;
   }
 
-  /* ======================== 表单交互 ======================== */
+  /* ======================== 通知表单交互 ======================== */
   function ctlForm(k, v){
     S.form[k] = String(v == null ? '' : v);
+    if(k === 'when') paint();
+    else if(k === 'at') refreshTitlePreview();
+  }
+  function refreshTitlePreview(){
+    var el = $('titlePreviewBox');
+    if(!el) return;
+    var scheduled = S.form.when === 'later' && !!localIso(S.form.at);
+    el.innerHTML = '标题（自动生成）<b>' + esc(titlePreview(scheduled)) + '</b>';
   }
   function ctlAudioUrl(v){
     S.form.audioUrl = String(v || '').trim();
@@ -647,32 +815,30 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
       a.src = u;
     }catch(e){ if(manual) toast('音频时长读取失败，请手动填写'); }
   }
-  function setMsg(id, text, isErr){
-    var el = $(id);
-    if(!el) return;
-    el.textContent = String(text || '');
-    el.className = 'msg' + (isErr ? ' err' : (text ? ' ok' : ''));
-  }
 
   function ctlSend(){
     setMsg('sendMsg', '', false);
     var payload;
     try{
-      payload = buildPayloadFromForm();
+      payload = buildNoticePayload();
     }catch(e){
       setMsg('sendMsg', e.message, true);
       return;
     }
-    if(!payload.title){ setMsg('sendMsg', '请填写通知标题', true); return; }
+    var when = buildExecuteAt(S.form.when, S.form.at);
+    if(!when.ok){ setMsg('sendMsg', when.error, true); return; }
+    var body = { kind: 'notice', payload: payload };
+    if(when.iso) body.executeAt = when.iso;
     var btn = $('ctlSendBtn');
     if(btn){ btn.disabled = true; btn.textContent = '发送中…'; }
-    api('/commands', { method: 'POST', body: { kind: 'notice', payload: payload } }).then(function(j){
+    api('/commands', { method: 'POST', body: body }).then(function(j){
       if(btn){ btn.disabled = false; btn.textContent = '发送通知'; }
       var n = (j && j.count) || 1;
       toast(n > 1 ? ('已创建 ' + n + ' 条指令') : '通知已发送');
-      S.form.title = ''; S.form.content = ''; S.form.speakText = '';
+      S.form.content = '';
       S.form.repCount = '1'; S.form.repInterval = '5';
       S.form.audioUrl = ''; S.form.audioName = ''; S.form.audioSizeMb = ''; S.form.audioSec = '';
+      S.form.when = ''; S.form.at = '';
       loadConsole();
     }).catch(function(e){
       if(btn){ btn.disabled = false; btn.textContent = '发送通知'; }
@@ -683,8 +849,6 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
   /* 模板 */
   function ctlTplSelect(id){
     S.tplId = String(id || '');
-    if(!S.tplId) return;
-    // 选中即预览套用需点击按钮；此处仅记录选择
   }
   function ctlTplApply(){
     if(!S.tplId){ toast('请先在下拉框选择模板'); return; }
@@ -715,12 +879,11 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     if(!name){ $('tplNameMsg').textContent = '请输入模板名称'; return; }
     var payload;
     try{
-      payload = buildPayloadFromForm();
+      payload = buildNoticePayload();
     }catch(e){
       $('tplNameMsg').textContent = e.message;
       return;
     }
-    if(!payload.title){ $('tplNameMsg').textContent = '请先填写通知标题'; return; }
     api('/control?action=template-save', { method: 'POST', body: { name: name, payload: payload } }).then(function(){
       ctlTplModalClose();
       toast('模板已保存');
@@ -738,34 +901,296 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
     }).catch(function(e){ toast(e && e.message ? e.message : '删除失败'); });
   }
 
-  /* 撤销 */
-  function ctlCancel(id){
-    if(!id) return;
-    if(!confirm('确定撤销该指令吗？撤销后插件不再执行。')) return;
-    api('/commands?action=cancel', { method: 'POST', body: { id: id } }).then(function(){
-      toast('指令已撤销');
-      loadConsole();
-    }).catch(function(e){ toast(e && e.message ? e.message : '撤销失败'); });
+  /* ======================== 文件下发 ======================== */
+  function ctlDropOver(e){ e.preventDefault(); var d = $('dropZone'); if(d) d.className = 'dropzone on'; }
+  function ctlDropLeave(e){ e.preventDefault(); var d = $('dropZone'); if(d) d.className = 'dropzone'; }
+  function ctlFileDrop(e){
+    e.preventDefault();
+    var d = $('dropZone'); if(d) d.className = 'dropzone';
+    if(e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
   }
-
-  /* 管理员：入口设置与二维码 */
-  function ctlEntryEnabled(on){ S.entry.enabled = !!on; }
-  function ctlEntryUrl(v){ S.entry.url = String(v || ''); }
-  function ctlSaveEntry(){
-    setMsg('entryMsg', '', false);
-    var url = String(S.entry.url || '').trim();
-    if(!url){ setMsg('entryMsg', '请填写跳转页面地址', true); return; }
-    api('/control?action=config', { method: 'POST', body: { enabled: S.entry.enabled !== false, url: url } }).then(function(j){
-      if(j && j.entry) S.entry = j.entry;
-      setMsg('entryMsg', '已保存', false);
-      toast('入口设置已保存');
-    }).catch(function(e){
-      setMsg('entryMsg', e && e.message ? e.message : '保存失败', true);
+  function ctlFilePick(list){ addFiles(list); var el = $('filePick'); if(el) el.value = ''; }
+  function addFiles(list){
+    var F = S.fileForm;
+    var arr = [];
+    for(var i = 0; i < list.length; i++) arr.push(list[i]);
+    if(!arr.length) return;
+    var total = 0;
+    for(var k = 0; k < F.items.length; k++) total += F.items[k].size;
+    var rejected = [];
+    for(var j = 0; j < arr.length; j++){
+      var file = arr[j];
+      if(F.items.length >= FILE_MAX_COUNT){ rejected.push('最多 10 个文件'); break; }
+      if(file.size > FILE_MAX_ITEM){ rejected.push(file.name + ' 超过 24MB'); continue; }
+      if(total + file.size > FILE_MAX_TOTAL){ rejected.push(file.name + ' 使合计超过 200MB'); continue; }
+      var url = '';
+      try{ url = URL.createObjectURL(file); }catch(e){ url = ''; }
+      F.items.push({ file: file, name: String(file.name || '未命名文件').slice(0, 120), size: file.size, type: file.type || '', url: url });
+      total += file.size;
+    }
+    if(rejected.length) setMsg('fileMsg', rejected.join('；'), true);
+    else setMsg('fileMsg', '', false);
+    paint();
+  }
+  function ctlFileName(i, v){
+    var F = S.fileForm;
+    if(F.items[i]) F.items[i].name = String(v || '');
+  }
+  function ctlFileRemove(i){
+    var F = S.fileForm;
+    var it = F.items[i];
+    if(!it) return;
+    if(it.url){ try{ URL.revokeObjectURL(it.url); }catch(e){} }
+    F.items.splice(i, 1);
+    paint();
+  }
+  function ctlFilePreview(i){
+    var F = S.fileForm;
+    var it = F.items[i];
+    if(!it) return;
+    if(!it.url){ toast('该文件暂不支持预览'); return; }
+    var t = String(it.type || '').toLowerCase();
+    var body = $('pvBody');
+    var title = $('pvTitle');
+    if(title) title.textContent = '文件预览 · ' + (it.name || '未命名文件');
+    function show(html){ if(body) body.innerHTML = html; var m = $('pvModal'); if(m) m.className = 'modal show'; }
+    if(/^image\//.test(t)){
+      show('<img src="' + it.url + '" alt="图片预览">');
+    }else if(/^audio\//.test(t)){
+      show('<audio controls src="' + it.url + '"></audio>');
+    }else if(/^video\//.test(t)){
+      show('<video controls src="' + it.url + '"></video>');
+    }else if(/^text\//.test(t) || /json|javascript|xml|csv|markdown/.test(t) || /\.(txt|md|csv|json|log|xml|html|css|js)$/i.test(it.name || '')){
+      show('<pre>读取中…</pre>');
+      fetch(it.url).then(function(r){ return r.text(); }).then(function(txt){
+        var pre = document.createElement('pre');
+        pre.textContent = String(txt || '').slice(0, 20000);
+        if(body){ body.innerHTML = ''; body.appendChild(pre); }
+      }).catch(function(){ if(body) body.innerHTML = '<div class="alert alert-err">文本读取失败</div>'; });
+    }else if(/pdf/.test(t) || /\.pdf$/i.test(it.name || '')){
+      show('<iframe src="' + it.url + '" style="width:100%;height:56vh;border:0;border-radius:10px"></iframe>');
+    }else{
+      toast('该类型暂不支持在线预览');
+    }
+  }
+  function ctlPvClose(){
+    var m = $('pvModal');
+    if(m) m.className = 'modal';
+    var body = $('pvBody');
+    if(body) body.innerHTML = '';
+  }
+  function ctlFileForm(k, v){
+    S.fileForm[k] = String(v == null ? '' : v);
+    if(k === 'when') paint();
+  }
+  function uploadOne(item, code, delKey){
+    var q = '?action=upb&ttl=' + FILE_TTL_DAYS + '&owner=' + encodeURIComponent(whoLabel())
+      + '&name=' + encodeURIComponent(item.name || item.file.name)
+      + '&type=' + encodeURIComponent(item.file.type || 'application/octet-stream');
+    if(code) q += '&code=' + encodeURIComponent(code) + '&delKey=' + encodeURIComponent(delKey);
+    return fetch(API_BASE + '/api/files' + q, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: item.file
+    }).then(function(r){
+      return r.text().then(function(t){
+        var j = null;
+        try{ j = JSON.parse(t); }catch(e){}
+        if(!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('上传失败（' + r.status + '）'));
+        return j || {};
+      });
     });
   }
+  function ctlFileSend(){
+    var F = S.fileForm;
+    if(F.uploading) return;
+    setMsg('fileMsg', '', false);
+    if(!F.items.length){ setMsg('fileMsg', '请先选择文件', true); return; }
+    var names = {};
+    for(var i = 0; i < F.items.length; i++){
+      var nm = String(F.items[i].name || '').trim();
+      if(!nm){ setMsg('fileMsg', '第 ' + (i + 1) + ' 个文件名称为空', true); return; }
+      if(names[nm]){ setMsg('fileMsg', '存在同名文件「' + nm + '」，请重命名后再下发', true); return; }
+      names[nm] = 1;
+    }
+    var when = buildExecuteAt(F.when, F.at);
+    if(!when.ok){ setMsg('fileMsg', when.error, true); return; }
+    if(F.items.length > FILE_MAX_COUNT){ setMsg('fileMsg', '最多 10 个文件', true); return; }
+
+    F.uploading = true;
+    F.progress = '准备上传…';
+    paint();
+    var code = '';
+    var delKey = '';
+    var out = [];
+    var total = F.items.length;
+
+    function rollback(){
+      if(!code || !delKey) return;
+      try{
+        fetch(API_BASE + '/api/files?action=del', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: code, delKey: delKey })
+        }).catch(function(){});
+      }catch(e){}
+    }
+
+    function next(idx){
+      if(idx >= F.items.length){
+        var body = { kind: 'file', payload: { files: out } };
+        if(F.noticeTitle.trim()) body.payload.noticeTitle = F.noticeTitle.trim();
+        if(when.iso) body.executeAt = when.iso;
+        F.progress = '正在下发…';
+        var mbEl = $('fileMsg');
+        if(mbEl) mbEl.textContent = F.progress;
+        return api('/commands', { method: 'POST', body: body }).then(function(j){
+          F.uploading = false;
+          F.progress = '';
+          for(var r = 0; r < F.items.length; r++){
+            var u = F.items[r].url;
+            if(u){ try{ URL.revokeObjectURL(u); }catch(e){} }
+          }
+          F.items = [];
+          F.noticeTitle = '';
+          F.when = '';
+          F.at = '';
+          toast((j && j.count ? j.count : 1) + ' 条文件指令已下发');
+          loadConsole();
+        });
+      }
+      var it = F.items[idx];
+      F.progress = '上传中 ' + (idx + 1) + '/' + total + '：' + (it.name || '');
+      var pm = $('fileMsg');
+      if(pm) pm.textContent = F.progress;
+      return uploadOne(it, code, delKey).then(function(j){
+        if(idx === 0){ code = String(j.code || ''); delKey = String(j.delKey || ''); }
+        var itemName = String(j.name || it.name || 'file');
+        out.push({
+          url: API_BASE + '/api/files?code=' + encodeURIComponent(code) + '&id=' + encodeURIComponent(String(j.itemId || '')),
+          fileName: itemName,
+          size: Math.round(Number(j.size) || it.size || 0)
+        });
+        return next(idx + 1);
+      });
+    }
+
+    next(0).catch(function(e){
+      rollback();
+      F.uploading = false;
+      F.progress = '';
+      paint();
+      setMsg('fileMsg', e && e.message ? e.message : '上传或下发失败', true);
+    });
+  }
+
+  /* ======================== 动作下发 ======================== */
+  function ctlActSelect(v){
+    var A = S.actForm;
+    if(v === '__custom'){
+      A.suffix = '';
+      A.label = '';
+      paint();
+      return;
+    }
+    A.suffix = String(v || '');
+    for(var i = 0; i < S.actions.length; i++){
+      if(S.actions[i].suffix === A.suffix){ A.label = S.actions[i].label || ''; break; }
+    }
+    paint();
+  }
+  function ctlActCustom(v){ S.actForm.suffix = String(v || '').trim(); }
+  function ctlActLabel(v){ S.actForm.label = String(v || ''); }
+  function ctlActWhen(v){ S.actForm.when = String(v || ''); paint(); }
+  function ctlActAt(v){ S.actForm.at = String(v || ''); }
+  function ctlActSend(){
+    var A = S.actForm;
+    setMsg('actMsg', '', false);
+    var suffix = String(A.suffix || '').trim();
+    if(!suffix){ setMsg('actMsg', '请选择或填写自动化动作', true); return; }
+    if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)){ setMsg('actMsg', '自动化后缀只允许字母、数字、下划线与连字符，长度 1–64', true); return; }
+    var when = buildExecuteAt(A.when, A.at);
+    if(!when.ok){ setMsg('actMsg', when.error, true); return; }
+    var body = { kind: 'action', payload: { uriSuffix: suffix, label: String(A.label || '').trim() } };
+    if(when.iso) body.executeAt = when.iso;
+    var btn = $('actSendBtn');
+    if(btn){ btn.disabled = true; btn.textContent = '发送中…'; }
+    api('/commands', { method: 'POST', body: body }).then(function(){
+      if(btn){ btn.disabled = false; btn.textContent = '发送动作'; }
+      toast('动作已下发');
+      A.when = ''; A.at = '';
+      loadConsole();
+    }).catch(function(e){
+      if(btn){ btn.disabled = false; btn.textContent = '发送动作'; }
+      setMsg('actMsg', e && e.message ? e.message : '发送失败', true);
+    });
+  }
+
+  /* ======================== 管理员：动作清单 / 二维码 / 入口 ======================== */
+  function ctlActEdit(i, field, v){
+    if(S.actions[i]) S.actions[i][field] = String(v || '');
+  }
+  function ctlActDel(i){
+    S.actions.splice(i, 1);
+    paint();
+  }
+  function ctlActNewInput(k, v){ S.actNew[k] = String(v || ''); }
+  function ctlActAdd(){
+    var suffix = String(S.actNew.suffix || '').trim();
+    var label = String(S.actNew.label || '').trim();
+    var desc = String(S.actNew.desc || '').trim();
+    if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)){ setMsg('actMgrMsg', '自动化后缀只允许字母、数字、下划线与连字符，长度 1–64', true); return; }
+    if(S.actions.length >= 30){ setMsg('actMgrMsg', '动作清单最多 30 项', true); return; }
+    for(var i = 0; i < S.actions.length; i++){
+      if(String(S.actions[i].suffix || '').toLowerCase() === suffix.toLowerCase()){
+        setMsg('actMgrMsg', '该后缀已在清单中', true); return;
+      }
+    }
+    S.actions.push({ suffix: suffix, label: label || suffix, desc: desc });
+    S.actNew = { suffix: '', label: '', desc: '' };
+    setMsg('actMgrMsg', '', false);
+    paint();
+  }
+  function ctlActSave(){
+    setMsg('actMgrMsg', '', false);
+    var list = [];
+    for(var i = 0; i < S.actions.length; i++){
+      var a = S.actions[i] || {};
+      var suffix = String(a.suffix || '').trim();
+      if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)){ setMsg('actMgrMsg', '第 ' + (i + 1) + ' 项后缀不合法', true); return; }
+      var one = { suffix: suffix, label: String(a.label || '').trim() || suffix };
+      if(String(a.desc || '').trim()) one.desc = String(a.desc || '').trim();
+      list.push(one);
+    }
+    api('/control?action=actions-save', { method: 'POST', body: { actions: list } }).then(function(j){
+      S.actions = (j && j.actions) || list;
+      toast('动作清单已保存');
+      paint();
+      setMsg('actMgrMsg', '已保存 ' + S.actions.length + ' 项动作', false);
+    }).catch(function(e){
+      setMsg('actMgrMsg', e && e.message ? e.message : '保存失败', true);
+    });
+  }
+  function ctlQrPick(v){
+    S.qrRole = String(v || 'headteacher');
+    paint();
+  }
+  function qrUrl(){
+    var base = location.origin + location.pathname;
+    if(S.qrRole === 'headteacher') return base + '?role=headteacher';
+    var sj = S.qrRole.indexOf('subject:') === 0 ? S.qrRole.slice(8) : '语文';
+    return base + '?role=subject&subject=' + encodeURIComponent(sj);
+  }
   function ctlCopyLink(){
-    var qurl = location.origin + location.pathname + '?key=' + encodeURIComponent(S.teacherKey || '');
-    copyText(qurl).then(function(ok){ toast(ok ? '二维码链接已复制' : '复制失败，请手动长按复制'); });
+    copyText(qrUrl()).then(function(ok){ toast(ok ? '入口链接已复制' : '复制失败，请手动长按复制'); });
+  }
+  function ctlSaveQr(){
+    var qimg = '';
+    try{ qimg = qrDataUrl(qrUrl()); }catch(e){ qimg = ''; }
+    if(!qimg){ toast('二维码生成失败'); return; }
+    var a = document.createElement('a');
+    a.href = qimg;
+    a.download = '插件控制页入口-' + (S.qrRole === 'headteacher' ? '班主任' : S.qrRole.replace('subject:', '')) + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
   }
   function copyText(text){
     if(navigator.clipboard && navigator.clipboard.writeText){
@@ -783,13 +1208,29 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
       return ok;
     }catch(e){ return false; }
   }
-  function ctlRotateKey(){
-    if(!confirm('确定重置老师入口二维码吗？重置后原二维码立即失效。')) return;
-    api('/control?action=rotate-key', { method: 'POST', body: {} }).then(function(j){
-      S.teacherKey = String((j && j.teacherKey) || '');
-      toast('二维码已重置');
-      paint();
-    }).catch(function(e){ toast(e && e.message ? e.message : '重置失败'); });
+  function ctlEntryEnabled(on){ S.entry.enabled = !!on; }
+  function ctlEntryUrl(v){ S.entry.url = String(v || ''); }
+  function ctlSaveEntry(){
+    setMsg('entryMsg', '', false);
+    var url = String(S.entry.url || '').trim();
+    if(!url){ setMsg('entryMsg', '请填写跳转页面地址', true); return; }
+    api('/control?action=config', { method: 'POST', body: { enabled: S.entry.enabled !== false, url: url } }).then(function(j){
+      if(j && j.entry) S.entry = j.entry;
+      setMsg('entryMsg', '已保存', false);
+      toast('入口设置已保存');
+    }).catch(function(e){
+      setMsg('entryMsg', e && e.message ? e.message : '保存失败', true);
+    });
+  }
+
+  /* 撤销 */
+  function ctlCancel(id){
+    if(!id) return;
+    if(!confirm('确定撤销该指令吗？撤销后插件不再执行。')) return;
+    api('/commands?action=cancel', { method: 'POST', body: { id: id } }).then(function(){
+      toast('指令已撤销');
+      loadConsole();
+    }).catch(function(e){ toast(e && e.message ? e.message : '撤销失败'); });
   }
 
   function qrDataUrl(text){
@@ -839,38 +1280,46 @@ textarea.inp{min-height:92px;resize:vertical;line-height:1.6}
   window.ctlEntryUrl = ctlEntryUrl;
   window.ctlSaveEntry = ctlSaveEntry;
   window.ctlCopyLink = ctlCopyLink;
-  window.ctlRotateKey = ctlRotateKey;
+  window.ctlSaveQr = ctlSaveQr;
+  window.ctlQrPick = ctlQrPick;
+  window.ctlDropOver = ctlDropOver;
+  window.ctlDropLeave = ctlDropLeave;
+  window.ctlFileDrop = ctlFileDrop;
+  window.ctlFilePick = ctlFilePick;
+  window.ctlFileName = ctlFileName;
+  window.ctlFileRemove = ctlFileRemove;
+  window.ctlFilePreview = ctlFilePreview;
+  window.ctlPvClose = ctlPvClose;
+  window.ctlFileForm = ctlFileForm;
+  window.ctlFileSend = ctlFileSend;
+  window.ctlActSelect = ctlActSelect;
+  window.ctlActCustom = ctlActCustom;
+  window.ctlActLabel = ctlActLabel;
+  window.ctlActWhen = ctlActWhen;
+  window.ctlActAt = ctlActAt;
+  window.ctlActSend = ctlActSend;
+  window.ctlActEdit = ctlActEdit;
+  window.ctlActDel = ctlActDel;
+  window.ctlActNewInput = ctlActNewInput;
+  window.ctlActAdd = ctlActAdd;
+  window.ctlActSave = ctlActSave;
 
-  /* 启动 */
+  /* 启动：支持 ?role=headteacher 或 ?role=subject&subject=数学 预选身份（二维码用） */
   function boot(){
     S.auth = readAuth();
     try{
       var sp = new URLSearchParams(location.search);
-      S.key = String(sp.get('key') || '').trim();
-    }catch(e){
-      S.key = '';
-    }
-    if(S.key){
-      S.keyChecking = true;
-      paint();
-      fetch(API_ROOT + '/control?action=gate', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key: S.key })
-      }).then(function(r){
-        return r.json().then(function(j){ return { ok: r.ok && j && j.ok !== false, j: j }; });
-      }).then(function(x){
-        S.keyChecking = false;
-        S.keyValid = !!x.ok;
-        if(!x.ok) S.keyError = (x.j && x.j.error) || '二维码无效或已失效';
-        paint();
-      }).catch(function(){
-        S.keyChecking = false;
-        S.keyError = '无法验证二维码，请检查网络后重试';
-        paint();
-      });
-    }else{
-      paint();
-    }
+      var r = String(sp.get('role') || '').trim().toLowerCase();
+      if(r === 'headteacher') S.role = 'headteacher';
+      else if(r === 'subject'){
+        S.role = 'subject';
+        var sj = String(sp.get('subject') || '').trim();
+        if(SUBJECTS.indexOf(sj) >= 0) S.subject = sj;
+      }
+      var nm = String(sp.get('name') || '').trim();
+      if(nm && nm.length <= 20) S.name = nm;
+    }catch(e){}
+    paint();
   }
   boot();
 })();

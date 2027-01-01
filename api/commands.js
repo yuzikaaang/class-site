@@ -32,6 +32,7 @@ import {
 } from './_lib/http.js';
 import {
   normNotice, cleanFileName, fileHosts, audioToFileItem, clen, pad2,
+  composeNoticeTitle, composeSpeakText,
   FILE_MAX_ITEM, FILE_MAX_TOTAL, FILE_MAX_COUNT,
 } from './_lib/notice.js';
 import { requireControlActor } from './control.js';
@@ -348,7 +349,12 @@ async function postReceipt(req, res, pathId) {
  *                每条 payload.repeat 带 index（第几次）便于页面展示。
  *   · audio   —— 通知带音频附件时，除 notice 外另建一条 file 指令把音频下发到
  *                插件 Downloads（复用 file 指令与域名白名单）。
- * 鉴权：管理员会话或控制页老师凭证（X-Control-Key），操作者写入 created_by。
+ * v4.25.1：
+ *   · 通知标题由服务端统一生成「【身份】发来一条【定时/即时】消息」，
+ *     身份取操作者（控制页选择的身份），不再接受手填发送者；
+ *   · 朗读文字默认「标题，正文」，插件端标题与正文都会读出；
+ *   · 老师身份不再校验凭证，按请求头的身份与姓名记录 created_by。
+ * 鉴权：管理员会话或控制页身份头（X-Control-Role 等），操作者写入 created_by。
  * ========================================================================= */
 async function createCommand(req, res) {
   const me = await requireControlActor(req, res);
@@ -376,6 +382,16 @@ async function createCommand(req, res) {
     if (d.getTime() <= now) return fail(res, 400, '过期时间需晚于当前时间');
     if (executeAt && d.getTime() <= executeAt.getTime()) return fail(res, 400, '过期时间需晚于执行时间');
     expiresAt = d;
+  }
+
+  /* 通知标题与朗读文字：按操作者身份 + 是否定时生成，忽略客户端传来的标题与发送者 */
+  if (kind === 'notice') {
+    const title = composeNoticeTitle(me.username, !!executeAt);
+    const np = { ...norm.payload, title };
+    delete np.sender;
+    if (np.voice === 'none') delete np.speakText;
+    else if (!np.speakText) np.speakText = composeSpeakText(title, np.content);
+    norm.payload = np;
   }
 
   /* 重复提醒：规划各次执行时间；最后一次必须在未来 7 天窗口内 */

@@ -3234,6 +3234,18 @@ function loadReleases(){
  * ⚠️ 加新版本时：在这里追加一条，同时在 index.html/admin.html 升 SITE_VERSION。
  * ========================================================================= */
 var REL_BUILTIN = [
+  { version: '4.25.1', date: '2027-01-01', type: 'feat', title: '控制页身份简化与文件动作下发', items: [
+      '控制页取消老师凭证校验，按二维码预选身份（班主任 / 语文、数学、英语、化学、生物老师）直接进入；物理老师即班主任，不再单列',
+      '通知标题由服务端按操作者身份生成「【身份】发来一条【定时/即时】消息」，朗读文字为标题加正文；去掉发送者与标题输入',
+      '控制页新增文件下发：多文件上传（单个 ≤24MB、最多 10 个）、在线改名、图片 / 音频 / 视频 / 文本预览，插件直接下载',
+      '控制页新增自动化动作：内置打开班级网站与大屏模式，管理员可维护动作清单（后缀、名称、说明）',
+      '后台远程指令面板同步简化通知字段；控制页入口面板按身份生成老师二维码',
+      '版本号升至 4.25.1'
+    ], pub: [
+      { cat: '体验', text: '插件控制页通知自动注明身份并朗读全文' },
+      { cat: '班级', text: '文件下发支持多文件上传、改名与预览' },
+      { cat: '体验', text: '插件控制页新增自动化动作选择' }
+    ] },
   { version: '4.25.0', date: '2027-01-01', type: 'feat', title: '插件控制页与通知拓展', items: [
       '新增独立插件控制页 control.html：进入前须选择身份（管理员 / 班主任 / 语文、数学、英语、物理、化学、生物科任老师），页面不设返回网站入口',
       '控制页管理员模式：查看最近指令、撤销指令、发通知、管理老师入口二维码（复制链接 / 保存 / 重置）、设置班级事务栏入口开关与跳转地址',
@@ -9128,14 +9140,14 @@ function exPin(scope, id, on){
  * 接口层见 api/commands.js；本面板只对管理员开放：查看接入状态、新建通知 / 自动化 /
  * 文件指令、查看最近指令与执行回执、撤销未执行指令。
  * ========================================================================= */
-var CMD = { list: [], cfg: null, timer: null, busy: false };
+var CMD = { list: [], cfg: null, timer: null, busy: false, actions: [] };
 
 function renderCommands(){
   if(CMD.timer){ clearTimeout(CMD.timer); CMD.timer = null; }
   $('view').innerHTML =
     '<div class="alert info" style="margin-bottom:16px">'
     +   '面向班级电脑的 ClassIsland 插件下发指令：通知提醒、自动化动作、文件下发。'
-    +   '插件每 30 秒拉取一次，提交后下一次轮询生效。'
+    +   '插件每 30 秒拉取一次，提交后下一次轮询生效。通知标题与朗读文字按当前登录身份自动生成。'
     +   '<br>接口地址：<b class="mono">https://api.classsite.dpdns.org/api/commands</b>'
     +   '（请求头携带插件令牌，响应带 HMAC 签名）。'
     + '</div>'
@@ -9189,6 +9201,11 @@ function renderCommands(){
   $('cmdReset').onclick = function(){ cmdPaintFields(); $('cmdExp').value = ''; $('cmdWhen').value = 'now'; $('cmdAt').value = ''; $('cmdAtWrap').style.display = 'none'; CMDMSG('', false); };
   cmdPaintFields();
   cmdLoad();
+  /* v4.25.1：读取云端动作清单，供自动化动作输入框的候选提示使用 */
+  api('/control?action=public').then(function(j){
+    CMD.actions = (j && j.actions) || [];
+    if($('cmdKind') && $('cmdKind').value === 'action') cmdPaintFields();
+  }).catch(function(){});
 }
 
 function CMDMSG(text, isErr){
@@ -9211,19 +9228,14 @@ function cmdPaintFields(){
   var kind = $('cmdKind') ? $('cmdKind').value : 'notice';
   if(kind === 'notice'){
     box.innerHTML =
-      cmdField('通知标题（必填，最多 20 个字）', 'cmdTitle',
-        '<input id="cmdTitle" maxlength="20" placeholder="如：明天早读带语文课本">')
-      + cmdField('通知正文（最多 500 个字）', 'cmdContent',
-        '<textarea id="cmdContent" rows="3" maxlength="500" placeholder="插件弹窗显示的正文"></textarea>')
+      cmdField('通知正文（必填，最多 500 个字）', 'cmdContent',
+        '<textarea id="cmdContent" rows="3" maxlength="500" placeholder="插件弹窗显示并朗读的正文"></textarea>',
+        '标题按当前登录身份自动生成为「【身份】发来一条【定时/即时】消息」，不再手填标题与发送者。')
       + cmdField('提醒类型', 'cmdType',
         '<select id="cmdType"><option value="notice">普通提醒</option><option value="urgent">紧急提醒（更醒目并带提示音）</option></select>')
-      + cmdField('发送者（最多 20 个字）', 'cmdSender',
-        '<input id="cmdSender" maxlength="20" value="班级站">')
       + cmdField('语音播报', 'cmdVoice',
-        '<select id="cmdVoice"><option value="none">不朗读</option><option value="speech">仅朗读（不弹窗）</option><option value="both">弹窗并朗读</option></select>',
-        '朗读由班级电脑插件执行，受上课免打扰约束（紧急提醒除外）。')
-      + cmdField('播报文字（可选，最多 500 个字）', 'cmdSpeakText',
-        '<input id="cmdSpeakText" maxlength="500" placeholder="留空则朗读通知正文">')
+        '<select id="cmdVoice"><option value="both">弹窗并朗读（默认）</option><option value="speech">仅朗读（不弹窗）</option><option value="none">只弹窗不朗读</option></select>',
+        '朗读内容为标题加正文，由班级电脑插件执行，受上课免打扰约束。')
       + cmdField('重复次数（1–10，1 为不重复）', 'cmdRepCount',
         '<input id="cmdRepCount" type="number" min="1" max="10" step="1" value="1">',
         '重复次数大于 1 时按间隔再次提醒；最后一次执行时间须在未来 7 天内。')
@@ -9239,11 +9251,17 @@ function cmdPaintFields(){
       + cmdField('音频时长（秒，1–30）', 'cmdAudioSec',
         '<input id="cmdAudioSec" type="number" min="1" max="30" step="0.1">');
   }else if(kind === 'action'){
+    var actOpts = '';
+    var acts = CMD.actions || [];
+    for(var ai = 0; ai < acts.length; ai++){
+      actOpts += '<option value="' + attr(acts[ai].suffix || '') + '">' + esc((acts[ai].label || '') + '（' + (acts[ai].suffix || '') + '）') + '</option>';
+    }
+    if(!actOpts) actOpts = '<option value="open_class_site"><option value="open_class_site_big">';
     box.innerHTML =
       cmdField('自动化后缀（必填）', 'cmdUri',
         '<input id="cmdUri" maxlength="64" list="cmdUriList" placeholder="如：morning-mode">'
-        + '<datalist id="cmdUriList"><option value="open_class_site"><option value="open_class_site_big"></datalist>',
-        '只允许字母、数字、下划线与连字符，长度 1–64；需与 ClassIsland 自动化绑定的后缀一致。内置保留：open_class_site、open_class_site_big。')
+        + '<datalist id="cmdUriList">' + actOpts + '</datalist>',
+        '只允许字母、数字、下划线与连字符，长度 1–64；须与 ClassIsland 自动化「调用 Uri 时」绑定的后缀一致。动作清单可在插件控制页（管理员身份）维护。')
       + cmdField('动作名称（可选，最多 40 个字）', 'cmdLabel',
         '<input id="cmdLabel" maxlength="40" placeholder="如：进入早读模式">');
   }else{
@@ -9252,7 +9270,8 @@ function cmdPaintFields(){
         '<input id="cmdFileTitle" maxlength="20" placeholder="文件到达时显示的标题">')
       + cmdField('文件清单（每行一个）', 'cmdFiles',
         '<textarea id="cmdFiles" rows="4" style="font-family:monospace;font-size:.78rem" placeholder="文件名 | 直链 | 大小(MB，可留空) | sha256(可留空)"></textarea>',
-        '格式：文件名 | 直链 | 大小(MB) | sha256。直链仅支持 https 且域名为 api.classsite.dpdns.org；单文件不超过 50MB，合计不超过 200MB，最多 10 个。');
+        '格式：文件名 | 直链 | 大小(MB) | sha256。直链仅支持 https 且域名为 api.classsite.dpdns.org；单文件不超过 50MB，合计不超过 200MB，最多 10 个。'
+        + '<br><a href="./control.html" target="_blank" rel="noopener">在插件控制页上传文件并下发（支持多选、改名、预览）</a>');
   }
 }
 
@@ -9402,14 +9421,10 @@ function cmdSubmit(){
   var kind = cmdVal('cmdKind');
   var payload = {};
   if(kind === 'notice'){
-    payload.title = cmdVal('cmdTitle').trim();
     payload.content = cmdVal('cmdContent');
     payload.type = cmdVal('cmdType') || 'notice';
-    payload.sender = cmdVal('cmdSender').trim() || '班级站';
-    payload.voice = cmdVal('cmdVoice') || 'none';
-    var st = cmdVal('cmdSpeakText');
-    if(st) payload.speakText = st;
-    if(!payload.title){ CMDMSG('请填写通知标题', true); return; }
+    payload.voice = cmdVal('cmdVoice') || 'both';
+    if(!String(payload.content || '').trim()){ CMDMSG('请填写通知正文', true); return; }
     var rc = Number(cmdVal('cmdRepCount'));
     var ri = Number(cmdVal('cmdRepInterval'));
     if(!isFinite(rc) || Math.floor(rc) !== rc || rc < 1 || rc > 10){ CMDMSG('重复次数须为 1–10 的整数', true); return; }
@@ -9634,20 +9649,22 @@ function islClear(rev){
 
 
 /* ============================================================================
- * ㉒ 面板：控制页入口（v4.25.0，ClassIsland 插件控制页 · 独立 control.html）
+ * ㉒ 面板：控制页入口（v4.25.0 / v4.25.1，ClassIsland 插件控制页 · 独立 control.html）
  * ----------------------------------------------------------------------------
  * 站主 2027-01-01：插件控制页为独立页面，不并入后台；进入须选择身份（管理员 /
- *   班主任 / 语数英物化生科任老师），班主任与科任老师仅可通过二维码扫码进入；
- *   网站后台可设置跳转页面，仅管理员在「班级事务」栏可见；控制页不设返回网站入口。
- * 接口见 api/control.js：本面板只做入口设置与老师二维码（查看 / 复制 / 重置）。
+ *   班主任 / 语数英化生科任老师）；网站后台可设置跳转页面，仅管理员在「班级事务」
+ *   栏可见；控制页不设返回网站入口。
+ * v4.25.1：取消老师凭证校验（站主只把二维码发给信任的老师），物理老师即班主任、
+ *   不再单列；二维码按身份预选 control.html?role=…&subject=…。
+ * 接口见 api/control.js：本面板只做入口设置与各身份二维码（复制链接 / 保存二维码）。
  * ========================================================================= */
-var CTLP = { cfg: null };
+var CTLP = { cfg: null, qrRole: 'headteacher', subjects: ['语文', '数学', '英语', '化学', '生物'] };
 
 function renderControlPage(){
   $('view').innerHTML =
     '<div class="alert info" style="margin-bottom:16px">'
-    +   '插件控制页为独立页面 <b class="mono">control.html</b>，不并入后台。进入须选择身份：管理员、班主任与语数英物化生科任老师；'
-    +   '班主任与科任老师仅可通过老师入口二维码扫码进入。本面板设置「班级事务」栏的管理员入口与老师入口二维码。'
+    +   '插件控制页为独立页面 <b class="mono">control.html</b>，不并入后台。进入须选择身份：管理员、班主任与语数英化生科任老师；'
+    +   '班主任与科任老师扫描对应身份二维码进入，不做凭证校验。本面板设置「班级事务」栏的管理员入口与各身份二维码。'
     + '</div>'
     + '<section class="panel" style="margin-bottom:16px">'
     +   '<div class="panel-head"><h3 style="margin:0;font-size:.95rem">① 班级事务栏入口（仅管理员可见）</h3></div>'
@@ -9668,7 +9685,11 @@ function renderControlPage(){
     +     '<span style="flex:1"></span>'
     +     '<button class="btn btn-sm btn-secondary" id="ctlRefresh">' + svg('refresh', 14) + '刷新</button>'
     +   '</div>'
-    +   '<div id="ctlQrBox" class="muted" style="font-size:.82rem;padding:0 14px 14px">读取中…</div>'
+    +   '<div style="padding:0 14px 14px">'
+    +     '<div class="field"><label for="ctlQrRole">扫码后进入的身份</label>'
+    +       '<select id="ctlQrRole" style="max-width:260px"></select></div>'
+    +     '<div id="ctlQrBox" class="muted" style="font-size:.82rem">读取中…</div>'
+    +   '</div>'
     + '</section>';
   $('ctlEntrySave').onclick = ctlpSaveEntry;
   $('ctlRefresh').onclick = function(){ ctlpLoad(); toast('已刷新', 'ok'); };
@@ -9676,11 +9697,36 @@ function renderControlPage(){
     var url = ($('ctlEntryUrl') && String($('ctlEntryUrl').value || '').trim()) || './control.html';
     window.open(url, '_blank');
   };
+  $('ctlQrRole').onchange = function(){
+    CTLP.qrRole = String($('ctlQrRole').value || 'headteacher');
+    ctlpPaintQr();
+  };
   ctlpLoad();
 }
 
-function ctlpTeacherUrl(key){
-  return location.origin + location.pathname.replace(/[^/]*$/, '') + 'control.html?key=' + encodeURIComponent(key || '');
+/** 当前身份对应的入口地址：班主任为 control.html?role=headteacher，科任老师带上学科 */
+function ctlpTeacherUrl(role){
+  var base = location.origin + location.pathname.replace(/[^/]*$/, '') + 'control.html';
+  if(role === 'headteacher' || !role) return base + '?role=headteacher';
+  var sj = role.indexOf('subject:') === 0 ? role.slice(8) : role;
+  return base + '?role=subject&subject=' + encodeURIComponent(sj);
+}
+
+function ctlpFillRoles(){
+  var sel = $('ctlQrRole');
+  if(!sel) return;
+  var subs = CTLP.subjects && CTLP.subjects.length ? CTLP.subjects : ['语文', '数学', '英语', '化学', '生物'];
+  var opts = '<option value="headteacher">班主任</option>';
+  for(var i = 0; i < subs.length; i++){
+    opts += '<option value="subject:' + attr(subs[i]) + '">' + esc(subs[i]) + '老师</option>';
+  }
+  sel.innerHTML = opts;
+  var valid = CTLP.qrRole === 'headteacher';
+  for(var j = 0; j < subs.length; j++){
+    if(CTLP.qrRole === 'subject:' + subs[j]) valid = true;
+  }
+  if(valid) sel.value = CTLP.qrRole;
+  else { CTLP.qrRole = 'headteacher'; sel.value = 'headteacher'; }
 }
 
 function ctlpLoad(){
@@ -9688,40 +9734,40 @@ function ctlpLoad(){
   if(!box) return;
   api('/control?action=config').then(function(j){
     CTLP.cfg = j || {};
+    if(j && j.subjects && j.subjects.length) CTLP.subjects = j.subjects;
     var entry = (j && j.entry) || { enabled: true, url: './control.html' };
     var on = $('ctlEntryOn'), url = $('ctlEntryUrl');
     if(on) on.checked = entry.enabled !== false;
     if(url) url.value = entry.url || './control.html';
-    ctlpPaintQr(String((j && j.teacherKey) || ''));
+    ctlpFillRoles();
+    ctlpPaintQr();
   }).catch(function(e){
     box.innerHTML = '<div class="alert danger" style="margin:0">加载失败：' + esc(e.message) + '</div>';
   });
 }
 
-function ctlpPaintQr(key){
+function ctlpPaintQr(){
   var box = $('ctlQrBox');
   if(!box) return;
-  if(!key){
-    box.innerHTML = '<div class="alert warn" style="margin:0">暂未生成老师凭证，请点击「刷新」重试。</div>';
-    return;
-  }
-  var url = ctlpTeacherUrl(key);
+  var sel = $('ctlQrRole');
+  if(sel && sel.value) CTLP.qrRole = sel.value;
+  var url = ctlpTeacherUrl(CTLP.qrRole);
   var data = '';
   try { data = bdQrCanvas(url, 520).toDataURL('image/png'); } catch (e) { data = ''; }
+  box.className = '';
   box.innerHTML =
     '<div style="text-align:center">'
-    + (data ? '<img src="' + data + '" alt="老师入口二维码" style="width:min(70vw,260px);height:auto;border-radius:12px;border:1px solid var(--border)">' : '')
+    + (data ? '<img src="' + data + '" alt="老师入口二维码" style="width:min(70vw,260px);height:auto;border-radius:12px;border:1px solid var(--border)">' : '<div class="alert warn" style="margin:0">二维码生成失败，请复制下方链接使用。</div>')
     + '<p class="mono muted" style="font-size:.7rem;word-break:break-all;margin:10px 0 0">' + esc(url) + '</p>'
     + '</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">'
-    +   '<button class="btn btn-sm btn-secondary" id="ctlpCopy">复制二维码链接</button>'
+    +   '<button class="btn btn-sm btn-secondary" id="ctlpCopy">复制入口链接</button>'
     +   (data ? '<button class="btn btn-sm btn-secondary" id="ctlpDown">保存二维码</button>' : '')
-    +   '<button class="btn btn-sm btn-ghost" id="ctlpRotate">重置二维码</button>'
     + '</div>'
-    + '<p class="hint" style="margin:8px 0 0">班主任与科任老师扫描二维码进入控制页；重置后原二维码立即失效，需重新分享新的二维码。</p>';
+    + '<p class="hint" style="margin:8px 0 0">把对应身份的二维码发给老师，扫码后自动选中该身份进入控制页；控制页不做凭证校验，请只发给信任的老师。</p>';
   var cbtn = $('ctlpCopy');
   if(cbtn) cbtn.onclick = function(){
-    var done = function(ok){ toast(ok ? '二维码链接已复制' : '复制失败，请手动复制', ok ? 'ok' : 'err'); };
+    var done = function(ok){ toast(ok ? '入口链接已复制' : '复制失败，请手动复制', ok ? 'ok' : 'err'); };
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(url).then(function(){ done(true); }).catch(function(){ done(false); });
     } else {
@@ -9738,11 +9784,10 @@ function ctlpPaintQr(key){
   if(dbtn) dbtn.onclick = function(){
     if(!data) return;
     var a = document.createElement('a');
-    a.href = data; a.download = '老师入口二维码.png';
+    a.href = data;
+    a.download = '插件控制页入口-' + (CTLP.qrRole === 'headteacher' ? '班主任' : CTLP.qrRole.replace('subject:', '')) + '.png';
     document.body.appendChild(a); a.click(); a.remove();
   };
-  var rbtn = $('ctlpRotate');
-  if(rbtn) rbtn.onclick = ctlpRotate;
 }
 
 function ctlpSaveEntry(){
@@ -9757,24 +9802,5 @@ function ctlpSaveEntry(){
     toast('入口设置已保存', 'ok');
   }).catch(function(e){
     if(msg){ msg.className = 'msg err show'; msg.textContent = e.message || '保存失败'; }
-  });
-}
-
-function ctlpRotate(){
-  confirmBox({
-    title: '重置老师入口二维码',
-    html: '确定重置老师入口二维码吗？',
-    detail: '重置后原二维码立即失效，班主任与科任老师需扫描新的二维码进入控制页。',
-    danger: true,
-    okText: '重置'
-  }).then(function(ok){
-    if(!ok) return;
-    api('/control?action=rotate-key', { method: 'POST', body: {} }).then(function(j){
-      CTLP.cfg = Object.assign(CTLP.cfg || {}, { teacherKey: (j && j.teacherKey) || '' });
-      ctlpPaintQr(String((j && j.teacherKey) || ''));
-      toast('二维码已重置', 'ok');
-    }).catch(function(e){
-      toast('重置失败：' + e.message, 'err', 4000);
-    });
   });
 }

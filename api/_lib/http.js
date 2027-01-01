@@ -1097,9 +1097,10 @@ export async function ensureSchema(sql) {
 }
 
 /** 允许的请求头 / 方法 */
-/* v4.25.0：控制页老师凭证与身份头（X-Control-Key 等）必须进预检放行列表，
-   否则浏览器跨域发通知会在 OPTIONS 阶段被拦。 */
-const ALLOW_HEADERS = 'Content-Type, Authorization, X-Control-Key, X-Control-Role, X-Control-Subject, X-Control-Name';
+/* v4.25.0：控制页身份头（X-Control-Role 等）必须进预检放行列表，
+   否则浏览器跨域发通知会在 OPTIONS 阶段被拦。
+   v4.25.1：老师不再校验凭证，去掉已不再使用的 X-Control-Key。 */
+const ALLOW_HEADERS = 'Content-Type, Authorization, X-Control-Role, X-Control-Subject, X-Control-Name';
 const ALLOW_METHODS = 'GET, POST, PUT, DELETE, OPTIONS';
 
 /**
