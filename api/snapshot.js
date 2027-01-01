@@ -556,6 +556,12 @@ export default async function handler(req, res) {
   try {
     if (isCapture) {
       if (method === 'GET' && action === 'latest') {
+        /* v4.25.6：班主任（X-Control-Role: headteacher）也可查看最新抓拍；其余仍按管理员会话校验 */
+        const hdrs = (req && req.headers) || {};
+        const roleHdr = String(hdrs['x-control-role'] || '').trim().toLowerCase();
+        if (!hdrs.authorization && roleHdr === 'headteacher') {
+          return await captureLatest(req, res, { role: 'headteacher' }, q);
+        }
         const who = await auth(req, res, true);
         if (!who) return;
         return await captureLatest(req, res, who, q);

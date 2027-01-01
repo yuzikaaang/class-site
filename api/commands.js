@@ -386,11 +386,13 @@ async function createCommand(req, res) {
   const norm = normPayload(kind, b && b.payload);
   if (norm.error) return fail(res, 400, norm.error);
 
-  /* v4.25.5：远程电源 / 单次抓拍只有管理员（含登录会话）可以下发 */
+  /* v4.25.5：远程电源 / 单次抓拍只有管理员可以下发；
+     v4.25.6（站主 2027-01-01 深夜）：放宽为「管理员 + 班主任」，科任老师仍不可 */
   if (kind === 'action') {
     const sfx = String((norm.payload && norm.payload.uriSuffix) || '');
-    if ((POWER_SUFFIXES.includes(sfx) || CAPTURE_SUFFIXES.includes(sfx)) && me.actor !== 'admin') {
-      return fail(res, 403, '远程电源与抓拍动作只有管理员可以下发');
+    const canPower = me.actor === 'admin' || me.roleLabel === '班主任';
+    if ((POWER_SUFFIXES.includes(sfx) || CAPTURE_SUFFIXES.includes(sfx)) && !canPower) {
+      return fail(res, 403, '远程电源与抓拍动作只有管理员和班主任可以下发');
     }
   }
 

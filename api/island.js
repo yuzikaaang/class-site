@@ -21,8 +21,10 @@
  * ============================================================ */
 
 import { getSql, getSiteSetting, setSiteSetting } from './_lib/db.js';
+import { getEnv } from './_lib/env.js';
+import { listSecrets } from './_lib/secrets-store.js';
 import {
-  cors, handlePreflight, ok, fail, body, requireUser, audit,
+  cors, handlePreflight, ok, fail, body, requireUser, currentUser, audit,
 } from './_lib/http.js';
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -187,16 +189,108 @@ function normalize(raw) {
   };
 }
 
+/* ============================================================================
+ * v4.25.6（站主 2027-01-01 深夜）：今日通知
+ * ----------------------------------------------------------------------------
+ * 首页班级岛「今日事项」不再当课表用，改成当天的「通知」：
+ *   · 存 site_settings 的 island_notice 键：{ date:'YYYY-MM-DD', text, updatedAt }
+ *   · 只在 date === 当天（东八区）时显示；没有当天通知就落回原来的横幅文案
+ *   · 读取：GET /api/island 顶层多返回 notice
+ *   · 写入：POST /api/island?action=notice（管理员会话或插件令牌，方便站主以后用自动化写）
+ * ========================================================================= */
+const NOTICE_KEY = 'island_notice';
+const MAX_NOTICE = 300;
+
+function todayKeyCN() {
+  const d = new Date(Date.now() + 8 * 3600000);
+  const p2 = (n) => String(n).padStart(2, '0');
+  return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+}
+
+function normNotice(raw) {
+  const o = (raw && typeof raw === 'object') ? raw : {};
+  const date = isDate(o.date) ? String(o.date) : '';
+  const text = Array.from(String(o.text == null ? '' : o.text).trim()).slice(0, MAX_NOTICE).join('');
+  return { date, text, updatedAt: str(o.updatedAt, 40) };
+}
+
+async function readNotice(sql) {
+  let raw = await getSiteSetting(sql, NOTICE_KEY, null);
+  if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { raw = null; } }
+  return normNotice(raw);
+}
+
+function safeEq(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+async function pluginTokenCandidates(req) {
+  const out = [];
+  const push = (v) => { const t = String(v || '').trim(); if (t && !out.includes(t)) out.push(t); };
+  push(getEnv('COMMANDS_READ_TOKEN'));
+  push(getEnv('ISLAND_NOTICE_TOKEN'));
+  try {
+    const data = await listSecrets(req);
+    const map = {};
+    for (const item of (data.secrets || [])) {
+      if (item && item.name && typeof item.value === 'string' && !/^【/.test(item.value)) map[item.name] = item.value;
+    }
+    push(map.COMMANDS_READ_TOKEN);
+    push(map.ISLAND_NOTICE_TOKEN);
+  } catch (e) { /* 令牌库读不到按未配置处理 */ }
+  return out;
+}
+
+/** 管理员会话或插件令牌均可写今日通知；返回 { ok, actorId, via } */
+async function resolveNoticeWriter(req, res) {
+  let u = null;
+  try { u = await currentUser(req); } catch (e) { u = null; }
+  if (u) {
+    if (u.role !== 'admin') { fail(res, 403, '只有管理员能改今日通知'); return null; }
+    return { ok: true, actorId: u.id, via: 'admin' };
+  }
+  const h = (req && req.headers) || {};
+  const m = /^Bearer\s+(.+)$/i.exec(String(h.authorization || '').trim());
+  const tok = (m ? m[1].trim() : '') || String(h['x-plugin-token'] || '').trim() || String(h['x-island-token'] || '').trim();
+  if (tok) {
+    const list = await pluginTokenCandidates(req);
+    for (const cand of list) {
+      if (safeEq(tok, cand)) return { ok: true, actorId: null, via: 'plugin' };
+    }
+    fail(res, 401, '插件令牌无效');
+    return null;
+  }
+  fail(res, 401, '请先登录管理员账号，或提供插件令牌');
+  return null;
+}
+
 export default async function handler(req, res) {
   if (handlePreflight(req, res)) return;
   cors(req, res);
 
   const sql = getSql();
+  const action = String((req.query && req.query.action) || '').toLowerCase().trim();
   try {
     if (req.method === 'GET') {
       let saved = await getSiteSetting(sql, 'island', null);
       if (typeof saved === 'string') { try { saved = JSON.parse(saved); } catch (e) { saved = null; } }
-      return ok(res, { data: normalize(saved) });
+      const notice = await readNotice(sql);
+      return ok(res, { data: normalize(saved), notice });
+    }
+    if (req.method === 'POST' && action === 'notice') {
+      const who = await resolveNoticeWriter(req, res);
+      if (!who) return;
+      const b = (await body(req)) || {};
+      const date = isDate(b.date) ? String(b.date) : todayKeyCN();
+      const text = Array.from(String(b.text == null ? '' : b.text).trim()).slice(0, MAX_NOTICE).join('');
+      const next = { date, text, updatedAt: new Date().toISOString() };
+      await setSiteSetting(sql, NOTICE_KEY, next);
+      await audit(who.actorId, 'island.notice', 'site_setting', 0,
+        (who.via === 'plugin' ? '[插件令牌] ' : '') + date + ' / ' + Array.from(text).length + ' 字');
+      return ok(res, { notice: next });
     }
     if (req.method === 'POST') {
       const u = await requireUser(req, res);

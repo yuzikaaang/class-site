@@ -170,11 +170,75 @@ function normalize(raw) {
   return { tt: out };
 }
 
-/** 按东八区「今天」算今日课表（叠加临时调整） */
-function todayOf(tt) {
-  const d = new Date(Date.now() + 8 * 3600000);
-  const date = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
-  const dow = JS_DOW[d.getUTCDay()];
+/* ---------- v4.25.6：放假 / 不上课（网站内部数据，优先级 放假 > 课表） ----------
+ * 数据源：site_settings 的 island 键（班级岛设置）
+ *   holidays[]  假期区间 { from:'YYYY-MM-DD', to:'YYYY-MM-DD', label } → 整段放假
+ *   days[date]  按日期特殊事项 { off:true, label } → 单日不上课（临时放假）
+ * 放假只影响网站（含本接口的 today / tomorrow 与首页课表弹层），
+ * 不修改周课表、不要求插件同步 —— 站主 2027-01-01 深夜口径。
+ * ------------------------------------------------------------------------- */
+function dateAdd(date, n) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  if (!m) return date;
+  const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) + n * 86400000;
+  const d = new Date(t);
+  return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+}
+function daysBetween(a, b) {
+  const ma = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(a || ''));
+  const mb = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(b || ''));
+  if (!ma || !mb) return 0;
+  return Math.round((Date.UTC(Number(mb[1]), Number(mb[2]) - 1, Number(mb[3]))
+    - Date.UTC(Number(ma[1]), Number(ma[2]) - 1, Number(ma[3]))) / 86400000);
+}
+function dowOf(date) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  if (!m) return 'mon';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return JS_DOW[d.getUTCDay()];
+}
+async function readIslandLite(sql) {
+  let raw = null;
+  try {
+    raw = await getSiteSetting(sql, 'island', null);
+    if (typeof raw === 'string') raw = JSON.parse(raw);
+  } catch (e) { raw = null; }
+  const o = (raw && typeof raw === 'object') ? raw : {};
+  const holidays = [];
+  for (const h of (Array.isArray(o.holidays) ? o.holidays : [])) {
+    if (!h || !DATE_RE.test(String(h.from || ''))) continue;
+    const from = String(h.from);
+    const to = (DATE_RE.test(String(h.to || '')) && String(h.to) >= from) ? String(h.to) : from;
+    holidays.push({ from, to, label: txt(h.label, 20) || '假期' });
+  }
+  const days = {};
+  if (o.days && typeof o.days === 'object') {
+    for (const k of Object.keys(o.days)) {
+      if (!DATE_RE.test(k)) continue;
+      const v = o.days[k] || {};
+      if (v.off) days[k] = { off: true, label: txt(v.label, 16) || '不上课' };
+    }
+  }
+  return { holidays, days };
+}
+function holidayOf(isl, date) {
+  for (const h of isl.holidays) {
+    if (h.from <= date && date <= h.to) {
+      const dayNo = daysBetween(h.from, date) + 1;
+      const totalDays = daysBetween(h.from, h.to) + 1;
+      return { kind: 'holiday', label: h.label, dayNo, totalDays, from: h.from, to: h.to };
+    }
+  }
+  const d = isl.days[date];
+  if (d && d.off) return { kind: 'off', label: d.label || '不上课', dayNo: 1, totalDays: 1, from: date, to: date };
+  return null;
+}
+
+/** 课表某一天（叠加临时调整）；holl 非空时（放假 / 不上课）cells 置空 —— 放假优先于课表 */
+function dayOf(tt, isl, date) {
+  const dow = dowOf(date);
+  const holiday = holidayOf(isl, date);
+  if (holiday) return { date, dow, cells: [], off: true, holiday };
   const ovMap = new Map();
   for (const ov of tt.overrides) {
     if (ov.date === date) ovMap.set(ov.period, ov);
@@ -196,7 +260,19 @@ function todayOf(tt) {
       overridden,
     });
   }
-  return { date, dow, cells };
+  return { date, dow, cells, off: false, holiday: null };
+}
+
+/** 按东八区「今天」算今日课表（叠加临时调整与放假覆盖） */
+function todayOf(tt, isl) {
+  const d = new Date(Date.now() + 8 * 3600000);
+  const date = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+  return dayOf(tt, isl || { holidays: [], days: {} }, date);
+}
+function tomorrowOf(tt, isl) {
+  const d = new Date(Date.now() + 8 * 3600000);
+  const today = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+  return dayOf(tt, isl || { holidays: [], days: {} }, dateAdd(today, 1));
 }
 
 async function readTimetable(sql) {
@@ -224,7 +300,8 @@ export default async function handler(req, res) {
   try {
     if (method === 'GET' && !action) {
       const tt = await readTimetable(sql);
-      return ok(res, { timetable: tt, today: todayOf(tt) });
+      const isl = await readIslandLite(sql);
+      return ok(res, { timetable: tt, today: todayOf(tt, isl), tomorrow: tomorrowOf(tt, isl) });
     }
 
     if (method === 'POST' && action === 'save') {
@@ -237,11 +314,13 @@ export default async function handler(req, res) {
       const cur = await readTimetable(sql);
       const want = (b && b.rev !== undefined && b.rev !== null && b.rev !== '') ? Number(b.rev) : null;
       if (want !== null && Number.isFinite(want) && want !== cur.rev) {
+        const curIsl = await readIslandLite(sql);
         return jsonRes(res, 409, {
           ok: false,
           error: '课表已被其他人更新，请刷新后再保存',
           timetable: cur,
-          today: todayOf(cur),
+          today: todayOf(cur, curIsl),
+          tomorrow: tomorrowOf(cur, curIsl),
         });
       }
 
@@ -253,7 +332,8 @@ export default async function handler(req, res) {
         (who.via === 'plugin' ? '[插件令牌] ' : '') + '节次 ' + next.periods.length
         + ' / 科目 ' + next.subjects.length + ' / 临时调整 ' + next.overrides.length
         + ' / rev ' + next.rev);
-      return ok(res, { timetable: next, today: todayOf(next), savedBy: who.via });
+      const isl = await readIslandLite(sql);
+      return ok(res, { timetable: next, today: todayOf(next, isl), tomorrow: tomorrowOf(next, isl), savedBy: who.via });
     }
 
     return fail(res, 404, '未知的 action：' + (action || '(空)'));

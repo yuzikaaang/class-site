@@ -10583,6 +10583,7 @@ function closeSidebar(){ var s=document.getElementById('sidebar'); var m=documen
  * 点它不弹窗 —— 要看整周的课，去公告里的课表图或者问课代表。
  * ========================================================================= */
 var ISLAND = null;
+var ISLAND_NOTICE = null;   /* v4.25.6：今日通知 { date, text } */
 var ISLAND_TICK = null;
 var ISLAND_WX = null;
 
@@ -10601,6 +10602,7 @@ function islandBoot(){
   if(!apiReady()) return;
   api('/island').then(function(j){
     ISLAND = (j && j.data) || null;
+    ISLAND_NOTICE = (j && j.notice) || null;
     /* v4.7.3：拿到学期开始日就落一份本机缓存 —— 时钟页是独立页面、不联网，
        自己算不出「第几周」。放在这里而不是 islandWeekNo() 里，是因为首页
        不一定渲染班级岛卡片（那几处才调 islandWeekNo）。 */
@@ -10802,7 +10804,7 @@ function islTtOpen(){
   var body = document.getElementById('islTtBody');
   if(body) body.innerHTML = '<div class="isl-wx-load">正在读取课表…</div>';
   api('/timetable').then(function(j){
-    TT_DATA = (j && j.timetable) ? j : { timetable: { periods: [], subjects: [], days: {}, overrides: [] }, today: { date: '', dow: '', cells: [] } };
+    TT_DATA = (j && j.timetable) ? j : { timetable: { periods: [], subjects: [], days: {}, overrides: [] }, today: { date: '', dow: '', cells: [] }, tomorrow: { date: '', dow: '', cells: [] } };
     islTtPaint();
   }).catch(function(){
     var b = document.getElementById('islTtBody');
@@ -10817,7 +10819,7 @@ function islTtClose(){
 }
 function islTtBackdrop(e){ if(e.target === e.currentTarget) islTtClose(); }
 function islTtView(v){
-  TT_VIEW = (v === 'week' || v === 'periods') ? v : 'today';
+  TT_VIEW = (v === 'tomorrow' || v === 'week' || v === 'periods') ? v : 'today';
   islTtPaint();
 }
 function islTtMin(t){
@@ -10830,42 +10832,63 @@ function islTtPaint(){
   if(!body) return;
   var tt = TT_DATA.timetable || {};
   var today = TT_DATA.today || {};
+  var tomorrow = TT_DATA.tomorrow || today;
+  var day = (TT_VIEW === 'tomorrow') ? tomorrow : today;
   var periods = tt.periods || [];
   var subs = tt.subjects || [];
   var subEl = document.getElementById('islTtSub');
   if(subEl){
-    var dn = TT_DOW_N[today.dow] || '';
-    subEl.textContent = periods.length ? ((today.date ? today.date + ' ' : '') + dn) : '';
+    var dn = TT_DOW_N[day.dow] || '';
+    subEl.textContent = periods.length ? ((day.date ? day.date + ' ' : '') + dn + (TT_VIEW === 'tomorrow' ? ' · 明天' : '')) : '';
   }
   if(!periods.length){
     body.innerHTML = '<div class="isl-tt-empty">还没有设置课表<br>老师可在后台「课表时间表」里添加作息与周课表</div>';
     return;
   }
   var h = '<div class="tt-seg">'
-    + '<button class="' + (TT_VIEW === 'today' ? 'on' : '') + '" onclick="islTtView(\'today\')">今日课表</button>'
-    + '<button class="' + (TT_VIEW === 'week' ? 'on' : '') + '" onclick="islTtView(\'week\')">本周课表</button>'
+    + '<button class="' + (TT_VIEW === 'today' ? 'on' : '') + '" onclick="islTtView(\'today\')">今日</button>'
+    + '<button class="' + (TT_VIEW === 'tomorrow' ? 'on' : '') + '" onclick="islTtView(\'tomorrow\')">明日</button>'
+    + '<button class="' + (TT_VIEW === 'week' ? 'on' : '') + '" onclick="islTtView(\'week\')">本周</button>'
     + '<button class="' + (TT_VIEW === 'periods' ? 'on' : '') + '" onclick="islTtView(\'periods\')">作息时间</button>'
     + '</div>';
 
-  if(TT_VIEW === 'today'){
-    var cells = today.cells || [];
-    var now = new Date();
-    var mins = now.getHours() * 60 + now.getMinutes();
-    h += '<div class="tt-list">';
-    for(var i = 0; i < cells.length; i++){
-      var c = cells[i];
-      var s0 = islTtMin(c.start), e0 = islTtMin(c.end);
-      var cur = s0 >= 0 && e0 > s0 && mins >= s0 && mins < e0;
-      var sub = c.subject;
-      h += '<div class="tt-row' + (cur ? ' now' : '') + '">'
-        + '<span class="tt-k">' + c.period + '</span>'
-        + '<span class="tt-p">' + esc(c.name) + '<em>' + esc(c.start) + '–' + esc(c.end) + '</em></span>'
-        + (sub
-          ? '<span class="tt-s"><i style="background:' + attr(sub.color || '#b45309') + '"></i>' + esc(sub.name) + (c.overridden ? '<span class="tt-tag">调</span>' : '') + '</span>'
-          : '<span class="tt-s none">' + (c.overridden ? '空堂（调整）' : '空堂') + '</span>')
-        + '</div>';
+  if(TT_VIEW === 'today' || TT_VIEW === 'tomorrow'){
+    var dayWord = (TT_VIEW === 'tomorrow') ? '明天' : '今天';
+    var ho = day.holiday || null;
+    if(ho){
+      /* v4.25.6：放假优先于课表（放假是网站内部数据，课表本身不变，与插件无关） */
+      var line = ho.kind === 'off'
+        ? (dayWord + '不上课（' + esc(ho.label || '不上课') + '）')
+        : (dayWord + '是放假第 ' + esc(ho.dayNo) + ' 天 · 共 ' + esc(ho.totalDays) + ' 天');
+      h += '<div class="tt-hol"><b>' + esc(ho.label || '放假') + '</b>'
+        + '<span>' + line + '</span>'
+        + (ho.kind === 'holiday' ? '<em>' + esc(String(ho.from || '').slice(5)) + ' → ' + esc(String(ho.to || '').slice(5)) + '</em>' : '')
+        + '<small>放假期间不显示课程；课表数据不变，不需要通知插件</small></div>';
+    } else {
+      /* 只列上课节次：没有科目的空堂（含课间）不显示 */
+      var all = day.cells || [];
+      var cells = [];
+      for(var ai = 0; ai < all.length; ai++){ if(all[ai].subject) cells.push(all[ai]); }
+      if(!cells.length){
+        h += '<div class="tt-empty2">' + dayWord + '没有课</div>';
+      } else {
+        var now = new Date();
+        var mins = now.getHours() * 60 + now.getMinutes();
+        h += '<div class="tt-list">';
+        for(var i = 0; i < cells.length; i++){
+          var c = cells[i];
+          var s0 = islTtMin(c.start), e0 = islTtMin(c.end);
+          var cur = (TT_VIEW === 'today') && s0 >= 0 && e0 > s0 && mins >= s0 && mins < e0;
+          var sub = c.subject;
+          h += '<div class="tt-row' + (cur ? ' now' : '') + '">'
+            + '<span class="tt-k">' + esc(c.period) + '</span>'
+            + '<span class="tt-p">' + esc(c.name || ('第' + c.period + '节')) + '<em>' + esc(c.start) + '–' + esc(c.end) + '</em></span>'
+            + '<span class="tt-s"><i style="background:' + attr(sub.color || '#b45309') + '"></i>' + esc(sub.name) + (c.overridden ? '<span class="tt-tag">调</span>' : '') + (cur ? '<span class="tt-tag">正在上</span>' : '') + '</span>'
+            + '</div>';
+        }
+        h += '</div>';
+      }
     }
-    h += '</div>';
   } else if(TT_VIEW === 'week'){
     h += '<div class="tt-weekwrap"><table class="tt-week"><thead><tr><th></th>';
     for(var d = 0; d < TT_DOW_ORDER.length; d++){
@@ -11402,7 +11425,9 @@ function islandRender(){
          + '<span class="k">天气</span><span class="v" id="islWx">—</span></div>';
   }
   if(comps.indexOf('week') >= 0){
-    row += '<div class="island-chip"><span class="k">周数</span>'
+    /* v4.25.6（站主）：点「周数」打开课表（弹层里有今日 / 明日 / 本周 / 作息时间） */
+    row += '<div class="island-chip tap isl-week" onclick="islTtOpen()" role="button" tabindex="0" title="查看课表">'
+         + '<span class="k">周数</span>'
          + '<span class="v">' + esc(islandWeekNo() || '—') + '</span></div>';
   }
   if(comps.indexOf('term') >= 0){
@@ -11412,27 +11437,13 @@ function islandRender(){
          + '<span class="v" title="' + attr(ISLAND.term || '') + '">' + esc(term || '—') + '</span></div>';
   }
   if(!row) row = '<div class="island-chip"><span class="k">今日</span><span class="v" id="islTime">—</span></div>';
-  /* v4.25.4：班级岛不再显示今日事项，保留课表入口（桌面在信息块里，手机在信息条里） */
-  row += '<button type="button" class="island-chip isl-tt-chip" onclick="islTtOpen()"><span class="v">课表</span></button>';
-
-  /* v3.9.15（站主）：手机端太占地方 —— 四个信息块在窄屏折成「一行信息条」，
-     点击才展开成原来的四格。位置不动（仍在公告上面），但高度从 ~172px 降到 ~90px。 */
-  var meta = [];
-  if(comps.indexOf('time') >= 0) meta.push('<span id="islTimeM">--:--</span>');
-  if(comps.indexOf('weather') >= 0) meta.push('<span id="islWxM" onclick="event.stopPropagation();islWxOpen()">—</span>');
-  if(comps.indexOf('week') >= 0) meta.push(esc(islandWeekNo() || '—'));
-  if(comps.indexOf('term') >= 0) meta.push(esc(term || '—'));
-  meta.push('<button type="button" class="isl-meta-tt" onclick="event.stopPropagation();islTtOpen()">课表</button>');
-
-  host.innerHTML = '<div class="island-meta" id="islMeta" onclick="islandToggleMeta()">'
-    +   meta.join('<i>·</i>')
-    +   '<b class="isl-cue" id="islCue">详情</b>'
-    + '</div>'
-    + '<div class="island-row isl-chips">' + row + '</div>'
+  /* v4.25.6（站主）：普通模式 / 手机端都只显示这四个信息块，不再有「课表」「详情」按钮；
+     点「周数」即可打开课表弹层（手机端不再折成一行信息条，直接展示四格）。 */
+  host.innerHTML = '<div class="island-row isl-chips">' + row + '</div>'
     /* v4.9.1（站主第 8 条）：天气总览**不放班级岛**了。
        站主原话：「我的意思不是放到班级岛里，是我点了那个天气按钮之后在这里面显示」。
        现在总览画在天气弹窗顶部（#islWxOv），班级岛只留原来的「天气」小格子。 */
-    + '<div class="island-row" id="islBannerRow" style="display:none"></div>'
+    + '<div class="island-row" id="islBannerRow"></div>'
     + '<div class="island-foot"><span id="islFootL"></span>'
     +   '<b id="islFoot"></b>'
     /* v4.10.4（站主第 7 条）：学期倒计时直接落在班级岛右下角，
@@ -11498,13 +11509,72 @@ function islFmt(text){
   return out.join('');
 }
 
+/* v4.25.6（站主 2027-01-01 深夜）：今日事项恢复显示，改成「通知」——
+   · 当天的今日通知（site_settings.island_notice，date 是今天）优先显示；
+   · 没有当天通知就落回原来的按日期 / 按星期文案；
+   · 放假、按日期标「不上课」照旧优先（放假 > 通知 > 旧横幅）；
+   · 点通知 / 横幅 → 打开课表弹层（今日 / 明日，只列上课节次）；右下角「课表」按钮同样可开；
+     配了照片时另有「照片」小按钮单独弹图。 */
+function islNoticeToday(){
+  var n = ISLAND_NOTICE;
+  if(!n || !n.text) return '';
+  if(n.date !== islandDateKey(new Date())) return '';
+  return String(n.text);
+}
 function islandBanner(){
-  /* v4.25.4（站主）：主界面班级岛不再显示今日事项横幅，只保留时间/天气/周数/学期与课表入口。
-     这里只维护底部的日期与周数；保留空函数供 islandTick / 旧调用点安全调用。 */
-  if(!ISLAND) return;
+  var host = document.getElementById('islBannerRow');
+  if(!host || !ISLAND) return;
+  host.style.display = '';
+  var tomorrow = islShowTomorrow();
+  var t = islandToday(tomorrow ? 1 : 0);
   var footL = document.getElementById('islFootL');
   var foot = document.getElementById('islFoot');
-  var vd = new Date();
+  var sw = islIsNight()
+    ? '<button type="button" class="isl-switch" onclick="event.stopPropagation();islSwitchView()">'
+      + (tomorrow ? '看今天' : '看明天') + '</button>'
+    : '';
+  var photoBtn = ISLAND.photo
+    ? '<button type="button" class="isl-tt-btn" onclick="event.stopPropagation();islPhotoOpen()">照片</button>'
+    : '';
+  var tagRow = function(tag){
+    /* v4.25.6：不再显示「课表」按钮，点通知横幅本身或班级岛「周数」均可打开课表 */
+    return '<span class="tag-row"><span class="tag">' + tag + '</span>' + sw + photoBtn + '</span>';
+  };
+  var open = ' onclick="islTtOpen()" role="button" tabindex="0" title="查看今日 / 明日课程与时间表"';
+
+  if(t.kind === 'holiday'){
+    host.innerHTML = '<div class="island-banner hol"' + open + '>'
+      + tagRow(tomorrow ? (t.firstDay ? '明天放假' : '明日放假')
+                        : (t.startTonight ? '假期开始' : (t.firstDay ? '今天放假' : '放假中')))
+      + '<span class="txt" id="islHolTxt">' + islHolText(t) + '</span>'
+      + '</div>';
+    if(footL) footL.textContent = '假期';
+    if(foot) foot.textContent = islandWeekNo();
+    return;
+  }
+
+  if(t.kind === 'off'){
+    host.innerHTML = '<div class="island-banner hol"' + open + '>'
+      + tagRow(tomorrow ? '明天' : '今天')
+      + '<span class="txt"><b>' + esc(t.label) + '</b>' + (t.text ? '　' + esc(t.text) : '') + '</span>'
+      + '</div>';
+    if(footL) footL.textContent = '不上课';
+    if(foot) foot.textContent = islandWeekNo();
+    return;
+  }
+
+  var notice = tomorrow ? '' : islNoticeToday();
+  var txt = notice || t.text || '今天没有安排';
+  var cls = 'txt' + (notice ? ' notice' : (t.bold === true ? ' bold' : (t.bold === false ? ' soft' : '')))
+    + (t.center === false && !notice ? ' left' : '');
+  var tag = notice ? '今日通知' : (tomorrow ? '明日事项' : '今日事项');
+  host.innerHTML = '<div class="island-banner' + (t.center === false && !notice ? ' left-align' : '') + '"' + open + '>'
+    + tagRow(tag)
+    + (t.soon ? '<span class="isl-soon">' + esc(t.soon) + '</span>' : '')
+    + '<span class="' + cls + '"' + (t.size && !notice ? ' style="font-size:' + t.size + 'px"' : '') + '>'
+    +   islFmt(txt) + '</span>'
+    + '</div>';
+  var vd = t.date || new Date();
   if(footL) footL.textContent = ISLAND_DOW_CN[islandDayKey(vd)] + ' ' + (vd.getMonth() + 1) + '/' + vd.getDate();
   if(foot) foot.textContent = islandWeekNo();
 }

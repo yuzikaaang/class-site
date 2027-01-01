@@ -12201,9 +12201,10 @@ console.log('\n【新】v3.9.7 深色玻璃 / 实时保存 / 加粗居中');
   /* ---- 2) 加粗 / 居中 ---- */
   t('★v3.9.7 数据模型带 bold / center（默认居中）',
     /bold: !!v\.bold/.test(isl97) && /center: v\.center !== false/.test(isl97));
-  t('★v4.25.4 主界面不再渲染今日事项横幅（样式保留给大屏与弹层）',
+  t('★v4.25.6 主界面横幅恢复为通知 / 放假联动（样式保留）',
     /\.island-banner \.txt\.bold\{font-weight:800\}/.test(idx97)
-    && !/t\.bold === true \? ' bold'/.test(fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8')));
+    && /function islNoticeToday/.test(fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8'))
+    && /t\.bold === true \? ' bold'/.test(fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8')));
   t('★v3.9.7 不居中时整条左对齐（标签也靠左）',
     /left-align\{align-items:flex-start/.test(idx97)
     && /left-align \.tag\{align-self:flex-start\}/.test(idx97));
@@ -12395,16 +12396,18 @@ console.log('\n【新】v3.9.17 明日事项 / 编辑器开关 / 字号');
   t('★v3.9.17 明天有临时安排优先，没有再用星期课表',
     /function islandToday\(offset\)/.test(app17) && /if\(offset\) d\.setDate\(d\.getDate\(\) \+ offset\)/.test(app17)
     && /\(day && day\.text\) \|\| \(ISLAND\.banner \|\| \{\}\)\[dow\]/.test(app17));
-  t('★v4.25.4 主界面不再显示今日 / 明日事项及切换按钮',
-    !/\(tomorrow \? '明日事项' : '今日事项'\)/.test(app17)
-    && !/class="isl-switch"/.test(app17) && /id="islBannerRow" style="display:none"/.test(app17));
+  t('★v4.25.6 主界面横幅恢复「今日通知 / 今日事项 / 明日事项」并保留夜间切换',
+    /notice \? '今日通知' : \(tomorrow \? '明日事项' : '今日事项'\)/.test(app17)
+    && /class="isl-switch"/.test(app17)
+    && !/id="islBannerRow" style="display:none"/.test(app17));
   t('★v3.9.17 到点自动重画（不用刷新）',
     /var tmr = islShowTomorrow\(\);/.test(app17)
     && /if\(ISL_TICK_T !== null && ISL_TICK_T !== tmr\) islandBanner\(\);/.test(app17));
-  t('★v3.9.17 字号（12–32）仍存进当天配置（主界面不再渲染横幅）',
+  t('★v4.25.6 班级岛只留四个信息块：去掉课表 / 详情按钮，点周数打开课表',
     /function clampSize/.test(isl17) && /size: clampSize\(v\.size\)/.test(isl17)
-    && !/font-size:' \+ t\.size \+ 'px/.test(app17)
-    && /isl-tt-chip/.test(app17));
+    && !/isl-tt-chip/.test(app17) && !/isl-meta-tt/.test(app17)
+    && !/id="islCue"/.test(app17) && !/class="island-meta"/.test(app17)
+    && /onclick="islTtOpen\(\)" role="button" tabindex="0" title="查看课表"/.test(app17));
   t('★v3.9.17 排版按钮是开关（再点一次取消）',
     /function aiRtFmt\(kind, val\)/.test(adm17) && /aiRtUnwrapAll/.test(adm17)
     && /再点一次/.test(adm17));
@@ -17356,14 +17359,16 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.25.4 后台远程指令面板文件字段与通知同步（正文 / 类型 / 语音，无手填标题）',
       /id="cmdFileContent"/.test(a3) && /id="cmdFileVoice"/.test(a3)
       && !/id="cmdFileTitle"/.test(a3) && /cmdVal\('cmdFileContent'\)/.test(a3));
-    t('★v4.25.4 首页班级岛「课表」弹层：今日课表 / 本周课表 / 作息时间',
+    t('★v4.25.6 首页班级岛「课表」弹层：今日 / 明日 / 本周 / 作息（点周数打开，含放假覆盖）',
       /d\.id = 'islTtMask'/.test(appSrc) && /function islTtOpen/.test(appSrc)
-      && /function islTtPaint/.test(appSrc) && /今日课表/.test(appSrc)
-      && /本周课表/.test(appSrc) && /作息时间/.test(appSrc)
-      && /api\('\/timetable'\)/.test(appSrc)
-      && /isl-tt-chip/.test(appSrc) && /isl-meta-tt/.test(appSrc)
-      && /isl-tt-chip\{/.test(idxSrc)
-      && /\.tt-week\{/.test(idxSrc) && /\.tt-seg\{/.test(idxSrc));
+      && /function islTtPaint/.test(appSrc) && />今日<\/button>/.test(appSrc)
+      && />明日<\/button>/.test(appSrc) && />本周<\/button>/.test(appSrc)
+      && />作息时间<\/button>/.test(appSrc)
+      && /api\('\/timetable'\)/.test(appSrc) && /TT_VIEW === 'tomorrow'/.test(appSrc)
+      && /day\.holiday/.test(appSrc) && /tt-empty2/.test(appSrc) && /tt-hol/.test(appSrc)
+      && !/isl-tt-chip/.test(appSrc) && !/isl-meta-tt/.test(appSrc)
+      && /\.tt-week\{/.test(idxSrc) && /\.tt-seg\{/.test(idxSrc)
+      && /\.tt-hol\{/.test(idxSrc) && /\.island-chip\.tap\{/.test(idxSrc));
 
     /* ---- 行为：课表与时间表接口 ---- */
     const d8 = new Date(Date.now() + 8 * 3600000);
@@ -17615,7 +17620,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && !/islandsync:\s+renderIslandSync/.test(a1) && !/controlpage:\s+renderControlPage/.test(a1)
       && /id:'sync', t:'班级岛同步'/.test(controlHtml)
       && /function cardSync/.test(controlHtml) && /function loadSync/.test(controlHtml)
-      && /function ctlSyncClear/.test(controlHtml) && /插件接入状态/.test(controlHtml)
+      && /function ctlSyncClear/.test(controlHtml) && /插件在线状态/.test(controlHtml)
       && /action=clear/.test(controlHtml));
     t('★v4.25.4 后台班级岛与课表合并，课表页注明线上存储位置',
       /id:'island',\s+label:'班级岛与课表'/.test(a1) && !/id:'timetable',/.test(a1)
@@ -17627,12 +17632,12 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /x-timetable-token/.test(ttJs) && /COMMANDS_READ_TOKEN/.test(ttJs)
       && /TIMETABLE_TOKEN/.test(ttJs) && /safeEq/.test(ttJs)
       && /savedBy: who\.via/.test(ttJs));
-    t('★v4.25.4 首页班级岛不再显示今日事项，保留课表入口',
-      /id="islBannerRow" style="display:none"/.test(appSrc)
-      && /isl-tt-chip/.test(appSrc) && /isl-meta-tt/.test(appSrc)
-      && !/\(tomorrow \? '明日事项' : '今日事项'\)/.test(appSrc)
-      && /\.island-chip\.isl-tt-chip\{/.test(idxSrc)
-      && /\.island-meta \.isl-meta-tt\{/.test(idxSrc));
+    t('★v4.25.6 首页班级岛只显示四框（无课表 / 详情按钮），点周数或通知横幅看课表',
+      !/id="islBannerRow" style="display:none"/.test(appSrc)
+      && /function islNoticeToday/.test(appSrc)
+      && !/isl-tt-chip/.test(appSrc) && !/isl-meta-tt/.test(appSrc) && !/id="islCue"/.test(appSrc)
+      && /\.island-chip\.tap\{/.test(idxSrc) && /title="查看课表"/.test(appSrc)
+      && /\.island \.island-row\.isl-chips\{display:flex;flex-wrap:wrap/.test(idxSrc));
 
     /* ---- 行为：标题只含职务 ---- */
     const hdrHead = { 'x-control-role': 'headteacher', 'x-control-name': encodeURIComponent('张三') };
@@ -17801,10 +17806,11 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /sys_screenshot/.test(controlHtml) && /sys_camera_snapshot/.test(controlHtml)
       && /\/island\/capture\?action=latest&kind=screen/.test(controlHtml)
       && /class="cap-img"/.test(controlHtml));
-    t('★v4.25.5 服务端：电源 / 抓拍后缀仅管理员可下发，文件补 sender / remark',
+    t('★v4.25.6 服务端：电源 / 抓拍后缀仅管理员与班主任可下发，文件补 sender / remark',
       /POWER_SUFFIXES = \['sys_shutdown', 'sys_reboot', 'sys_sleep', 'sys_force_shutdown'\]/.test(cmdJs)
       && /CAPTURE_SUFFIXES = \['sys_screenshot', 'sys_camera_snapshot'\]/.test(cmdJs)
-      && /远程电源与抓拍动作只有管理员可以下发/.test(cmdJs)
+      && /远程电源与抓拍动作只有管理员和班主任可以下发/.test(cmdJs)
+      && /me\.actor === 'admin' \|\| me\.roleLabel === '班主任'/.test(cmdJs)
       && /np\.sender = '【'/.test(cmdJs) && /np\.remark = '班级站'/.test(cmdJs));
     t('★v4.25.5 服务端：插件活动记录与抓拍接口接线',
       /touchPlugin\(req, 'pull'\)/.test(cmdJs) && /touchPlugin\(req, 'receipt'\)/.test(cmdJs)
@@ -17905,13 +17911,20 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         snapSt5.status === 200 && snapSt5.body.plugin && snapSt5.body.plugin.online === true
         && snapSt5.body.plugin.lastVia === 'snapshot');
 
-      /* 电源 / 抓拍权限：老师 403，管理员 200 */
+      /* 电源 / 抓拍权限（v4.25.6）：科任老师 403，班主任与管理员 200 */
       const tHead5 = { 'x-control-role': 'headteacher', 'x-control-name': encodeURIComponent('张三') };
+      const tSub5 = { 'x-control-role': 'subject', 'x-control-subject': encodeURIComponent('数学') };
       const pDeny = await call('/api/commands', {
-        method: 'POST', headers: tHead5, body: { kind: 'action', payload: { uriSuffix: 'sys_shutdown', label: '关机' } },
+        method: 'POST', headers: tSub5, body: { kind: 'action', payload: { uriSuffix: 'sys_shutdown', label: '关机' } },
       });
       const cDeny = await call('/api/commands', {
-        method: 'POST', headers: tHead5, body: { kind: 'action', payload: { uriSuffix: 'sys_screenshot', label: '截图' } },
+        method: 'POST', headers: tSub5, body: { kind: 'action', payload: { uriSuffix: 'sys_screenshot', label: '截图' } },
+      });
+      const pHeadOk = await call('/api/commands', {
+        method: 'POST', headers: tHead5, body: { kind: 'action', payload: { uriSuffix: 'sys_shutdown', label: '关机' } },
+      });
+      const cHeadOk = await call('/api/commands', {
+        method: 'POST', headers: tHead5, body: { kind: 'action', payload: { uriSuffix: 'sys_camera_snapshot', label: '抓拍' } },
       });
       const pOk = await call('/api/commands', {
         method: 'POST', token: adminToken, body: { kind: 'action', payload: { uriSuffix: 'sys_reboot', label: '重启' } },
@@ -17919,12 +17932,14 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       const cOk = await call('/api/commands', {
         method: 'POST', token: adminToken, body: { kind: 'action', payload: { uriSuffix: 'sys_camera_snapshot', label: '抓拍' } },
       });
-      t('v4.25.5 远程电源 / 抓拍动作：老师身份 403，管理员可下发',
+      t('v4.25.6 远程电源 / 抓拍动作：科任老师 403，班主任与管理员可下发',
         pDeny.status === 403 && cDeny.status === 403
+        && /管理员和班主任/.test((pDeny.body && pDeny.body.error) || '')
+        && pHeadOk.status === 200 && cHeadOk.status === 200
         && pOk.status === 200 && pOk.body.command.payload.uriSuffix === 'sys_reboot'
         && cOk.status === 200 && cOk.body.command.payload.uriSuffix === 'sys_camera_snapshot',
-        [pDeny.status, cDeny.status, pOk.status, cOk.status].join(','));
-      for (const one of [pOk, cOk]) {
+        [pDeny.status, cDeny.status, pHeadOk.status, cHeadOk.status, pOk.status, cOk.status].join(','));
+      for (const one of [pHeadOk, cHeadOk, pOk, cOk]) {
         if (one.body && one.body.command) {
           await call('/api/commands?action=cancel', { method: 'POST', token: adminToken, body: { id: one.body.command.id } });
         }
@@ -17973,13 +17988,17 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
 
       const latNo = await call('/api/island/capture?action=latest&kind=screen');
       const latAdm = await call('/api/island/capture?action=latest&kind=screen', { token: adminToken });
+      const latHead = await call('/api/island/capture?action=latest&kind=screen', { headers: { 'x-control-role': 'headteacher' } });
+      const latSub = await call('/api/island/capture?action=latest&kind=screen', { headers: { 'x-control-role': 'subject', 'x-control-subject': encodeURIComponent('数学') } });
       const latCam = await call('/api/island/capture?action=latest&kind=camera', { token: adminToken });
-      t('v4.25.5 查看最新抓拍仅管理员可读（无凭证 401），返回 dataUrl 与时间',
-        latNo.status === 401 && latAdm.status === 200 && latAdm.body.exists === true
+      t('v4.25.6 查看最新抓拍：无凭证 401、科任 401，管理员与班主任可读（dataUrl 与时间）',
+        latNo.status === 401 && latSub.status === 401
+        && latAdm.status === 200 && latAdm.body.exists === true
         && /^data:image\/jpeg;base64,/.test(latAdm.body.dataUrl || '')
         && latAdm.body.size === jpeg.length && !!latAdm.body.at
+        && latHead.status === 200 && latHead.body.exists === true && latHead.body.size === jpeg.length
         && latCam.status === 200 && latCam.body.exists === true && latCam.body.device === 'CLASS-CAM',
-        [latNo.status, latAdm.status, latAdm.body && latAdm.body.size].join(','));
+        [latNo.status, latSub.status, latAdm.status, latHead.status].join(','));
 
       const list4 = await call('/api/commands?action=list', { token: adminToken });
       t('v4.25.5 抓拍上传后插件活跃来源记为 capture',
@@ -17991,6 +18010,156 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       if (hadTok5) ENV5.COMMANDS_READ_TOKEN = oldTok5; else delete ENV5.COMMANDS_READ_TOKEN;
       if (hadKey5) ENV5.COMMANDS_HMAC_KEY = oldKey5; else delete ENV5.COMMANDS_HMAC_KEY;
       if (hadKV) ENV5.SITE_KV = oldKV; else delete ENV5.SITE_KV;
+    }
+  }
+
+  /* ===== v4.25.6：控制页设备板块、权限放宽、班级岛今日通知、放假覆盖、移动端 ===== */
+  {
+    const controlHtml6 = fs.readFileSync(new URL('./control.html', import.meta.url), 'utf8');
+    const app6 = fs.readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+    const idx6 = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+    const islandJs6 = fs.readFileSync(new URL('./api/island.js', import.meta.url), 'utf8');
+    const ttJs6 = fs.readFileSync(new URL('./api/timetable.js', import.meta.url), 'utf8');
+    const snapJs6 = fs.readFileSync(new URL('./api/snapshot.js', import.meta.url), 'utf8');
+
+    t('★v4.25.6 控制页新增「设备」板块：插件状态 / 远程抓拍 / 远程电源移出最近指令',
+      /function cardDevice\(\)/.test(controlHtml6)
+      && /\{ id:'device', t:'设备' \}/.test(controlHtml6)
+      && /function canRemote\(\)/.test(controlHtml6)
+      && /S\.role === 'admin' \|\| S\.role === 'headteacher'/.test(controlHtml6)
+      && /function paintDevice\(\)/.test(controlHtml6)
+      && /远程抓拍（单次，管理员 \/ 班主任）/.test(controlHtml6)
+      && /远程电源（管理员 \/ 班主任）/.test(controlHtml6)
+      && /body \{ id:'device' \}|id:'device'/.test(controlHtml6)
+      && /id="devBox"/.test(controlHtml6)
+      && !/cmdCfgBox/.test(controlHtml6)
+      && !/paintCmdCfg/.test(controlHtml6));
+    t('★v4.25.6 控制页：远程操作按钮与折叠区从「自动化动作」移除、从「最近指令」移除',
+      !/远程电源（管理员，发送后 15 秒内可撤销）/.test(controlHtml6)
+      && !/if\(S\.role === 'admin'\) h \+= '<div id="cmdCfgBox">/.test(controlHtml6)
+      && /if\(S\.tab === 'device' && canRemote\(\)\)\{/.test(controlHtml6)
+      && /box\.innerHTML = h;\s*\n\s*paintCapture\(\);/.test(controlHtml6));
+    t('★v4.25.6 控制页窄屏适配：标签滚动定位到选中项、横向不溢出、安全区',
+      /at\.offsetLeft - \(tbx\.clientWidth - at\.offsetWidth\) \/ 2/.test(controlHtml6)
+      && /body\{overflow-x:hidden\}/.test(controlHtml6)
+      && /\.power-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(controlHtml6)
+      && /env\(safe-area-inset-bottom/.test(controlHtml6)
+      && /max-height:min\(84vh,84dvh\)/.test(idx6));
+    t('★v4.25.6 首页班级岛：只显示四个信息块，点「周数」打开课表，无课表 / 详情按钮',
+      /onclick="islTtOpen\(\)" role="button" tabindex="0" title="查看课表"/.test(app6)
+      && !/isl-tt-chip/.test(app6) && !/isl-meta-tt/.test(app6)
+      && /\.island-chip\.tap\{/.test(idx6)
+      && /\.tt-hol\{/.test(idx6) && /\.tt-empty2\{/.test(idx6));
+    t('★v4.25.6 课表接口：放假优先于课表 + 返回 tomorrow + 班级岛今日通知接口',
+      /function dayOf\(tt, isl, date\)/.test(ttJs6) && /function holidayOf\(isl, date\)/.test(ttJs6)
+      && /if \(holiday\) return \{ date, dow, cells: \[\], off: true, holiday \};/.test(ttJs6)
+      && /function tomorrowOf\(tt, isl\)/.test(ttJs6)
+      && /today: todayOf\(tt, isl\), tomorrow: tomorrowOf\(tt, isl\)/.test(ttJs6)
+      && /const NOTICE_KEY = 'island_notice'/.test(islandJs6)
+      && /const MAX_NOTICE = 300/.test(islandJs6)
+      && /action === 'notice'/.test(islandJs6)
+      && /resolveNoticeWriter/.test(islandJs6)
+      && /pluginTokenCandidates/.test(islandJs6));
+    t('★v4.25.6 抓拍读取：班主任（X-Control-Role: headteacher）也可查看最新抓拍',
+      /roleHdr === 'headteacher'/.test(snapJs6) && /captureLatest\(req, res, \{ role: 'headteacher' \}, q\)/.test(snapJs6));
+
+    /* ---- 行为：今日通知 ---- */
+    const ENV6 = globalThis.__ENV__;
+    const hadTok6 = Object.prototype.hasOwnProperty.call(ENV6, 'COMMANDS_READ_TOKEN');
+    const oldTok6 = ENV6.COMMANDS_READ_TOKEN;
+    const PLUG6 = 'test-v4256-plugin-token-0123456789';
+    try {
+      ENV6.COMMANDS_READ_TOKEN = PLUG6;
+      const d6 = new Date(Date.now() + 8 * 3600000);
+      const p26 = (n) => String(n).padStart(2, '0');
+      const today6 = d6.getUTCFullYear() + '-' + p26(d6.getUTCMonth() + 1) + '-' + p26(d6.getUTCDate());
+      const tmwDate = new Date(d6.getTime() + 86400000);
+      const tmw6 = tmwDate.getUTCFullYear() + '-' + p26(tmwDate.getUTCMonth() + 1) + '-' + p26(tmwDate.getUTCDate());
+
+      const nSet = await call('/api/island?action=notice', {
+        method: 'POST', token: adminToken, body: { text: '每日一言：v4.25.6 今日通知测试' },
+      });
+      const isl1 = await call('/api/island');
+      t('v4.25.6 管理员写今日通知，GET /api/island 顶层返回 notice（日期为东八区今天）',
+        nSet.status === 200 && isl1.status === 200 && isl1.body.notice
+        && isl1.body.notice.text === '每日一言：v4.25.6 今日通知测试'
+        && isl1.body.notice.date === today6 && !!isl1.body.notice.updatedAt,
+        JSON.stringify(isl1.body && isl1.body.notice));
+
+      const nTeacher = await call('/api/island?action=notice', {
+        method: 'POST', headers: { 'x-control-role': 'headteacher' }, body: { text: '老师写通知' },
+      });
+      const nNo = await call('/api/island?action=notice', { method: 'POST', body: { text: '匿名写通知' } });
+      const nPlug = await call('/api/island?action=notice', {
+        method: 'POST', headers: { 'x-plugin-token': PLUG6 }, body: { text: '自动化插件写的今日通知' },
+      });
+      t('v4.25.6 今日通知写入权限：老师 / 匿名被拒，插件令牌可写',
+        nTeacher.status === 401 && nNo.status === 401 && nPlug.status === 200
+        && nPlug.body.notice && nPlug.body.notice.text === '自动化插件写的今日通知',
+        [nTeacher.status, nNo.status, nPlug.status].join(','));
+
+      const nBig = await call('/api/island?action=notice', {
+        method: 'POST', token: adminToken, body: { text: '字'.repeat(320) },
+      });
+      t('v4.25.6 今日通知正文最多 300 字（超出截断）',
+        nBig.status === 200 && Array.from(nBig.body.notice.text).length === 300);
+
+      /* ---- 行为：课表 + 放假覆盖（放假优先于课表，不动课表数据） ---- */
+      const tt0 = await call('/api/timetable');
+      const rev0 = tt0.body.timetable.rev;
+      const testTt = {
+        periods: [
+          { name: '第1节', start: '08:00', end: '08:45' },
+          { name: '第2节', start: '08:55', end: '09:40' },
+        ],
+        subjects: [{ name: '数学', short: '数', color: '#b45309' }],
+        days: {
+          mon: [0, 0], tue: [0, 0], wed: [0, 0], thu: [0, 0], fri: [0, 0], sat: [0, 0], sun: [0, 0],
+        },
+        overrides: [],
+      };
+      const ttSave6 = await call('/api/timetable?action=save', {
+        method: 'POST', token: adminToken, body: { rev: rev0, timetable: testTt },
+      });
+      const isl0 = await call('/api/island');
+      const islSave6 = await call('/api/island', {
+        method: 'POST', token: adminToken,
+        body: { data: Object.assign({}, isl0.body.data, {
+          holidays: [{ from: today6, to: today6, label: '元旦' }],
+          days: Object.assign({}, isl0.body.data.days, { [tmw6]: { off: true, label: '临时不上课' } }),
+        }) },
+      });
+      const tt1 = await call('/api/timetable');
+      t('v4.25.6 课表接口：今天放假 → today.holiday 命中、cells 置空（放假优先于课表）',
+        ttSave6.status === 200 && islSave6.status === 200 && tt1.status === 200
+        && tt1.body.timetable.periods.length === 2
+        && tt1.body.today && tt1.body.today.holiday && tt1.body.today.holiday.kind === 'holiday'
+        && tt1.body.today.holiday.label === '元旦' && tt1.body.today.holiday.dayNo === 1
+        && Array.isArray(tt1.body.today.cells) && tt1.body.today.cells.length === 0
+        && tt1.body.timetable.days.mon.length === 2 && tt1.body.timetable.days.mon[0] === 0,
+        JSON.stringify(tt1.body && tt1.body.today && tt1.body.today.holiday));
+      t('v4.25.6 课表接口：明天单日「不上课」→ tomorrow.date 正确、holiday.kind=off、cells 置空',
+        tt1.body.tomorrow && tt1.body.tomorrow.date === tmw6
+        && tt1.body.tomorrow.holiday && tt1.body.tomorrow.holiday.kind === 'off'
+        && tt1.body.tomorrow.holiday.label === '临时不上课'
+        && tt1.body.tomorrow.cells.length === 0,
+        JSON.stringify(tt1.body && tt1.body.tomorrow && tt1.body.tomorrow.holiday));
+
+      /* 还原：班级岛、今日通知、课表 */
+      await call('/api/island', { method: 'POST', token: adminToken, body: { data: isl0.body.data } });
+      await call('/api/island?action=notice', { method: 'POST', token: adminToken, body: { text: '' } });
+      const tt2 = await call('/api/timetable');
+      const ttRestore = await call('/api/timetable?action=save', {
+        method: 'POST', token: adminToken,
+        body: { rev: tt2.body.timetable.rev, timetable: { periods: [], subjects: [], days: {}, overrides: [] } },
+      });
+      const tt3 = await call('/api/timetable');
+      t('v4.25.6 今日通知与课表已还原（恢复空课表、今日通知清空）',
+        ttRestore.status === 200 && tt3.body.timetable.periods.length === 0);
+    } catch (e) {
+      t('v4.25.6 行为用例执行无异常', false, e && e.message + '\n' + (e.stack || ''));
+    } finally {
+      if (hadTok6) ENV6.COMMANDS_READ_TOKEN = oldTok6; else delete ENV6.COMMANDS_READ_TOKEN;
     }
   }
 
