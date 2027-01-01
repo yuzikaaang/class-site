@@ -15212,10 +15212,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.20.0 版本记录仍在',
       /version: '4\.20\.0'/.test(adm3)
       && /全站精致化/.test(adm3));
-    t('★v4.20.0 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(clock));
+    t('★v4.20.0 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(clock));
     /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
     t('★v4.20.0 主站精致化层齐全',
       /v4\.20\.0 精致化层/.test(idx)
@@ -15269,10 +15269,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 四处版本号已升到 4.21.1：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.0 版本记录仍在',
       /version: '4\.21\.0'/.test(adm3) && /分片上传/.test(adm3));
-    t('★v4.21.0 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.0 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 后端：分片键 / 三个动作 / 仅管理员 / 流式下载 / 老上限保留 */
     t('★v4.21.0 后端分片上传动作齐全且仅管理员',
@@ -15341,10 +15341,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.2：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.1 版本记录仍在',
       /version: '4\.21\.1'/.test(adm3) && /双栏卡片/.test(adm3));
-    t('★v4.21.1 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.1 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部其他作业双栏 */
     t('★v4.21.1 底部其他作业双栏 grid',
@@ -15384,10 +15384,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.3：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.2 版本记录仍在',
       /version: '4\.21\.2'/.test(adm3) && /右边界|对齐/.test(adm3));
-    t('★v4.21.2 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.2 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部右留白与 .bhw-grid 一致，列距 12px，窄屏收回 16px */
     t('★v4.21.2 底部右留白与两栏网格一致',
@@ -15424,10 +15424,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     /* 版本已升到 4.21.4：4.21.3 的历史记录仍在，缓存参数随当前版本走 */
-    t('★v4.21.3 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.3 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：安静阈值 50dB */
     t('★v4.21.3 安静阈值 50dB',
@@ -15469,15 +15469,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.4'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.4'/.test(adm)
-      && /const SITE_VER = '4\.25\.4'/.test(sw)
-      && /const API_VER = '4\.25\.4'/.test(wk)
-      && ver.v === '4.25.4');
+      /var SITE_VERSION = '4\.25\.5'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.5'/.test(adm)
+      && /const SITE_VER = '4\.25\.5'/.test(sw)
+      && /const API_VER = '4\.25\.5'/.test(wk)
+      && ver.v === '4.25.5');
     t('★v4.21.4 缓存参数随当前版本覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：编辑态重绘按 where 分回两栏，不再全塞左栏 */
     t('★v4.21.4 applyCards 按上一版栏位分回两栏',
@@ -15527,15 +15527,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.4'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.4'/.test(adm)
-      && /const SITE_VER = '4\.25\.4'/.test(sw)
-      && /const API_VER = '4\.25\.4'/.test(wk)
-      && ver.v === '4.25.4');
-    t('★v4.21.5 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.5'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.5'/.test(adm)
+      && /const SITE_VER = '4\.25\.5'/.test(sw)
+      && /const API_VER = '4\.25\.5'/.test(wk)
+      && ver.v === '4.25.5');
+    t('★v4.21.5 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：期末考试重要日期，区间 1/26—1/27，带 scope */
     t('★v4.21.5 期末考试重要日期与区间',
@@ -15617,10 +15617,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.21.7 版本记录保留，当前版本随发布升级（version.json）',
       ver.v === CUR_VER && ver.items.length >= 4
       && /version: '4\.21\.7'/.test(adm3) && /作业导出固定A4/.test(adm3));
-    t('★v4.21.7 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.7 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：作业卡强制 A4 + 自适应排版（单栏 → 双栏 → 压间距 → 缩字号） */
     t('★v4.21.7 作业卡强制固定 A4 纸张',
@@ -15693,15 +15693,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.4'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.4'/.test(adm)
-      && /const SITE_VER = '4\.25\.4'/.test(sw)
-      && /const API_VER = '4\.25\.4'/.test(wk)
-      && ver.v === '4.25.4' && /插件|控制页|通知|模板/.test(ver.title));
-    t('★v4.21.8 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.5'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.5'/.test(adm)
+      && /const SITE_VER = '4\.25\.5'/.test(sw)
+      && /const API_VER = '4\.25\.5'/.test(wk)
+      && ver.v === '4.25.5' && /插件|控制页|通知|模板/.test(ver.title));
+    t('★v4.21.8 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：周五归入周末作业，周作业周一 ~ 周四 */
     t('★v4.21.8 周五起归周末作业（ensurePeriod）',
@@ -15764,15 +15764,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.22.0 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.4'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.4'/.test(adm)
-      && /const SITE_VER = '4\.25\.4'/.test(sw)
-      && /const API_VER = '4\.25\.4'/.test(wk)
-      && ver.v === '4.25.4' && /插件|控制页|通知|模板/.test(ver.title));
-    t('★v4.22.0 缓存参数 v=4254 覆盖主站/后台/时钟',
-      (idx.match(/v=4254/g) || []).length >= 6
-      && (adm.match(/v=4254/g) || []).length >= 4
-      && /v=4254/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.5'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.5'/.test(adm)
+      && /const SITE_VER = '4\.25\.5'/.test(sw)
+      && /const API_VER = '4\.25\.5'/.test(wk)
+      && ver.v === '4.25.5' && /插件|控制页|通知|模板/.test(ver.title));
+    t('★v4.22.0 缓存参数 v=4255 覆盖主站/后台/时钟',
+      (idx.match(/v=4255/g) || []).length >= 6
+      && (adm.match(/v=4255/g) || []).length >= 4
+      && /v=4255/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     t('★v4.22.0 页头建站天数徽章与响应式样式就位',
       /<div class="site-age" id="siteAge"/.test(idx)
@@ -15848,7 +15848,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.1'/.test(adm3) && /分栏/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.4';
+          && ver.v === '4.25.5';
       })());
   }
 
@@ -15882,7 +15882,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return a > 0 && /预览/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.4';
+          && ver.v === '4.25.5';
       })());
   }
 
@@ -15918,7 +15918,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /预览/.test(block)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.4';
+          && ver.v === '4.25.5';
       })());
   }
 
@@ -15974,7 +15974,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.2'/.test(adm3) && /预览/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.4';
+          && ver.v === '4.25.5';
       })());
   }
 
@@ -16021,7 +16021,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /作业/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.4';
+          && ver.v === '4.25.5';
       })());
   }
 
@@ -16061,7 +16061,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /名称/.test(blk) && /日期/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.4';
+          && ver.v === '4.25.5';
       })());
   }
 
@@ -16347,7 +16347,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.23.1 新增 api/snapshot.js 并在 Worker 的 island 路由分流',
       /export default async function handler/.test(apiSrc)
       && /snapshotHandler/.test(wkSrc)
-      && /island\\\/snapshot/.test(wkSrc));
+      && /\(snapshot\|capture\)/.test(wkSrc));
     t('★v4.23.1 快照表三处同步、SCHEMA_VER 升至 4.23.1',
       /create table if not exists island_snapshot/.test(schSrc)
       && (httpSrc.match(/create table if not exists island_snapshot/g) || []).length >= 2
@@ -16893,10 +16893,11 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && !/X-Control-Key/.test(controlHtml)
       && !/action=gate/.test(controlHtml) && !/teacherKey/.test(controlHtml)
       && !/ctlRotateKey/.test(controlHtml));
-    t('★v4.25.1 控制页支持二维码预选身份（role / subject 参数）',
-      /sp\.get\('role'\)/.test(controlHtml) && /sp\.get\('subject'\)/.test(controlHtml)
-      && /action=headteacher/.test(controlHtml) === false
-      && /\?role=headteacher/.test(controlHtml) && /\?role=subject&subject=/.test(controlHtml));
+    t('★v4.25.5 控制页老师入口二维码为纯入口（不含身份参数）',
+      !/sp\.get\('role'\)/.test(controlHtml) && !/qrRole/.test(controlHtml) && !/ctlQrPick/.test(controlHtml)
+      && !/\?role=headteacher/.test(controlHtml) && !/\?role=subject&subject=/.test(controlHtml)
+      && /function qrUrl\(\)\{\s*return location\.origin \+ location\.pathname;/.test(controlHtml)
+      && /二维码只是一个入口，不包含任何身份数据/.test(controlHtml));
     t('★v4.25.1 控制页文件下发：多选上传、改名、预览、直链直传',
       /type="file" id="filePick" multiple/.test(controlHtml)
       && /ctlFilePick/.test(controlHtml) && /ctlFileName/.test(controlHtml)
@@ -16926,8 +16927,9 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /'both'/.test(noticeJs) && !/sender\s*[:,]/.test(noticeJs)
       && /【定时】/.test(noticeJs) && /【即时】/.test(noticeJs));
     t('★v4.25.1 创建通知：服务端生成标题与朗读文字并去掉 sender（v4.25.4 标题只取职务）',
-      /composeNoticeTitle\(me\.roleLabel \|\| me\.username, !!executeAt\)/.test(cmdJs)
-      && /composeSpeakText\(title, np\.content\)/.test(cmdJs)
+      /const roleLabel = me\.roleLabel \|\| me\.username/.test(cmdJs)
+      && /composeNoticeTitle\(roleLabel, !!executeAt\)/.test(cmdJs)
+      && /composeSpeakText\(np\.title, np\.content\)/.test(cmdJs)
       && /delete np\.sender/.test(cmdJs));
     t('★v4.25.1 通知归一化模块导出 repeat / audio 规则（保留）',
       /AUDIO_MAX_BYTES = 5 \* 1024 \* 1024/.test(noticeJs)
@@ -17084,8 +17086,8 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         && n1.body.command.createdBy === '班主任·张三'
         && !np.sender && np.voice === 'both' && np.content === '请交数学练习册',
         '实际 ' + n1.status + ' ' + JSON.stringify(n1.body).slice(0, 200));
-      t('v4.25.1 朗读文字为标题加正文（默认弹窗并朗读）',
-        np.speakText === '【班主任】发来一条【即时】消息，请交数学练习册');
+      t('v4.25.5 朗读文字只含正文，不含标题（默认弹窗并朗读）',
+        np.speakText === '请交数学练习册' && !/标题|发来一条/.test(np.speakText));
 
       const noContent = await call('/api/commands', {
         method: 'POST', headers: headHdr, body: { kind: 'notice', payload: { content: '   ' } },
@@ -17112,10 +17114,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         method: 'POST', headers: headHdr,
         body: { kind: 'notice', payload: { content: '十分钟后提醒', voice: 'speech' }, executeAt: schedAt },
       });
-      t('v4.25.1 定时通知标题为【定时】，仅朗读时朗读文字仍含标题与正文',
+      t('v4.25.5 定时通知标题为【定时】，仅朗读时朗读文字仍只含正文',
         n2.status === 200
         && n2.body.command.payload.title === '【班主任】发来一条【定时】消息'
-        && n2.body.command.payload.speakText === '【班主任】发来一条【定时】消息，十分钟后提醒'
+        && n2.body.command.payload.speakText === '十分钟后提醒'
         && n2.body.command.executeAt === schedAt,
         '实际 ' + n2.status + ' ' + JSON.stringify(n2.body).slice(0, 200));
 
@@ -17238,15 +17240,17 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         && fileCmd.body.command.payload.files[1].fileName === '课件.pdf'
         && fileCmd.body.command.createdBy === '班主任·张三',
         '实际 ' + fileCmd.status + ' ' + JSON.stringify(fileCmd.body).slice(0, 200));
-      t('v4.25.4 文件下发与通知同格式：标题自动生成、正文与朗读随文件一起',
+      t('v4.25.5 文件下发：标题「【职务】发来N个文件」，正文为用户输入，朗读只含正文，payload 补 sender / remark',
         fileCmd.status === 200
-        && fileCmd.body.command.payload.title === '【班主任】发来一条【即时】消息'
-        && fileCmd.body.command.payload.noticeTitle === '【班主任】发来一条【即时】消息'
+        && fileCmd.body.command.payload.title === '【班主任】发来2个文件'
+        && fileCmd.body.command.payload.noticeTitle === '【班主任】发来2个文件'
         && fileCmd.body.command.payload.content === '请查收今天下发的值日表与课件'
         && fileCmd.body.command.payload.type === 'notice'
         && fileCmd.body.command.payload.voice === 'both'
-        && fileCmd.body.command.payload.speakText === '【班主任】发来一条【即时】消息，请查收今天下发的值日表与课件',
-        '实际 ' + JSON.stringify(fileCmd.body && fileCmd.body.command && fileCmd.body.command.payload).slice(0, 260));
+        && fileCmd.body.command.payload.sender === '【班主任】'
+        && fileCmd.body.command.payload.remark === '班级站'
+        && fileCmd.body.command.payload.speakText === '请查收今天下发的值日表与课件',
+        '实际 ' + JSON.stringify(fileCmd.body && fileCmd.body.command && fileCmd.body.command.payload).slice(0, 300));
       const actCmd = await call('/api/commands', {
         method: 'POST', headers: headHdr,
         body: { kind: 'action', payload: { uriSuffix: 'morning-mode', label: '开启早读模式' } },
@@ -17324,11 +17328,13 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.25.4 通知默认「弹窗并朗读」，发送后恢复默认',
       /voice:'both'/.test(controlHtml) && /S\.form\.voice = 'both'/.test(controlHtml)
       && /S\.form\.type = 'notice'/.test(controlHtml));
-    t('★v4.25.4 服务端 file 与 notice 同一套标题 / 朗读规则',
+    t('★v4.25.5 服务端文件标题 / 朗读 / sender+remark 规则',
       /kind === 'notice' \|\| kind === 'file'/.test(cmdJs)
-      && /if \(kind === 'file'\) np\.noticeTitle = title/.test(cmdJs)
+      && /const title = composeFileTitle\(roleLabel, n\)/.test(cmdJs)
+      && /np\.noticeTitle = title/.test(cmdJs)
+      && /np\.sender = '【'/.test(cmdJs) && /np\.remark = '班级站'/.test(cmdJs)
       && /文件下发正文不能为空/.test(cmdJs) && /文件下发正文最多 500 个字/.test(cmdJs)
-      && /composeSpeakText\(title, np\.content\)/.test(cmdJs));
+      && /composeSpeakText\(np\.title, np\.content\)/.test(cmdJs));
     t('★v4.25.4 /api/timetable 接口文件与 Worker 路由接线',
       ttJs.length > 2000
       && /getSiteSetting\(sql, 'timetable'/.test(ttJs) && /setSiteSetting\(sql, 'timetable'/.test(ttJs)
@@ -17503,22 +17509,22 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         files: [{ url: fUrlA, fileName: '数学卷子.pdf', size: 204800 }] } },
     });
     const fp = (fOk.body && fOk.body.command && fOk.body.command.payload) || {};
-    t('v4.25.4 文件下发默认弹窗并朗读：标题自动生成，朗读文字为标题加正文',
-      fOk.status === 200 && fp.title === '【班主任】发来一条【即时】消息'
+    t('v4.25.5 文件下发标题为「【职务】发来N个文件」，默认弹窗并朗读正文',
+      fOk.status === 200 && fp.title === '【班主任】发来1个文件'
       && fp.noticeTitle === fp.title && fp.content === '请查收数学卷子'
       && fp.voice === 'both' && fp.type === 'notice'
-      && fp.speakText === '【班主任】发来一条【即时】消息，请查收数学卷子'
-      && !fp.sender,
-      JSON.stringify(fp).slice(0, 260));
+      && fp.speakText === '请查收数学卷子'
+      && fp.sender === '【班主任】' && fp.remark === '班级站',
+      JSON.stringify(fp).slice(0, 300));
 
     const fNone = await call('/api/commands', {
       method: 'POST', headers: hHead,
       body: { kind: 'file', payload: { content: '只弹窗', voice: 'none',
         files: [{ url: fUrlA, fileName: 'b.pdf', size: 100 }] } },
     });
-    t('v4.25.4 文件下发 voice=none 不写朗读文字',
+    t('v4.25.5 文件下发 voice=none 不写朗读文字',
       fNone.status === 200 && !fNone.body.command.payload.speakText
-      && fNone.body.command.payload.title === '【班主任】发来一条【即时】消息');
+      && fNone.body.command.payload.title === '【班主任】发来1个文件');
 
     const iso8t = (ms) => new Date(ms + 8 * 3600000).toISOString().slice(0, 19) + '+08:00';
     const fSched = await call('/api/commands', {
@@ -17526,10 +17532,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       body: { kind: 'file', payload: { content: '明天交', voice: 'speech',
         files: [{ url: fUrlA, fileName: 'c.pdf', size: 100 }] }, executeAt: iso8t(Date.now() + 10 * 60000) },
     });
-    t('v4.25.4 定时文件下发标题为【定时】，朗读含标题与正文',
+    t('v4.25.5 定时文件下发标题仍为发来N个文件，朗读只含正文',
       fSched.status === 200
-      && fSched.body.command.payload.title === '【班主任】发来一条【定时】消息'
-      && fSched.body.command.payload.speakText === '【班主任】发来一条【定时】消息，明天交');
+      && fSched.body.command.payload.title === '【班主任】发来1个文件'
+      && fSched.body.command.payload.speakText === '明天交');
 
     /* ---- 清理：课表恢复为空，避免影响其它用例 ---- */
     const ttClear = await call('/api/timetable?action=save', {
@@ -17601,7 +17607,8 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /else if\(S\.role === 'headteacher'\) w = '班主任'/.test(controlHtml)
       && /roleLabel: '管理员'/.test(controlJs)
       && /roleLabel: label/.test(controlJs)
-      && /composeNoticeTitle\(me\.roleLabel \|\| me\.username, !!executeAt\)/.test(cmdJs));
+      && /const roleLabel = me\.roleLabel \|\| me\.username/.test(cmdJs)
+      && /composeNoticeTitle\(roleLabel, !!executeAt\)/.test(cmdJs));
     t('★v4.25.4 插件三个后台页面移除并迁入控制页',
       !/id:'commands',/.test(a1) && !/id:'islandsync',/.test(a1) && !/id:'controlpage',/.test(a1)
       && !/group:'插件'/.test(a1) && !/commands:\s+renderCommands/.test(a1)
@@ -17636,7 +17643,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('v4.25.4 班主任通知标题只含职务，createdBy 仍记录姓名',
       nHead.status === 200
       && nHead.body.command.payload.title === '【班主任】发来一条【即时】消息'
-      && nHead.body.command.payload.speakText === '【班主任】发来一条【即时】消息，v4.25.4 职务标题测试'
+      && nHead.body.command.payload.speakText === 'v4.25.4 职务标题测试'
       && nHead.body.command.createdBy === '班主任·张三',
       JSON.stringify(nHead.body).slice(0, 200));
     if (nHead.body && nHead.body.command) {
@@ -17676,9 +17683,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     });
     t('v4.25.4 文件下发标题与 noticeTitle 同样只含职务',
       fHead.status === 200
-      && fHead.body.command.payload.title === '【班主任】发来一条【即时】消息'
-      && fHead.body.command.payload.noticeTitle === '【班主任】发来一条【即时】消息'
-      && fHead.body.command.payload.speakText === '【班主任】发来一条【即时】消息，文件职务标题',
+      && fHead.body.command.payload.title === '【班主任】发来1个文件'
+      && fHead.body.command.payload.noticeTitle === '【班主任】发来1个文件'
+      && fHead.body.command.payload.speakText === '文件职务标题'
+      && fHead.body.command.payload.sender === '【班主任】' && fHead.body.command.payload.remark === '班级站',
       JSON.stringify(fHead.body).slice(0, 220));
     if (fHead.body && fHead.body.command) {
       await call('/api/commands?action=cancel', {
@@ -17740,6 +17748,249 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       if (restoreTok) {
         if (hadTok) ENV2.COMMANDS_READ_TOKEN = oldTok; else delete ENV2.COMMANDS_READ_TOKEN;
       }
+    }
+  }
+
+  /* ===== v4.25.5 —— 标题不朗读 / 文件标题与扩展名锁定 / 纯入口二维码 / 插件对接（在线、电源、抓拍） ===== */
+  {
+    const rd = (f) => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+    const controlHtml = rd('control.html');
+    const cmdJs = rd('api/commands.js');
+    const noticeJs = rd('api/_lib/notice.js');
+    const snapJs = rd('api/snapshot.js');
+    const wkSrc = rd('api/worker.mjs');
+    const idxSrc = rd('index.html');
+    const a3 = rd('admin-3.js');
+
+    /* ---- 静态 ---- */
+    t('★v4.25.5 通知 / 文件朗读只含正文：composeSpeakText 不再拼接标题',
+      /export function composeSpeakText\(title, content\)/.test(noticeJs)
+      && /void title;/.test(noticeJs)
+      && /const c = String\(content == null \? '' : content\)\.trim\(\)/.test(noticeJs)
+      && !/t && c \? \(t \+ '，' \+ c\)/.test(noticeJs));
+    t('★v4.25.5 文件标题函数 composeFileTitle：发来N个文件（1–10）',
+      /export function composeFileTitle\(who, count\)/.test(noticeJs)
+      && /return '【' \+ whoLabel\(who\) \+ '】发来' \+ n \+ '个文件'/.test(noticeJs)
+      && /Math\.max\(1, Math\.min\(10, Number\(count\) \|\| 1\)\)/.test(noticeJs));
+    t('★v4.25.5 控制页文件下发：扩展名独立固定展示、重命名只改主名',
+      /\.fi-ext\{/.test(controlHtml) && /\.fi-name\{/.test(controlHtml)
+      && /it\.base/.test(controlHtml) && /it\.ext/.test(controlHtml)
+      && /class="fi-ext" title="扩展名固定，不可修改"/.test(controlHtml)
+      && /function ctlFileName/.test(controlHtml)
+      && /it\.name = \(base \+ \(it\.ext \|\| ''\)\)\.trim\(\)/.test(controlHtml)
+      && /文件名只可改主名，扩展名固定不可改/.test(controlHtml)
+      && !/value="' \+ esc\(it\.name\) \+ '" placeholder="文件名"/.test(controlHtml));
+    t('★v4.25.5 控制页文件标题预览按文件数生成「【职务】发来N个文件」',
+      /function fileTitlePreview\(n\)/.test(controlHtml) && /function fileTitleHtml/.test(controlHtml)
+      && /发来' \+ \(n > 0 \? n : 'N'\) \+ '个文件'/.test(controlHtml)
+      && /fileTitleHtml\(\)/.test(controlHtml));
+    t('★v4.25.5 控制页文件表单保留提醒类型与语音播报，提示不朗读标题',
+      /id="fileType"/.test(controlHtml) && /id="fileVoice"/.test(controlHtml)
+      && /普通提醒/.test(controlHtml) && /紧急提醒/.test(controlHtml)
+      && /并朗读正文（标题不朗读）/.test(controlHtml)
+      && /插件弹出提醒并朗读正文（标题不朗读）/.test(controlHtml));
+    t('★v4.25.5 控制页远程电源（管理员）：二次确认 + 15 秒可撤销 + 四个约定后缀',
+      /function ctlPower\(/.test(controlHtml) && /function showPowerUndo/.test(controlHtml)
+      && /function ctlPowerUndo/.test(controlHtml) && /power-undo\{/.test(controlHtml)
+      && /sys_shutdown/.test(controlHtml) && /sys_reboot/.test(controlHtml)
+      && /sys_sleep/.test(controlHtml) && /sys_force_shutdown/.test(controlHtml)
+      && /发送后 15 秒内可在页面底部撤销/.test(controlHtml));
+    t('★v4.25.5 控制页插件在线状态 + 远程抓拍（单次）界面',
+      /插件在线状态/.test(controlHtml) && /function loadCapture/.test(controlHtml)
+      && /function paintCapture/.test(controlHtml) && /function ctlCapture/.test(controlHtml)
+      && /sys_screenshot/.test(controlHtml) && /sys_camera_snapshot/.test(controlHtml)
+      && /\/island\/capture\?action=latest&kind=screen/.test(controlHtml)
+      && /class="cap-img"/.test(controlHtml));
+    t('★v4.25.5 服务端：电源 / 抓拍后缀仅管理员可下发，文件补 sender / remark',
+      /POWER_SUFFIXES = \['sys_shutdown', 'sys_reboot', 'sys_sleep', 'sys_force_shutdown'\]/.test(cmdJs)
+      && /CAPTURE_SUFFIXES = \['sys_screenshot', 'sys_camera_snapshot'\]/.test(cmdJs)
+      && /远程电源与抓拍动作只有管理员可以下发/.test(cmdJs)
+      && /np\.sender = '【'/.test(cmdJs) && /np\.remark = '班级站'/.test(cmdJs));
+    t('★v4.25.5 服务端：插件活动记录与抓拍接口接线',
+      /touchPlugin\(req, 'pull'\)/.test(cmdJs) && /touchPlugin\(req, 'receipt'\)/.test(cmdJs)
+      && /touchPlugin\(req, 'snapshot'/.test(snapJs)
+      && /\(snapshot\|capture\)\\?\/\?\$/.test(snapJs)
+      && /CAP_MAX_BYTES = 2 \* 1024 \* 1024/.test(snapJs)
+      && /captureUpload/.test(snapJs) && /captureLatest/.test(snapJs)
+      && /isJpeg/.test(snapJs) && /SITE_KV/.test(snapJs)
+      && /const plugin = await getPluginStatus\(\)/.test(cmdJs)
+      && /\(snapshot\|capture\)\\?\/\?\$/.test(wkSrc)
+      && /image\\\//.test(wkSrc)
+      && /API_VER = '4\.25\.5'/.test(wkSrc));
+    t('★v4.25.5 发布记录与前台版本同步（4.25.5）',
+      /version: '4\.25\.5'/.test(a3) && /SITE_VERSION = '4\.25\.5'/.test(idxSrc)
+      && /composeFileTitle/.test(noticeJs));
+
+    /* ---- 行为：文件标题（管理员 / 多文件） ---- */
+    const fAdmin = await call('/api/commands', {
+      method: 'POST', token: adminToken,
+      body: { kind: 'file', payload: {
+        content: '请查收通知单', type: 'urgent', voice: 'both',
+        files: [
+          { url: 'https://api.classsite.dpdns.org/api/files?code=A&id=1', fileName: '通知单.pdf', size: 10 },
+          { url: 'https://api.classsite.dpdns.org/api/files?code=A&id=2', fileName: '名单.xlsx', size: 20 },
+          { url: 'https://api.classsite.dpdns.org/api/files?code=A&id=3', fileName: '照片.jpg', size: 30 },
+        ],
+      } },
+    });
+    const faP = (fAdmin.body && fAdmin.body.command && fAdmin.body.command.payload) || {};
+    t('v4.25.5 管理员 3 个文件：标题「【管理员】发来3个文件」，正文与朗读只含正文，type=urgent',
+      fAdmin.status === 200 && faP.title === '【管理员】发来3个文件'
+      && faP.noticeTitle === '【管理员】发来3个文件'
+      && faP.content === '请查收通知单' && faP.type === 'urgent'
+      && faP.speakText === '请查收通知单'
+      && faP.sender === '【管理员】' && faP.remark === '班级站',
+      JSON.stringify(faP).slice(0, 300));
+    if (fAdmin.body && fAdmin.body.command) {
+      await call('/api/commands?action=cancel', { method: 'POST', token: adminToken, body: { id: fAdmin.body.command.id } });
+    }
+
+    /* ---- 行为：插件在线状态、电源 / 抓拍权限、抓拍上传与查看 ---- */
+    const ENV5 = globalThis.__ENV__;
+    const hadTok5 = Object.prototype.hasOwnProperty.call(ENV5, 'COMMANDS_READ_TOKEN');
+    const oldTok5 = ENV5.COMMANDS_READ_TOKEN;
+    const hadKey5 = Object.prototype.hasOwnProperty.call(ENV5, 'COMMANDS_HMAC_KEY');
+    const oldKey5 = ENV5.COMMANDS_HMAC_KEY;
+    const hadKV = Object.prototype.hasOwnProperty.call(ENV5, 'SITE_KV');
+    const oldKV = ENV5.SITE_KV;
+    const PLUG5 = 'test-v4255-plugin-token-0123456789';
+    const HMAC5 = 'test-v4255-hmac-key-0123456789';
+    try {
+      ENV5.COMMANDS_READ_TOKEN = PLUG5;
+      ENV5.COMMANDS_HMAC_KEY = HMAC5;
+      const kvMap = {};
+      ENV5.SITE_KV = {
+        async get(k) { return Object.prototype.hasOwnProperty.call(kvMap, k) ? kvMap[k] : null; },
+        async put(k, v) { kvMap[k] = String(v); },
+        async delete(k) { delete kvMap[k]; },
+      };
+
+      /* 拉取指令 → 在线 */
+      const pull1 = await call('/api/commands', { token: PLUG5 });
+      t('v4.25.5 插件拉取指令成功（验签响应正常）', pull1.status === 200 && Array.isArray(pull1.body.commands), pull1.status);
+      const list1 = await call('/api/commands?action=list', { token: adminToken });
+      t('v4.25.5 拉取指令后控制页接口显示插件在线（lastVia=pull）',
+        list1.status === 200 && list1.body.plugin && list1.body.plugin.known === true
+        && list1.body.plugin.online === true && list1.body.plugin.lastVia === 'pull'
+        && typeof list1.body.plugin.agoSec === 'number' && !!list1.body.plugin.lastSeenAt,
+        JSON.stringify(list1.body && list1.body.plugin));
+
+      /* 回执 → lastVia=receipt */
+      const c5 = await call('/api/commands', {
+        method: 'POST', token: adminToken,
+        body: { kind: 'notice', payload: { content: '在线测试通知' } },
+      });
+      const c5id = c5.body && c5.body.command && c5.body.command.id;
+      const rc5 = await call('/api/commands/' + encodeURIComponent(c5id) + '/receipt', {
+        method: 'POST', token: PLUG5, body: { id: c5id, status: 'succeeded', message: 'ok' },
+      });
+      const list2 = await call('/api/commands?action=list', { token: adminToken });
+      t('v4.25.5 插件回执后 lastVia=receipt 且在线',
+        rc5.status === 200 && list2.body.plugin.lastVia === 'receipt' && list2.body.plugin.online === true
+        && !!list2.body.plugin.lastReceiptAt,
+        JSON.stringify(list2.body.plugin));
+      await call('/api/commands?action=cancel', { method: 'POST', token: adminToken, body: { id: c5id } });
+
+      /* 快照上传 → lastVia=snapshot + device */
+      const snap5 = await call('/api/island/snapshot', {
+        method: 'PUT', token: PLUG5, body: { baseRev: 0, force: true, device: 'CLASS-PC-01', content: { ping: 1 } },
+      });
+      const list3 = await call('/api/commands?action=list', { token: adminToken });
+      t('v4.25.5 插件上传快照后 lastVia=snapshot、记录设备名',
+        snap5.status === 200 && list3.body.plugin.lastVia === 'snapshot'
+        && list3.body.plugin.device === 'CLASS-PC-01' && !!list3.body.plugin.lastSnapshotAt,
+        snap5.status + ' ' + JSON.stringify(list3.body.plugin));
+      const snapSt5 = await call('/api/island/snapshot?action=status', { token: adminToken });
+      t('v4.25.5 班级岛同步状态接口附带插件在线信息',
+        snapSt5.status === 200 && snapSt5.body.plugin && snapSt5.body.plugin.online === true
+        && snapSt5.body.plugin.lastVia === 'snapshot');
+
+      /* 电源 / 抓拍权限：老师 403，管理员 200 */
+      const tHead5 = { 'x-control-role': 'headteacher', 'x-control-name': encodeURIComponent('张三') };
+      const pDeny = await call('/api/commands', {
+        method: 'POST', headers: tHead5, body: { kind: 'action', payload: { uriSuffix: 'sys_shutdown', label: '关机' } },
+      });
+      const cDeny = await call('/api/commands', {
+        method: 'POST', headers: tHead5, body: { kind: 'action', payload: { uriSuffix: 'sys_screenshot', label: '截图' } },
+      });
+      const pOk = await call('/api/commands', {
+        method: 'POST', token: adminToken, body: { kind: 'action', payload: { uriSuffix: 'sys_reboot', label: '重启' } },
+      });
+      const cOk = await call('/api/commands', {
+        method: 'POST', token: adminToken, body: { kind: 'action', payload: { uriSuffix: 'sys_camera_snapshot', label: '抓拍' } },
+      });
+      t('v4.25.5 远程电源 / 抓拍动作：老师身份 403，管理员可下发',
+        pDeny.status === 403 && cDeny.status === 403
+        && pOk.status === 200 && pOk.body.command.payload.uriSuffix === 'sys_reboot'
+        && cOk.status === 200 && cOk.body.command.payload.uriSuffix === 'sys_camera_snapshot',
+        [pDeny.status, cDeny.status, pOk.status, cOk.status].join(','));
+      for (const one of [pOk, cOk]) {
+        if (one.body && one.body.command) {
+          await call('/api/commands?action=cancel', { method: 'POST', token: adminToken, body: { id: one.body.command.id } });
+        }
+      }
+      /* 老师仍可下发普通动作 */
+      const actT5 = await call('/api/commands', {
+        method: 'POST', headers: tHead5, body: { kind: 'action', payload: { uriSuffix: 'volume_100', label: '音量最大' } },
+      });
+      t('v4.25.5 老师仍可下发普通自动化动作', actT5.status === 200);
+
+      /* 抓拍上传 / 查看 */
+      const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
+      async function binCall(path, bytes, headers) {
+        const h = Object.assign({ origin: ORIGIN, 'content-type': 'application/octet-stream' }, headers || {});
+        const reqObj = new Request('https://api.example.workers.dev' + path, { method: 'POST', headers: h, body: bytes });
+        const res = await worker.fetch(reqObj, globalThis.__ENV__, {});
+        const text = await res.text();
+        let json = null;
+        try { json = JSON.parse(text); } catch (e) {}
+        return { status: res.status, body: json, text };
+      }
+      const capNo = await binCall('/api/island/capture?kind=screen', jpeg, {});
+      const capKind = await binCall('/api/island/capture?kind=bad', jpeg, { authorization: 'Bearer ' + PLUG5 });
+      const capNotJpg = await binCall('/api/island/capture?kind=screen', Uint8Array.from([1, 2, 3, 4]), { authorization: 'Bearer ' + PLUG5 });
+      const bigBytes = new Uint8Array(2 * 1024 * 1024 + 8);
+      bigBytes[0] = 0xff; bigBytes[1] = 0xd8; bigBytes[2] = 0xff;
+      const capBig = await binCall('/api/island/capture?kind=screen', bigBytes, { authorization: 'Bearer ' + PLUG5 });
+      t('v4.25.5 抓拍上传校验：无令牌 401 / kind 非法 400 / 非 JPEG 400 / 超 2MB 413',
+        capNo.status === 401 && capKind.status === 400 && capNotJpg.status === 400 && capBig.status === 413,
+        [capNo.status, capKind.status, capNotJpg.status, capBig.status].join(','));
+
+      const capOk = await binCall('/api/island/capture?kind=screen', jpeg, { authorization: 'Bearer ' + PLUG5, 'x-plugin-token': PLUG5 });
+      t('v4.25.5 插件令牌二进制上传屏幕抓拍成功，写入 KV 最新一张',
+        capOk.status === 200 && capOk.body.ok === true && capOk.body.kind === 'screen'
+        && capOk.body.size === jpeg.length && capOk.body.url === '/api/island/capture?action=latest&kind=screen'
+        && !!kvMap['capture:screen'],
+        capOk.status + ' ' + JSON.stringify(capOk.body));
+      const capCam = await call('/api/island/capture?kind=camera', {
+        method: 'POST', token: PLUG5,
+        body: { kind: 'camera', device: 'CLASS-CAM', image: 'data:image/jpeg;base64,' + btoa(String.fromCharCode.apply(null, jpeg)) },
+      });
+      t('v4.25.5 JSON base64 上传摄像头抓拍成功',
+        capCam.status === 200 && capCam.body.ok === true && capCam.body.kind === 'camera'
+        && !!kvMap['capture:camera'],
+        capCam.status + ' ' + JSON.stringify(capCam.body));
+
+      const latNo = await call('/api/island/capture?action=latest&kind=screen');
+      const latAdm = await call('/api/island/capture?action=latest&kind=screen', { token: adminToken });
+      const latCam = await call('/api/island/capture?action=latest&kind=camera', { token: adminToken });
+      t('v4.25.5 查看最新抓拍仅管理员可读（无凭证 401），返回 dataUrl 与时间',
+        latNo.status === 401 && latAdm.status === 200 && latAdm.body.exists === true
+        && /^data:image\/jpeg;base64,/.test(latAdm.body.dataUrl || '')
+        && latAdm.body.size === jpeg.length && !!latAdm.body.at
+        && latCam.status === 200 && latCam.body.exists === true && latCam.body.device === 'CLASS-CAM',
+        [latNo.status, latAdm.status, latAdm.body && latAdm.body.size].join(','));
+
+      const list4 = await call('/api/commands?action=list', { token: adminToken });
+      t('v4.25.5 抓拍上传后插件活跃来源记为 capture',
+        list4.status === 200 && list4.body.plugin && list4.body.plugin.lastVia === 'capture'
+        && list4.body.plugin.online === true);
+    } catch (e) {
+      t('v4.25.5 插件对接用例执行无异常', false, e && e.message + '\n' + (e.stack || ''));
+    } finally {
+      if (hadTok5) ENV5.COMMANDS_READ_TOKEN = oldTok5; else delete ENV5.COMMANDS_READ_TOKEN;
+      if (hadKey5) ENV5.COMMANDS_HMAC_KEY = oldKey5; else delete ENV5.COMMANDS_HMAC_KEY;
+      if (hadKV) ENV5.SITE_KV = oldKV; else delete ENV5.SITE_KV;
     }
   }
 

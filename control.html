@@ -120,6 +120,12 @@ details.more[open] summary{margin-bottom:8px}
 .file-item{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:11px;padding:9px 10px;background:#fff}
 .file-item .fi-main{flex:1;min-width:150px}
 .file-item .fi-meta{font-size:11.5px;color:var(--muted);margin-top:3px;word-break:break-all}
+/* v4.25.5：文件名只改主名，扩展名固定展示；远程电源撤销条；抓拍预览 */
+.fi-name{display:flex;align-items:center;gap:6px}
+.fi-name .inp{flex:1;min-width:0}
+.fi-ext{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);background:#f6efe6;border:1px solid var(--line);border-radius:8px;padding:0 8px;height:38px;display:inline-flex;align-items:center;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.power-undo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;background:#2a211b;color:#fff;border-radius:999px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:13px;max-width:calc(100vw - 28px)}
+.cap-img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#faf7f3}
 .preview-box img,.preview-box video{max-width:100%;border-radius:10px;display:block;margin:0 auto}
 .preview-box audio{width:100%}
 .preview-box pre{white-space:pre-wrap;word-break:break-word;font-size:13px;background:#faf7f3;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:52vh;overflow:auto}
@@ -181,7 +187,7 @@ details.more[open] summary{margin-bottom:8px}
     </div>
   </div>
 </div>
-<script src="./qrcode.js?v=4254"></script>
+<script src="./qrcode.js?v=4255"></script>
 <script>
 (function(){
   'use strict';
@@ -214,9 +220,12 @@ details.more[open] summary{margin-bottom:8px}
     loading: false,
     loadError: '',
     tplId: '',
-    qrRole: 'headteacher',
     cmdCfg: null,
     cmdApiBase: '',
+    plugin: null,
+    cap: { screen: null, camera: null },
+    capLoaded: false,
+    powerUndo: null,
     sync: null,
     syncLoaded: false,
     actQuery: '',
@@ -305,6 +314,14 @@ details.more[open] summary{margin-bottom:8px}
   }
   function titlePreview(scheduled){
     return '【' + titleWho() + '】发来一条【' + (scheduled ? '定时' : '即时') + '】消息';
+  }
+  /* v4.25.5：文件下发标题为「【职务】发来N个文件」，N 跟随已选文件数 */
+  function fileTitlePreview(n){
+    return '【' + titleWho() + '】发来' + (n > 0 ? n : 'N') + '个文件';
+  }
+  function fileTitleHtml(){
+    var n = (S.fileForm && S.fileForm.items) ? S.fileForm.items.length : 0;
+    return '标题（自动生成）<b>' + esc(fileTitlePreview(n)) + '</b>';
   }
   function tagClass(){
     if(S.role === 'admin') return 'tag-admin';
@@ -424,6 +441,7 @@ details.more[open] summary{margin-bottom:8px}
       S.templates = (res[1] && res[1].templates) || [];
       S.cmdCfg = (res[0] && res[0].configured) || null;
       S.cmdApiBase = String((res[0] && res[0].apiBase) || API_BASE || '');
+      S.plugin = (res[0] && res[0].plugin) || null;
       if(S.role === 'admin'){
         S.entry = (res[2] && res[2].entry) || S.entry;
         S.actions = (res[2] && res[2].actions) || [];
@@ -512,7 +530,10 @@ details.more[open] summary{margin-bottom:8px}
     h += '<div id="tabBody">' + body + '</div>';
     h += '<p class="foot">班级信息建设站 · 插件控制页</p>';
     $('app').innerHTML = h;
-    if(S.tab === 'cmds') paintCmds();
+    if(S.tab === 'cmds'){
+      paintCmds();
+      if(S.role === 'admin') loadCapture();
+    }
     if(S.tab === 'sync' && S.role === 'admin') loadSync();
   }
 
@@ -584,7 +605,7 @@ details.more[open] summary{margin-bottom:8px}
       + '<option value="speech"' + (f.voice === 'speech' ? ' selected' : '') + '>仅朗读</option>'
       + '<option value="none"' + (f.voice === 'none' ? ' selected' : '') + '>只弹窗不朗读</option></select></div>';
     h += '</div>';
-    h += '<p class="hint" style="margin:-6px 0 12px">默认「弹窗并朗读」：插件弹出提醒，并朗读标题与正文全文。</p>';
+    h += '<p class="hint" style="margin:-6px 0 12px">默认「弹窗并朗读」：插件弹出提醒并朗读正文（标题不朗读）。</p>';
     h += '<p class="hint" style="margin:-6px 0 12px">普通提醒只会在下课后通知（设置指定执行时间则按时间通知）；需要立即通知请选择「紧急提醒」。</p>';
     h += '<div class="row2">';
     h += '<div class="field"><label for="fWhen">执行时间</label><select class="inp" id="fWhen" onchange="ctlForm(\'when\', this.value)">'
@@ -625,7 +646,7 @@ details.more[open] summary{margin-bottom:8px}
     var scheduled = F.when === 'later' && !!localIso(F.at);
     var h = '<div class="card" id="fileCard">';
     h += '<h2>文件下发</h2>';
-    h += '<p class="hint" style="margin-top:0">上传多个文件后下发，班级电脑插件直接下载到本地 Downloads 目录，无需打开网页。单个不超过 24MB，最多 10 个，合计不超过 200MB；文件保留 ' + FILE_TTL_DAYS + ' 天。文件下发与通知同一格式：标题自动生成，正文随文件一起弹窗并朗读。</p>';
+    h += '<p class="hint" style="margin-top:0">上传多个文件后下发，班级电脑插件直接下载到本地 Downloads 目录，无需打开网页。单个不超过 24MB，最多 10 个，合计不超过 200MB；文件保留 ' + FILE_TTL_DAYS + ' 天。标题自动生成（【职务】发来N个文件），正文随文件一起弹窗并朗读；文件名只可改主名，扩展名固定不可改。</p>';
     h += '<div class="dropzone" id="dropZone" ondragover="ctlDropOver(event)" ondragleave="ctlDropLeave(event)" ondrop="ctlFileDrop(event)">'
       + '<div>将文件拖到此处，或点击下方按钮选择</div>'
       + '<div style="margin-top:8px"><label for="filePick" class="btn btn-soft btn-sm" style="display:inline-flex;cursor:pointer">选择文件（可多选）</label></div>'
@@ -636,7 +657,7 @@ details.more[open] summary{margin-bottom:8px}
         var it = F.items[fi];
         var pct = (typeof it.pct === 'number') ? it.pct : -1;
         h += '<div class="file-item">';
-        h += '<div class="fi-main"><input class="inp" maxlength="120" value="' + esc(it.name) + '" placeholder="文件名" oninput="ctlFileName(' + fi + ', this.value)"' + (F.uploading ? ' disabled' : '') + '>'
+        h += '<div class="fi-main"><div class="fi-name"><input class="inp" maxlength="100" value="' + esc(it.base != null ? it.base : it.name) + '" placeholder="文件名（扩展名不可改）" oninput="ctlFileName(' + fi + ', this.value)"' + (F.uploading ? ' disabled' : '') + '>' + (it.ext ? '<span class="fi-ext" title="扩展名固定，不可修改">' + esc(it.ext) + '</span>' : '') + '</div>'
           + '<div class="fi-meta">' + esc(fmtBytes(it.size)) + (it.type ? ' · ' + esc(it.type) : '') + '</div>';
         if(pct >= 0){
           h += '<div class="prog' + (it.state === 'ok' ? ' done' : (it.state === 'err' ? ' err' : '')) + '" id="fiProg' + fi + '"><i id="fiPct' + fi + '" style="width:' + (it.state === 'ok' ? 100 : pct) + '%"></i></div>'
@@ -649,7 +670,7 @@ details.more[open] summary{margin-bottom:8px}
       }
       h += '</div>';
     }
-    h += '<div class="title-preview" id="fileTitlePreview">' + titlePreviewHtml(scheduled) + '</div>';
+    h += '<div class="title-preview" id="fileTitlePreview">' + fileTitleHtml() + '</div>';
     h += '<div class="field"><label for="fileContent">正文内容（必填，最多 500 字）</label>'
       + '<textarea class="inp" id="fileContent" maxlength="500" placeholder="插件弹窗显示并朗读的正文，如：请查收今天下发的值日表" oninput="ctlFileForm(\'content\', this.value)">' + esc(F.content) + '</textarea></div>';
     h += '<div class="row2">';
@@ -661,7 +682,7 @@ details.more[open] summary{margin-bottom:8px}
       + '<option value="speech"' + (F.voice === 'speech' ? ' selected' : '') + '>仅朗读</option>'
       + '<option value="none"' + (F.voice === 'none' ? ' selected' : '') + '>只弹窗不朗读</option></select></div>';
     h += '</div>';
-    h += '<p class="hint" style="margin:-6px 0 12px">默认「弹窗并朗读」：文件下载完成后弹出提醒，并朗读标题与正文全文。</p>';
+    h += '<p class="hint" style="margin:-6px 0 12px">默认「弹窗并朗读」：文件下载完成后弹出提醒并朗读正文（标题不朗读）。</p>';
     h += '<p class="hint" style="margin:-6px 0 12px">普通提醒只会在下课后通知（设置指定执行时间则按时间通知）；需要立即通知请选择「紧急提醒」。</p>';
     h += '<div class="row2">';
     h += '<div class="field"><label for="fileWhen">执行时间</label><select class="inp" id="fileWhen" onchange="ctlFileForm(\'when\', this.value)">'
@@ -729,6 +750,16 @@ details.more[open] summary{margin-bottom:8px}
     h += '</div>';
     h += '<button type="button" class="btn" id="actSendBtn" onclick="ctlActSend()">发送动作</button>';
     h += '<div class="msg" id="actMsg"></div>';
+    if(S.role === 'admin'){
+      h += '<details class="more" style="margin-top:16px"><summary>远程电源（管理员，发送后 15 秒内可撤销）</summary>';
+      h += '<p class="hint" style="margin:0 0 8px">按约定后缀下发到班级电脑（sys_shutdown 关机 / sys_reboot 重启 / sys_sleep 睡眠 / sys_force_shutdown 强制关机），需在 ClassIsland 自动化里绑定「调用 Uri 时」的对应后缀。下发前会二次确认，发送后 15 秒内可在页面底部点「撤销」。</p>';
+      h += '<div class="btn-row">'
+        + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlPower(\'sys_shutdown\',\'关机\')">关机</button>'
+        + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlPower(\'sys_reboot\',\'重启\')">重启</button>'
+        + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlPower(\'sys_sleep\',\'睡眠\')">睡眠</button>'
+        + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlPower(\'sys_force_shutdown\',\'强制关机\')">强制关机</button>'
+        + '</div></details>';
+    }
     h += '</div>';
     return h;
   }
@@ -745,13 +776,7 @@ details.more[open] summary{margin-bottom:8px}
   /* ⑤ 管理员：老师入口二维码 */
   function cardQr(){
     var h = '<div class="card"><h2>老师入口二维码</h2>';
-    h += '<div class="field"><label for="qrRole">扫码后进入的身份</label><select class="inp" id="qrRole" onchange="ctlQrPick(this.value)">';
-    h += '<option value="headteacher"' + (S.qrRole === 'headteacher' ? ' selected' : '') + '>班主任</option>';
-    for(var qi = 0; qi < SUBJECTS.length; qi++){
-      var qs = SUBJECTS[qi];
-      h += '<option value="subject:' + esc(qs) + '"' + (S.qrRole === 'subject:' + qs ? ' selected' : '') + '>' + esc(qs) + '老师</option>';
-    }
-    h += '</select></div>';
+    h += '<p class="hint" style="margin-top:0">二维码只是一个入口，不包含任何身份数据。扫码进入控制页后，由使用者自己选择身份（管理员 / 班主任 / 科任老师）并填写姓名。</p>';
     var qurl = qrUrl();
     var qimg = '';
     try{ qimg = qrDataUrl(qurl); }catch(e){ qimg = ''; }
@@ -761,7 +786,7 @@ details.more[open] summary{margin-bottom:8px}
       + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlCopyLink()">复制入口链接</button>'
       + (qimg ? '<button type="button" class="btn btn-soft btn-sm" onclick="ctlSaveQr()">保存二维码</button>' : '')
       + '</div>';
-    h += '<p class="hint">把对应身份的二维码发给信任的老师，扫码后自动选中该身份进入控制页。控制页不做凭证校验。</p>';
+    h += '<p class="hint">把同一个二维码发给信任的老师即可，无需按身份单独生成。控制页不做凭证校验，身份仅用于记录操作者。</p>';
     h += '<div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" style="width:100%" onclick="loadConsole()">刷新二维码与模板</button></div>';
     h += '</div>';
     return h;
@@ -849,7 +874,33 @@ details.more[open] summary{margin-bottom:8px}
     var badge = function(ok){
       return ok ? '<span class="tag tag-ok">已配置</span>' : '<span class="tag tag-danger">未配置</span>';
     };
+    var p = S.plugin || {};
+    var viaTxt = function(v){
+      if(v === 'pull') return '拉取指令';
+      if(v === 'receipt') return '执行回执';
+      if(v === 'snapshot') return '快照同步';
+      if(v === 'capture') return '抓拍上传';
+      return v || '—';
+    };
+    var agoTxt = function(sec){
+      sec = Number(sec);
+      if(!isFinite(sec) || sec < 0) return '—';
+      if(sec < 60) return sec + ' 秒';
+      if(sec < 3600) return Math.round(sec / 60) + ' 分钟';
+      if(sec < 86400) return (sec / 3600).toFixed(1) + ' 小时';
+      return Math.round(sec / 86400) + ' 天';
+    };
+    var pluginTxt = '';
+    if(!p.known){
+      pluginTxt = '<span class="tag tag-gray">暂无记录</span> <span style="color:var(--muted)">插件尚未拉取过指令</span>';
+    }else if(p.online){
+      pluginTxt = '<span class="tag tag-ok">在线</span> <span style="color:var(--muted)">最后活跃 ' + esc(agoTxt(p.agoSec)) + '前 · ' + esc(viaTxt(p.lastVia)) + '</span>';
+    }else{
+      pluginTxt = '<span class="tag tag-danger">离线</span> <span style="color:var(--muted)">最后活跃 ' + esc((p.lastSeenAt ? cmdTime(p.lastSeenAt) : '—') + '（' + agoTxt(p.agoSec) + '前）') + '</span>';
+    }
     var h = '<div class="cfg-box"><div class="sec-title">插件接入状态</div>'
+      + '<div class="row"><span>插件在线状态</span><span>' + pluginTxt + '</span></div>'
+      + (p.device ? '<div class="row"><span>插件设备</span><span>' + esc(p.device) + (p.version ? ' · v' + esc(p.version) : '') + '</span></div>' : '')
       + '<div class="row"><span>插件令牌（COMMANDS_READ_TOKEN）</span><span>' + badge(!!c.token) + '</span></div>'
       + '<div class="row"><span>令牌来源</span><span>' + esc(srcTxt(c.tokenSrc)) + '</span></div>'
       + '<div class="row"><span>签名密钥（COMMANDS_HMAC_KEY）</span><span>' + badge(!!c.hmac) + '</span></div>'
@@ -860,7 +911,115 @@ details.more[open] summary{margin-bottom:8px}
     if(!c.token || !c.hmac){
       h += '<div class="alert alert-warn">插件接口尚未完整配置：请在后台「令牌管理」中配置 COMMANDS_READ_TOKEN 与 COMMANDS_HMAC_KEY。</div>';
     }
+    h += '<div class="cfg-box" id="capBoxWrap"><div class="sec-title">远程抓拍（单次，仅管理员）</div>'
+      + '<p class="hint" style="margin:0 0 8px">下发 <span class="mono">sys_screenshot</span> / <span class="mono">sys_camera_snapshot</span>，插件抓取一张后上传，云端只保留最新一张。</p>'
+      + '<div class="btn-row"><button type="button" class="btn btn-soft btn-sm" id="capScreenBtn" onclick="ctlCapture(\'screen\')">截取屏幕</button>'
+      + '<button type="button" class="btn btn-soft btn-sm" id="capCameraBtn" onclick="ctlCapture(\'camera\')">摄像头抓拍</button>'
+      + '<button type="button" class="btn btn-ghost btn-sm" onclick="loadCapture()">刷新画面</button></div>'
+      + '<div class="msg" id="capMsg">' + esc(S.capMsg || '') + '</div>'
+      + '<div id="capBox"></div></div>';
     box.innerHTML = h;
+    paintCapture();
+  }
+
+  /* v4.25.5：远程抓拍 —— 下发动作 + 显示云端最新一张 */
+  function paintCapture(){
+    var box = $('capBox');
+    if(!box) return;
+    var keys = ['screen', 'camera'];
+    var h = '';
+    for(var i = 0; i < keys.length; i++){
+      var k = keys[i];
+      var label = k === 'screen' ? '屏幕' : '摄像头';
+      var it = (S.cap && S.cap[k]) || null;
+      h += '<div class="cap-item"><div class="sec-title" style="margin-top:10px">最新' + label + '抓拍</div>';
+      if(it && it.exists && it.dataUrl){
+        h += '<div class="hint" style="margin:0 0 6px">' + esc(cmdTime(it.at) || '') + (it.size ? ' · ' + esc(fmtBytes(it.size)) : '') + (it.device ? ' · ' + esc(it.device) : '') + '</div>'
+          + '<img class="cap-img" src="' + it.dataUrl + '" alt="最新' + label + '抓拍">';
+      }else{
+        h += '<p class="hint" style="margin:0">暂无' + label + '抓拍。</p>';
+      }
+      h += '</div>';
+    }
+    box.innerHTML = h;
+  }
+  function loadCapture(){
+    if(S.role !== 'admin') return Promise.resolve();
+    return Promise.all([
+      api('/island/capture?action=latest&kind=screen').catch(function(){ return null; }),
+      api('/island/capture?action=latest&kind=camera').catch(function(){ return null; })
+    ]).then(function(r){
+      if(r[0]) S.cap.screen = r[0];
+      if(r[1]) S.cap.camera = r[1];
+      S.capLoaded = true;
+      paintCapture();
+    });
+  }
+  function ctlCapture(kind){
+    if(S.role !== 'admin'){ toast('仅管理员可抓拍'); return; }
+    var isCam = kind === 'camera';
+    var suffix = isCam ? 'sys_camera_snapshot' : 'sys_screenshot';
+    var label = isCam ? '摄像头抓拍' : '屏幕截图';
+    S.capMsg = '正在下发' + label + '指令…';
+    var m = $('capMsg'); if(m) m.textContent = S.capMsg;
+    api('/commands', { method: 'POST', body: { kind: 'action', payload: { uriSuffix: suffix, label: label } } }).then(function(){
+      S.capMsg = '已下发' + label + '，等待班级电脑上传（约 5 秒后自动刷新画面）';
+      var el = $('capMsg'); if(el) el.textContent = S.capMsg;
+      toast('已下发：' + label);
+      setTimeout(function(){ loadCapture(); }, 5000);
+    }).catch(function(e){
+      S.capMsg = (e && e.message) ? e.message : '下发失败';
+      var el = $('capMsg'); if(el) el.textContent = S.capMsg;
+    });
+  }
+
+  /* v4.25.5：远程电源（管理员）—— 二次确认 + 发送后 15 秒内可撤销 */
+  function showPowerUndo(id, label){
+    hidePowerUndo();
+    var bar = document.createElement('div');
+    bar.id = 'powerUndo';
+    bar.className = 'power-undo';
+    bar.innerHTML = '<span id="powerUndoTxt">已下发「' + esc(label) + '」，15 秒内可撤销</span>'
+      + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlPowerUndo(\'' + esc(id) + '\')">撤销</button>';
+    document.body.appendChild(bar);
+    var left = 15;
+    S.powerUndo = { id: id, left: left };
+    clearInterval(showPowerUndo._t);
+    showPowerUndo._t = setInterval(function(){
+      left--;
+      S.powerUndo = { id: id, left: left };
+      var el = $('powerUndoTxt');
+      if(el) el.textContent = '已下发「' + label + '」，' + left + ' 秒内可撤销';
+      if(left <= 0){ hidePowerUndo(); toast('撤销时间已过'); }
+    }, 1000);
+  }
+  function hidePowerUndo(){
+    clearInterval(showPowerUndo._t);
+    var b = $('powerUndo');
+    if(b) b.remove();
+    S.powerUndo = null;
+  }
+  function ctlPower(suffix, label){
+    if(S.role !== 'admin'){ toast('仅管理员可下发远程电源'); return; }
+    if(!confirm('确定向班级电脑发送「' + label + '」指令吗？\n发送后 15 秒内可在页面底部撤销。')) return;
+    api('/commands', { method: 'POST', body: { kind: 'action', payload: { uriSuffix: suffix, label: label } } }).then(function(j){
+      var id = (j && j.command && j.command.id) || '';
+      toast('已下发：' + label);
+      if(id) showPowerUndo(id, label);
+      loadConsole();
+    }).catch(function(e){
+      toast((e && e.message) ? e.message : '下发失败');
+    });
+  }
+  function ctlPowerUndo(id){
+    if(!id) return;
+    api('/commands?action=cancel', { method: 'POST', body: { id: id } }).then(function(){
+      hidePowerUndo();
+      toast('已撤销');
+      loadConsole();
+    }).catch(function(e){
+      toast((e && e.message) ? e.message : '撤销失败');
+    });
   }
 
   function paintCmds(){
@@ -958,8 +1117,7 @@ details.more[open] summary{margin-bottom:8px}
   function refreshFilePreview(){
     var el = $('fileTitlePreview');
     if(!el) return;
-    var scheduled = S.fileForm.when === 'later' && !!localIso(S.fileForm.at);
-    el.innerHTML = titlePreviewHtml(scheduled);
+    el.innerHTML = fileTitleHtml();
   }
   function ctlSend(){
     setMsg('sendMsg', '', false);
@@ -1070,7 +1228,16 @@ details.more[open] summary{margin-bottom:8px}
       if(total + file.size > FILE_MAX_TOTAL){ rejected.push(file.name + ' 使合计超过 200MB'); continue; }
       var url = '';
       try{ url = URL.createObjectURL(file); }catch(e){ url = ''; }
-      F.items.push({ file: file, name: String(file.name || '未命名文件').slice(0, 120), size: file.size, type: file.type || '', url: url, pct: -1, state: '' });
+      var fullName = String(file.name || '未命名文件').slice(0, 120);
+      /* v4.25.5：拆出扩展名单独保存，重命名只改主文件名 */
+      var dot = fullName.lastIndexOf('.');
+      var baseName = fullName, extName = '';
+      if(dot > 0 && dot < fullName.length - 1){
+        var maybeExt = fullName.slice(dot);
+        if(maybeExt.length <= 21){ extName = maybeExt; baseName = fullName.slice(0, dot); }
+      }
+      if(!baseName) baseName = '未命名文件';
+      F.items.push({ file: file, name: fullName, base: baseName, ext: extName, size: file.size, type: file.type || '', url: url, pct: -1, state: '' });
       total += file.size;
     }
     if(rejected.length) setMsg('fileMsg', rejected.join('；'), true);
@@ -1079,7 +1246,15 @@ details.more[open] summary{margin-bottom:8px}
   }
   function ctlFileName(i, v){
     var F = S.fileForm;
-    if(F.items[i]) F.items[i].name = String(v || '');
+    var it = F.items[i];
+    if(!it) return;
+    var base = String(v == null ? '' : v).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '');
+    /* 扩展名固定：主名末尾若重复带了扩展名，自动去掉 */
+    if(it.ext && base.length > it.ext.length && base.slice(-it.ext.length).toLowerCase() === it.ext.toLowerCase()){
+      base = base.slice(0, -it.ext.length);
+    }
+    it.base = base;
+    it.name = (base + (it.ext || '')).trim();
   }
   function ctlFileRemove(i){
     var F = S.fileForm;
@@ -1190,7 +1365,10 @@ details.more[open] summary{margin-bottom:8px}
     if(!F.items.length){ setMsg('fileMsg', '请先选择文件', true); return; }
     var names = {};
     for(var i = 0; i < F.items.length; i++){
-      var nm = String(F.items[i].name || '').trim();
+      var itn = F.items[i];
+      var nm = String(itn.name || '').trim();
+      var baseTxt = itn.base != null ? String(itn.base).trim() : nm;
+      if(!baseTxt){ setMsg('fileMsg', '第 ' + (i + 1) + ' 个文件名不能为空', true); return; }
       if(!nm){ setMsg('fileMsg', '第 ' + (i + 1) + ' 个文件名为空', true); return; }
       if(names[nm]){ setMsg('fileMsg', '存在同名文件「' + nm + '」，请重命名后再下发', true); return; }
       names[nm] = 1;
@@ -1366,15 +1544,9 @@ details.more[open] summary{margin-bottom:8px}
       setMsg('actMgrMsg', e && e.message ? e.message : '保存失败', true);
     });
   }
-  function ctlQrPick(v){
-    S.qrRole = String(v || 'headteacher');
-    paint();
-  }
+  /* v4.25.5：二维码只做入口，不带 role / subject / name 等身份参数 */
   function qrUrl(){
-    var base = location.origin + location.pathname;
-    if(S.qrRole === 'headteacher') return base + '?role=headteacher';
-    var sj = S.qrRole.indexOf('subject:') === 0 ? S.qrRole.slice(8) : '语文';
-    return base + '?role=subject&subject=' + encodeURIComponent(sj);
+    return location.origin + location.pathname;
   }
   function ctlCopyLink(){
     copyText(qrUrl()).then(function(ok){ toast(ok ? '入口链接已复制' : '复制失败，请手动长按复制'); });
@@ -1385,7 +1557,7 @@ details.more[open] summary{margin-bottom:8px}
     if(!qimg){ toast('二维码生成失败'); return; }
     var a = document.createElement('a');
     a.href = qimg;
-    a.download = '插件控制页入口-' + (S.qrRole === 'headteacher' ? '班主任' : S.qrRole.replace('subject:', '')) + '.png';
+    a.download = '插件控制页入口.png';
     document.body.appendChild(a); a.click(); a.remove();
   }
   function copyText(text){
@@ -1428,7 +1600,9 @@ details.more[open] summary{margin-bottom:8px}
       S.cmds = (j && j.commands) || [];
       if(j && j.configured) S.cmdCfg = j.configured;
       if(j && j.apiBase) S.cmdApiBase = j.apiBase;
+      if(j && j.plugin) S.plugin = j.plugin;
       paintCmds();
+      if(S.role === 'admin') loadCapture();
       toast('指令列表已刷新');
     }).catch(function(e){
       if(btn){ btn.disabled = false; btn.textContent = '刷新'; }
@@ -1542,7 +1716,12 @@ details.more[open] summary{margin-bottom:8px}
       if(s === 'store') return '令牌管理';
       return '未配置';
     };
+    var pj = j.plugin || {};
+    var pjTxt = !pj.known ? '<span class="tag tag-gray">暂无记录</span>'
+      : ((pj.online ? '<span class="tag tag-ok">在线</span>' : '<span class="tag tag-danger">离线</span>')
+        + (pj.lastSeenAt ? ' <span style="color:var(--muted)">最后活跃 ' + esc(cmdTime(pj.lastSeenAt)) + '</span>' : ''));
     cfg.innerHTML = '<div class="sec-title">① 接口状态</div>'
+      + '<div class="row"><span>插件在线状态</span><span>' + pjTxt + '</span></div>'
       + '<div class="row"><span>插件令牌（COMMANDS_READ_TOKEN）</span><span>'
       + (c.token ? '<span class="tag tag-ok">已配置</span>' : '<span class="tag tag-danger">未配置</span>')
       + '</span></div>'
@@ -1641,7 +1820,10 @@ details.more[open] summary{margin-bottom:8px}
   window.ctlSaveEntry = ctlSaveEntry;
   window.ctlCopyLink = ctlCopyLink;
   window.ctlSaveQr = ctlSaveQr;
-  window.ctlQrPick = ctlQrPick;
+  window.ctlCapture = ctlCapture;
+  window.loadCapture = loadCapture;
+  window.ctlPower = ctlPower;
+  window.ctlPowerUndo = ctlPowerUndo;
   window.ctlDropOver = ctlDropOver;
   window.ctlDropLeave = ctlDropLeave;
   window.ctlFileDrop = ctlFileDrop;
@@ -1671,21 +1853,9 @@ details.more[open] summary{margin-bottom:8px}
   window.loadSync = loadSync;
   window.ctlSyncClear = ctlSyncClear;
 
-  /* 启动：支持 ?role=headteacher 或 ?role=subject&subject=数学 预选身份（二维码用） */
+  /* 启动（v4.25.5）：二维码只做入口、不带身份参数，进入后由使用者自己选择身份 */
   function boot(){
     S.auth = readAuth();
-    try{
-      var sp = new URLSearchParams(location.search);
-      var r = String(sp.get('role') || '').trim().toLowerCase();
-      if(r === 'headteacher') S.role = 'headteacher';
-      else if(r === 'subject'){
-        S.role = 'subject';
-        var sj = String(sp.get('subject') || '').trim();
-        if(SUBJECTS.indexOf(sj) >= 0) S.subject = sj;
-      }
-      var nm = String(sp.get('name') || '').trim();
-      if(nm && nm.length <= 20) S.name = nm;
-    }catch(e){}
     paint();
   }
   boot();

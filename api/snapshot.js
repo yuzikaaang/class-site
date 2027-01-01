@@ -27,12 +27,18 @@ import { listSecrets } from './_lib/secrets-store.js';
 import {
   cors, ok, fail, body, currentUser, audit, ensureSchema,
 } from './_lib/http.js';
+import { touchPlugin, getPluginStatus } from './_lib/plugin-status.js';
 
 /* ---------------- 常量 ---------------- */
 const MAX_BYTES = 256 * 1024;   /* 整包快照上限 256KB（规划整包 <20KB，留足余量） */
 const MAX_DEVICE = 64;
 const MAX_REQUEST_ID = 80;
 const HEX64 = /^[0-9a-f]{64}$/;
+/* v4.25.5：单次抓拍（对接插件《网站对接清单》§3 / §4）——只保留最新一张，不存历史 */
+const CAP_KINDS = ['screen', 'camera'];
+const CAP_MAX_BYTES = 2 * 1024 * 1024;
+const CAP_TTL_SEC = 7 * 86400;
+const CAP_KEY = (k) => 'capture:' + k;
 
 /* ---------------- 小工具 ---------------- */
 function pad2(n) { return String(n).padStart(2, '0'); }
@@ -238,6 +244,7 @@ async function auth(req, res, needAdmin) {
  * GET /api/island/snapshot —— 读云端最新快照
  * ========================================================================= */
 async function getSnapshot(req, res, q, who) {
+  if (who.role === 'plugin') await touchPlugin(req, 'snapshot');
   const row = await readRow();
   const state = mapState(row);
   const out = {
@@ -307,6 +314,7 @@ async function putSnapshot(req, res, who) {
   const requestId = String(b.requestId == null ? '' : b.requestId).trim();
   if (clen(requestId) > MAX_REQUEST_ID) return bad(res, 'requestId 最多 ' + MAX_REQUEST_ID + ' 个字符');
   const device = String(b.device == null ? '' : b.device).trim().slice(0, MAX_DEVICE);
+  if (who.role === 'plugin') await touchPlugin(req, 'snapshot', { device });
 
   /* baseRev：整数，缺省按 0；非法直接 400 */
   let baseRev = 0;
@@ -388,9 +396,11 @@ async function adminStatus(req, res, who, q) {
   let tokenSrc = 'missing';
   if (getEnv('COMMANDS_READ_TOKEN').trim() || getEnv('SNAPSHOT_TOKEN').trim() || getEnv('SYNC_TOKEN').trim()) tokenSrc = 'env';
   else if (tokens.length) tokenSrc = 'store';
+  const plugin = await getPluginStatus();
   const out = {
     ok: true,
     serverTime: iso8(new Date()),
+    plugin,
     state: {
       exists: state.exists,
       rev: state.rev,
@@ -421,6 +431,112 @@ async function adminClear(req, res, who) {
 }
 
 /* ============================================================================
+ * 单次抓拍：POST /api/island/capture（插件令牌上传一张 jpeg，只留最新）
+ *           GET  /api/island/capture?action=latest&kind=screen|camera（管理员查看）
+ * ----------------------------------------------------------------------------
+ * 上传支持两种体：
+ *   ① 二进制直传：Content-Type: application/octet-stream 或 image/jpeg，
+ *      查询参数 ?kind=screen|camera，请求体为 JPEG 字节（≤2MB）；
+ *   ② JSON：{ kind, image: 'data:image/jpeg;base64,...' 或纯 base64, device? }。
+ * 存储：KV（SITE_KV）键 capture:screen / capture:camera，只存最新一张，7 天过期。
+ * ========================================================================= */
+function captureKV(req) {
+  const env = req && req.__env;
+  const kv = env && env.SITE_KV;
+  if (!kv || typeof kv.get !== 'function' || typeof kv.put !== 'function') return null;
+  return kv;
+}
+function bytesToBase64(bytes) {
+  let out = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) {
+    out += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CH, bytes.length)));
+  }
+  return btoa(out);
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function isJpeg(bytes) {
+  return bytes && bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+}
+async function captureUpload(req, res, who) {
+  const q = req.query || {};
+  const ct = String((req.headers && req.headers['content-type']) || '').toLowerCase();
+  let kind = String(q.kind || '').trim().toLowerCase();
+  let device = String(q.device || '').trim();
+  let bytes = null;
+
+  if (/application\/json/.test(ct)) {
+    const b = await body(req);
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return pluginJson(res, 400, { ok: false, error: '请求体需为 JSON 对象' });
+    if (!kind) kind = String(b.kind || '').trim().toLowerCase();
+    if (!device) device = String(b.device || '').trim();
+    let img = String(b.image || b.data || '').trim();
+    const m = /^data:image\/jpe?g;base64,(.+)$/i.exec(img);
+    if (m) img = m[1];
+    if (!img) return pluginJson(res, 400, { ok: false, error: '缺少 image（base64）' });
+    try { bytes = b64ToBytes(img); } catch (e) { return pluginJson(res, 400, { ok: false, error: 'image 不是合法 base64' }); }
+  } else {
+    const raw = req.__rawBuf;
+    if (raw) bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+    else if (typeof req.body === 'string' && req.body) bytes = new TextEncoder().encode(req.body);
+  }
+
+  if (!CAP_KINDS.includes(kind)) return pluginJson(res, 400, { ok: false, error: 'kind 只能是 screen 或 camera' });
+  if (!bytes || !bytes.length) return pluginJson(res, 400, { ok: false, error: '缺少图片数据' });
+  if (bytes.length > CAP_MAX_BYTES) {
+    return pluginJson(res, 413, { ok: false, error: '图片超过 2MB 上限', size: bytes.length, max: CAP_MAX_BYTES });
+  }
+  if (!isJpeg(bytes)) return pluginJson(res, 400, { ok: false, error: '只接受 JPEG 图片' });
+
+  const kv = captureKV(req);
+  if (!kv) return pluginJson(res, 503, { ok: false, error: '抓拍存储未配置（缺少 KV 绑定）' });
+
+  const now = new Date();
+  const rec = {
+    kind,
+    at: iso8(now),
+    atMs: now.getTime(),
+    size: bytes.length,
+    device: device.slice(0, MAX_DEVICE),
+    mime: 'image/jpeg',
+    data: bytesToBase64(bytes),
+  };
+  await kv.put(CAP_KEY(kind), JSON.stringify(rec), { expirationTtl: CAP_TTL_SEC });
+  await touchPlugin(req, 'capture', { device: rec.device });
+  return pluginJson(res, 200, {
+    ok: true, kind, size: rec.size, at: rec.at,
+    url: '/api/island/capture?action=latest&kind=' + kind,
+  });
+}
+async function captureLatest(req, res, who, q) {
+  const kind = String((q && q.kind) || 'screen').trim().toLowerCase();
+  if (!CAP_KINDS.includes(kind)) return fail(res, 400, 'kind 只能是 screen 或 camera');
+  const kv = captureKV(req);
+  if (!kv) return fail(res, 503, '抓拍存储未配置（缺少 KV 绑定）');
+  let rec = null;
+  try {
+    const raw = await kv.get(CAP_KEY(kind));
+    if (raw) rec = JSON.parse(raw);
+  } catch (e) { rec = null; }
+  if (!rec || !rec.data) {
+    return ok(res, { exists: false, kind, has: false });
+  }
+  return ok(res, {
+    exists: true,
+    kind,
+    at: rec.at || '', atMs: rec.atMs || 0, size: rec.size || 0,
+    device: rec.device || '', mime: rec.mime || 'image/jpeg',
+    dataUrl: 'data:' + (rec.mime || 'image/jpeg') + ';base64,' + rec.data,
+  });
+}
+
+/* ============================================================================
  * 入口
  * ========================================================================= */
 export default async function handler(req, res) {
@@ -429,7 +545,8 @@ export default async function handler(req, res) {
   const action = String(q.action || '').toLowerCase().trim();
   const full = String(req.path || '');
 
-  if (!/^\/api\/island\/snapshot\/?$/.test(full)) {
+  const isCapture = /^\/api\/island\/capture\/?$/.test(full);
+  if (!/^\/api\/island\/(snapshot|capture)\/?$/.test(full)) {
     return pluginJson(res, 404, { ok: false, error: '接口不存在' });
   }
   if (method === 'OPTIONS') return pluginPreflight(res);
@@ -437,6 +554,19 @@ export default async function handler(req, res) {
   cors(req, res);
 
   try {
+    if (isCapture) {
+      if (method === 'GET' && action === 'latest') {
+        const who = await auth(req, res, true);
+        if (!who) return;
+        return await captureLatest(req, res, who, q);
+      }
+      if (method === 'POST' && !action) {
+        const who = await auth(req, res, false);
+        if (!who) return;
+        return await captureUpload(req, res, who);
+      }
+      return pluginJson(res, 404, { ok: false, error: '未知的 action：' + (action || '(空)') });
+    }
     if (action === 'status') {
       const who = await auth(req, res, true);
       if (!who) return;

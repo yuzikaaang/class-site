@@ -112,25 +112,42 @@ function normAudio(raw) {
   return { audio: item };
 }
 
+/** 职务名清洗：去掉【】与换行，最多 8 个字（通知 / 文件标题共用） */
+function whoLabel(who) {
+  const w = String(who == null ? '' : who).replace(/[【】\r\n\t]/g, '').trim() || '班级站';
+  const arr = Array.from(w);
+  return arr.length > 8 ? arr.slice(0, 8).join('') : w;
+}
+
 /**
  * 通知标题（服务端统一生成，v4.25.1）：
  *   【身份】发来一条【定时/即时】消息
  * 身份最多占 8 个字（标题整体上限 20 字），超长时截断身份。
  */
 export function composeNoticeTitle(who, scheduled) {
-  let w = String(who == null ? '' : who).replace(/[【】\r\n\t]/g, '').trim() || '班级站';
-  const arr = Array.from(w);
-  if (arr.length > 8) w = arr.slice(0, 8).join('');
-  return '【' + w + '】发来一条' + (scheduled ? '【定时】' : '【即时】') + '消息';
+  return '【' + whoLabel(who) + '】发来一条' + (scheduled ? '【定时】' : '【即时】') + '消息';
 }
 
-/** 朗读文字：标题与正文连起来读（上限 500 字，与插件口径一致；无正文时只读标题） */
+/**
+ * 文件下发标题（v4.25.5）：
+ *   【职务】发来N个文件
+ * 例如「【班主任】发来2个文件」；N 为本次下发的文件个数（1–10）。
+ */
+export function composeFileTitle(who, count) {
+  const n = Math.max(1, Math.min(10, Number(count) || 1));
+  return '【' + whoLabel(who) + '】发来' + n + '个文件';
+}
+
+/**
+ * 朗读文字（v4.25.5：只朗读正文，不朗读标题）。
+ * 上限 500 字，与插件口径一致；无正文时返回空串（调用方不写 speakText）。
+ */
 export function composeSpeakText(title, content) {
-  const t = String(title == null ? '' : title).trim();
+  /* title 参数保留只为兼容旧调用，不再拼进播报文字 */
+  void title;
   const c = String(content == null ? '' : content).trim();
-  const full = t && c ? (t + '，' + c) : (t || c);
-  const arr = Array.from(full);
-  return arr.length > 500 ? arr.slice(0, 500).join('') : full;
+  const arr = Array.from(c);
+  return arr.length > 500 ? arr.slice(0, 500).join('') : c;
 }
 
 /**

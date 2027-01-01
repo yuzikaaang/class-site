@@ -32,10 +32,17 @@ import {
 } from './_lib/http.js';
 import {
   normNotice, cleanFileName, fileHosts, audioToFileItem, clen, pad2,
-  composeNoticeTitle, composeSpeakText,
+  composeNoticeTitle, composeFileTitle, composeSpeakText,
   FILE_MAX_ITEM, FILE_MAX_TOTAL, FILE_MAX_COUNT,
 } from './_lib/notice.js';
 import { requireControlActor } from './control.js';
+import { touchPlugin, getPluginStatus } from './_lib/plugin-status.js';
+
+/* v4.25.5（对接插件《网站对接清单》§2 / §3 / §4）：
+   远程电源与单次抓拍属于高风险动作，只有管理员身份可以下发（老师身份 403）。
+   后缀名与插件侧约定一致，具体执行由 ClassIsland 自动化 / 插件内置处理。 */
+export const POWER_SUFFIXES = ['sys_shutdown', 'sys_reboot', 'sys_sleep', 'sys_force_shutdown'];
+export const CAPTURE_SUFFIXES = ['sys_screenshot', 'sys_camera_snapshot'];
 
 /* ---------------- 常量 ---------------- */
 const KINDS = ['notice', 'action', 'file'];
@@ -255,6 +262,7 @@ async function pullCommands(req, res) {
   if (!safeEq(bearer(req), cfg.token)) {
     return pluginJson(res, 401, { error: '插件令牌无效' });
   }
+  await touchPlugin(req, 'pull');
   await ensureSchema();
   const sql = getSql();
   const now = Date.now();
@@ -342,6 +350,7 @@ async function postReceipt(req, res, pathId) {
   const hit = await sql`select id from site_commands where id = ${id} limit 1`;
   if (!hit.length) return pluginJson(res, 404, { error: '指令不存在' });
 
+  await touchPlugin(req, 'receipt');
   await sql`
     insert into site_command_receipts (command_id, status, executed_at, message)
     values (${id}, ${status}, ${executedAt.toISOString()}, ${message})
@@ -377,6 +386,14 @@ async function createCommand(req, res) {
   const norm = normPayload(kind, b && b.payload);
   if (norm.error) return fail(res, 400, norm.error);
 
+  /* v4.25.5：远程电源 / 单次抓拍只有管理员（含登录会话）可以下发 */
+  if (kind === 'action') {
+    const sfx = String((norm.payload && norm.payload.uriSuffix) || '');
+    if ((POWER_SUFFIXES.includes(sfx) || CAPTURE_SUFFIXES.includes(sfx)) && me.actor !== 'admin') {
+      return fail(res, 403, '远程电源与抓拍动作只有管理员可以下发');
+    }
+  }
+
   const now = Date.now();
   let executeAt = null;
   let expiresAt = null;
@@ -395,17 +412,30 @@ async function createCommand(req, res) {
     expiresAt = d;
   }
 
-  /* 通知 / 文件下发：标题与朗读文字统一按操作者身份 + 是否定时生成，忽略客户端传来的标题与发送者。
-     v4.25.2：文件下发（file）也走这一套（标题「【身份】发来一条【即时/定时】消息」、正文、朗读），
-     并把标题同步写进 noticeTitle，兼容插件此前按 noticeTitle 弹提醒的读法。 */
+  /* 通知 / 文件下发：标题与朗读文字统一由服务端生成，忽略客户端传来的标题与发送者。
+     · v4.25.4：标题只取职务（管理员 / 班主任 / 语文老师…），不带操作者姓名；
+     · v4.25.5：通知标题仍为「【职务】发来一条【即时/定时】消息」；
+       文件下发标题改为「【职务】发来N个文件」，正文为用户输入的 content；
+       朗读文字只包含正文（所有通知 / 文件都不再朗读标题）；
+       文件 payload 同时补 sender / remark（对接插件《网站对接清单》§8）：
+       sender 为带方括号的职务（插件弹提醒「{sender}发来 n 个文件」），
+       remark 为来源备注（插件下载文件夹名「【remark】+sender」）。 */
   if (kind === 'notice' || kind === 'file') {
-    /* v4.25.4：标题只取职务（管理员 / 班主任 / 语文老师…），不带操作者姓名 */
-    const title = composeNoticeTitle(me.roleLabel || me.username, !!executeAt);
-    const np = { ...norm.payload, title };
+    const roleLabel = me.roleLabel || me.username;
+    const np = { ...norm.payload };
     delete np.sender;
-    if (kind === 'file') np.noticeTitle = title;
+    if (kind === 'file') {
+      const n = (np.files && np.files.length) || 0;
+      const title = composeFileTitle(roleLabel, n);
+      np.title = title;
+      np.noticeTitle = title;
+      np.sender = '【' + String(roleLabel || '').replace(/[【】\r\n\t]/g, '') + '】';
+      np.remark = '班级站';
+    } else {
+      np.title = composeNoticeTitle(roleLabel, !!executeAt);
+    }
     if (np.voice === 'none') delete np.speakText;
-    else if (!np.speakText) np.speakText = composeSpeakText(title, np.content);
+    else np.speakText = composeSpeakText(np.title, np.content);
     norm.payload = np;
   }
 
@@ -547,9 +577,11 @@ async function listCommands(req, res) {
      limit 120
   `;
   const cfg = await loadAuthCfg(req);
+  const plugin = await getPluginStatus();
   return ok(res, {
     serverTime: iso8(new Date()),
     commands: rows.map(mapAdminCommand),
+    plugin,
     configured: {
       token: !!cfg.token,
       hmac: !!cfg.key,
