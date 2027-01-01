@@ -126,6 +126,56 @@ details.more[open] summary{margin-bottom:8px}
 .fi-ext{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);background:#f6efe6;border:1px solid var(--line);border-radius:8px;padding:0 8px;height:38px;display:inline-flex;align-items:center;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .power-undo{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;background:#2a211b;color:#fff;border-radius:999px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:13px;max-width:calc(100vw - 24px)}
 .cap-img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#faf7f3}
+/* v4.25.8：动作下发 —— 搜索列表、已选卡片、参数区、步骤编号 */
+.act-step{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:750;color:var(--ink);margin:14px 0 7px}
+.act-step:first-of-type{margin-top:4px}
+.act-step i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;font-style:normal;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.act-search{display:flex;gap:7px;align-items:center}
+.act-search .inp{flex:1;min-width:0}
+.act-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;-webkit-overflow-scrolling:touch;padding:2px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;overscroll-behavior:contain}
+.act-list:empty{display:none}
+.act-pick{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;border-radius:10px;background:#fff;padding:9px 10px;font-family:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.act-pick:active{background:#fdf1e3}
+.act-pick.on{border-color:var(--primary);background:#fff3e4;box-shadow:0 0 0 2px rgba(196,92,38,.1)}
+.act-pick-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.act-pick-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.act-pick-top b{font-size:13.5px;font-weight:700;word-break:break-word}
+.act-pick-sfx{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#8a7361;background:#f6efe6;border-radius:6px;padding:1px 6px;word-break:break-all}
+.act-pick em{font-style:normal;font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}
+.act-pick-go{flex:none;font-size:11.5px;font-weight:700;color:var(--primary);background:#fff3e4;border-radius:999px;padding:4px 9px}
+.act-pick.on .act-pick-go{background:var(--primary);color:#fff}
+.act-empty{padding:16px 10px;text-align:center;font-size:13px;color:var(--muted);line-height:1.7}
+.act-empty .btn{margin-top:8px}
+.act-picked{border:1px solid #f0d9bf;border-radius:12px;background:#fffaf3;padding:10px 12px;font-size:13.5px;margin-bottom:10px}
+.act-picked b{font-size:14px}
+.act-picked .act-pick-sfx{margin-left:6px}
+.act-none{border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:6px;background:#fffdf9}
+.act-params{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin-bottom:12px;background:#fff}
+.act-sub{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+/* v4.25.8：抓拍图可点击放大 + 刷新画面加载过渡 */
+.cap-thumb{display:block;position:relative;width:100%;margin:0;padding:0;border:0;background:transparent;border-radius:10px;overflow:hidden;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.cap-thumb .cap-img{pointer-events:none}
+.cap-zoom-tip{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(34,26,20,.68);color:#fff;font-size:11.5px;line-height:1.4;pointer-events:none}
+.cap-zoom-tip::before{content:'⤢';font-size:12px}
+#capBox{position:relative}
+#capBox.cap-busy .cap-item{opacity:.5}
+#capBox.cap-busy .cap-thumb{animation:capshimmer 1.4s ease-in-out infinite}
+@keyframes capshimmer{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}
+.cap-mask{position:absolute;left:0;right:0;top:0;bottom:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:rgba(255,250,243,.76);color:var(--muted);font-size:13px;text-align:center;padding:12px}
+.cap-mask .spin{width:20px;height:20px;border-width:2.5px;margin:0}
+.cap-lb{position:fixed;left:0;right:0;top:0;bottom:0;z-index:80;display:flex;flex-direction:column;background:rgba(16,12,9,.95);color:#fff}
+.cap-lb-bar{flex:none;display:flex;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 8px;font-size:13px}
+.cap-lb-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cap-lb-btn{flex:none;min-width:36px;height:36px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.1);color:#fff;font-size:14px;font-weight:650;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.cap-lb-btn:active{background:rgba(255,255,255,.24)}
+.cap-lb-btn:disabled{opacity:.32;cursor:default}
+.cap-lb-btn.close{background:rgba(255,255,255,.18);padding:0 13px;font-size:13px}
+.cap-lb-hint{flex:none;text-align:center;font-size:12px;color:rgba(255,255,255,.62);padding:0 12px 6px;line-height:1.5}
+.cap-lb-body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;align-items:center;justify-content:center;padding:0 10px calc(14px + env(safe-area-inset-bottom,0px))}
+.cap-lb-body.zoomed{display:block}
+.cap-lb-body img{display:block;max-width:100%;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);width:auto;height:auto;margin:0 auto;border-radius:8px;background:#000;cursor:zoom-in}
+.cap-lb-body.zoomed img{max-width:none;max-height:none;margin:0 auto;cursor:zoom-out}
 .preview-box img,.preview-box video{max-width:100%;border-radius:10px;display:block;margin:0 auto}
 .preview-box audio{width:100%}
 .preview-box pre{white-space:pre-wrap;word-break:break-word;font-size:13px;background:#faf7f3;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:52vh;overflow:auto}
@@ -211,7 +261,7 @@ body{overflow-x:hidden}
     </div>
   </div>
 </div>
-<script src="./qrcode.js?v=4257"></script>
+<script src="./qrcode.js?v=4258"></script>
 <script>
 (function(){
   'use strict';
@@ -228,8 +278,6 @@ body{overflow-x:hidden}
   var FILE_MAX_COUNT = 10;
   var FILE_MAX_TOTAL = 200 * 1024 * 1024;
   var FILE_TTL_DAYS = 7;
-  /* v4.25.7：动作清单上限 30 → 300（与 api/control.js 的 ACTION_MAX 保持一致） */
-  var ACT_MAX = 300;
 
   var S = {
     view: 'gate',
@@ -251,19 +299,19 @@ body{overflow-x:hidden}
     plugin: null,
     cap: { screen: null, camera: null },
     capLoaded: false,
+    capBusy: false,
+    capBusyTip: '',
     powerUndo: null,
     tabsScroll: 0,
     sync: null,
     syncLoaded: false,
     actQuery: '',
-    actMgrQuery: '',
-    actBatch: '',
+    actOkMsg: '',
     form: {
       content:'', type:'notice', voice:'both', when:'', at:'',
       repCount:'1', repInterval:'5'
     },
-    actForm: { suffix: '', label: '', when: '', at: '' },
-    actNew: { suffix: '', label: '', desc: '' },
+    actForm: { suffix: '', label: '', when: '', at: '', params: {} },
     /* v4.25.2：文件下发与通知同格式（正文 / 类型 / 语音），并记录每个文件的上传进度 */
     fileForm: { content:'', type:'notice', voice:'both', when:'', at:'', items:[], uploading:false, upTip:'' }
   };
@@ -476,7 +524,13 @@ body{overflow-x:hidden}
         S.entry = (res[2] && res[2].entry) || S.entry;
         S.actions = (res[2] && res[2].actions) || [];
       }
-      if(S.actions.length && !S.actForm.suffix) S.actForm.suffix = S.actions[0].suffix;
+      if(S.actions.length && !S.actForm.suffix){
+        var a0 = S.actions[0];
+        S.actForm.suffix = a0.suffix;
+        S.actForm.label = a0.label || a0.suffix;
+        S.actForm.params = actDefaults(a0);
+        S.actForm._paramsFor = a0.suffix;
+      }
       S.loading = false;
       S.consoleReady = true;
       paint();
@@ -551,7 +605,6 @@ body{overflow-x:hidden}
     else if(S.tab === 'device' && canRemote()) body = cardDevice();
     else if(S.tab === 'cmds') body = cardCmds();
     else if(S.tab === 'qr' && S.role === 'admin') body = cardQr();
-    else if(S.tab === 'actions' && S.role === 'admin') body = cardActions();
     else if(S.tab === 'entry' && S.role === 'admin') body = cardEntry();
     else if(S.tab === 'sync' && S.role === 'admin') body = cardSync();
     else { S.tab = 'notice'; body = cardNotice(); }
@@ -591,7 +644,6 @@ body{overflow-x:hidden}
     arr.push({ id:'cmds', t:'最近指令' });
     if(S.role === 'admin'){
       arr.push({ id:'qr', t:'老师二维码' });
-      arr.push({ id:'actions', t:'动作清单' });
       arr.push({ id:'entry', t:'入口设置' });
       arr.push({ id:'sync', t:'班级岛同步' });
     }
@@ -749,53 +801,185 @@ body{overflow-x:hidden}
     return h;
   }
 
-  /* ③ 自动化动作 */
-  function cardAction(){
-    var af = S.actForm;
-    var h = '<div class="card">';
-    h += '<h2>自动化动作</h2>';
-    h += '<p class="hint" style="margin-top:0">选择班级电脑 ClassIsland 已绑定的自动化动作下发；「打开班级网站」「打开大屏模式」为插件内置动作，无需绑定。其他动作由管理员在「动作清单」中维护，后缀须与 ClassIsland 自动化里「调用 Uri 时」的后缀一致。</p>';
-    h += '<div class="field"><label for="actSearch">搜索动作</label>'
-      + '<input class="inp" id="actSearch" maxlength="40" placeholder="输入名称、后缀或说明筛选" value="' + esc(S.actQuery) + '" oninput="ctlActFilter(this.value)"></div>';
-    h += '<div class="field"><label for="actSel">动作</label><select class="inp" id="actSel" onchange="ctlActSelect(this.value)">';
-    var matched = false;
+  /* ③ 自动化动作（v4.25.8：线上动作清单 + 搜索列表选择 + 动作参数） */
+  function actFind(suffix){
+    for(var i = 0; i < S.actions.length; i++){
+      if(String(S.actions[i].suffix || '') === String(suffix || '')) return S.actions[i];
+    }
+    return null;
+  }
+  function actParamsOf(ac){
+    var raw = ac && (ac.params || ac.args || ac.fields);
+    if(!Array.isArray(raw)) return [];
+    var out = [];
+    for(var i = 0; i < raw.length && out.length < 12; i++){
+      var p = raw[i];
+      if(!p || typeof p !== 'object') continue;
+      var key = String(p.key || p.name || p.id || '').trim();
+      if(!/^[A-Za-z0-9_.-]{1,32}$/.test(key)) continue;
+      var t = String(p.type || '').toLowerCase();
+      var type = 'text';
+      var integer = false;
+      if(t === 'number' || t === 'int' || t === 'integer' || t === 'float' || t === 'volume' || t === 'range'){
+        type = 'number'; integer = (t === 'int' || t === 'integer');
+      }else if(t === 'select' || t === 'enum' || t === 'option' || t === 'options' || Array.isArray(p.options)){
+        type = 'select';
+      }else if(t === 'bool' || t === 'boolean' || t === 'switch' || t === 'checkbox'){
+        type = 'bool';
+      }
+      var one = {
+        key: key,
+        label: String(p.label || p.title || p.name || key).slice(0, 30),
+        type: type,
+        integer: integer,
+        def: p['default'] !== undefined ? p['default'] : (p.value !== undefined ? p.value : ''),
+        min: p.min !== undefined ? Number(p.min) : null,
+        max: p.max !== undefined ? Number(p.max) : null,
+        step: p.step !== undefined ? Number(p.step) : null,
+        unit: p.unit !== undefined ? String(p.unit) : '',
+        placeholder: p.placeholder !== undefined ? String(p.placeholder) : '',
+        required: p.required === true,
+        options: []
+      };
+      if(type === 'select'){
+        var opts = p.options || p.values || [];
+        for(var oi = 0; oi < opts.length && oi < 40; oi++){
+          var o = opts[oi];
+          if(o && typeof o === 'object') one.options.push({ v: String(o.value !== undefined ? o.value : (o.v !== undefined ? o.v : o)), t: String(o.label || o.text || o.value || o) });
+          else one.options.push({ v: String(o), t: String(o) });
+        }
+      }
+      out.push(one);
+    }
+    return out;
+  }
+  function actDefaults(ac){
+    var ps = {};
+    var defs = actParamsOf(ac);
+    for(var i = 0; i < defs.length; i++){
+      var d = defs[i];
+      if(d.type === 'bool') ps[d.key] = (d.def === true || d.def === 'true' || d.def === 1) ? 'true' : 'false';
+      else if(d.def === undefined || d.def === null) ps[d.key] = '';
+      else ps[d.key] = String(d.def);
+    }
+    return ps;
+  }
+  function actHay(ac){
+    return String((ac.label || '') + ' ' + (ac.suffix || '') + ' ' + (ac.desc || '')).toLowerCase();
+  }
+  function actFiltered(){
     var q = String(S.actQuery || '').trim().toLowerCase();
-    for(var ai = 0; ai < S.actions.length; ai++){
-      var ac = S.actions[ai];
-      var on = af.suffix === ac.suffix;
-      if(on) matched = true;
-      var hay = String((ac.label || '') + ' ' + (ac.suffix || '') + ' ' + (ac.desc || '')).toLowerCase();
-      if(q && hay.indexOf(q) < 0 && !on) continue;
-      h += '<option value="' + esc(ac.suffix) + '"' + (on ? ' selected' : '') + '>' + esc(ac.label || ac.suffix) + '（' + esc(ac.suffix) + '）</option>';
+    var arr = [];
+    for(var i = 0; i < S.actions.length; i++){
+      var ac = S.actions[i];
+      if(!q || actHay(ac).indexOf(q) >= 0) arr.push(ac);
     }
-    h += '<option value="__custom"' + (!matched && af.suffix ? ' selected' : '') + '>自定义后缀…</option>';
-    h += '</select></div>';
-    if(!matched || !af.suffix){
-      h += '<div class="field"><label for="actCustom">自定义自动化后缀</label>'
-        + '<input class="inp" id="actCustom" maxlength="64" placeholder="如：morning-mode" value="' + esc(af.suffix) + '" oninput="ctlActCustom(this.value)"></div>';
+    return arr;
+  }
+  function actListHtml(){
+    if(!S.actions.length){
+      return '<div class="act-empty">动作清单尚未同步，请确认班级电脑插件在线后刷新本页重试。</div>';
     }
-    if(af.suffix){
-      var curAct = null;
-      for(var ax = 0; ax < S.actions.length; ax++){ if(S.actions[ax].suffix === af.suffix){ curAct = S.actions[ax]; } }
-      if(curAct && curAct.desc) h += '<div class="alert alert-info">' + esc(curAct.desc) + '</div>';
+    var arr = actFiltered();
+    if(!arr.length){
+      var kw = String(S.actQuery || '').trim();
+      return '<div class="act-empty">没有找到匹配「' + esc(kw) + '」的动作。'
+        + '<button type="button" class="btn btn-ghost btn-sm" onclick="ctlActClear()">清空搜索</button></div>';
     }
-    if(!S.actions.length && !af.suffix){
-      h += '<div class="alert alert-warn">暂无可选动作，可在下方填写自定义后缀，或请管理员在控制台维护动作清单。</div>';
+    var on = String((S.actForm && S.actForm.suffix) || '');
+    var h = '';
+    for(var i = 0; i < arr.length; i++){
+      var ac = arr[i];
+      var sel = on && ac.suffix === on;
+      h += '<button type="button" class="act-pick' + (sel ? ' on' : '') + '" data-act-suffix="' + esc(ac.suffix) + '" onclick="ctlActPick(\'' + esc(ac.suffix) + '\')">'
+        + '<span class="act-pick-main"><span class="act-pick-top"><b>' + esc(ac.label || ac.suffix) + '</b><span class="act-pick-sfx">' + esc(ac.suffix) + '</span></span>'
+        + (ac.desc ? '<em>' + esc(ac.desc) + '</em>' : '')
+        + '</span>'
+        + '<span class="act-pick-go">' + (sel ? '已选' : '选择') + '</span></button>';
     }
-    h += '<div class="field"><label for="actLabel">动作名称（可选，最多 40 字）</label>'
-      + '<input class="inp" id="actLabel" maxlength="40" placeholder="如：开启早读模式" value="' + esc(af.label) + '" oninput="ctlActLabel(this.value)"></div>';
-    h += '<div class="row2">';
-    h += '<div class="field"><label for="actWhen">执行时间</label><select class="inp" id="actWhen" onchange="ctlActWhen(this.value)">'
-      + '<option value=""' + (af.when !== 'later' ? ' selected' : '') + '>立即执行</option>'
-      + '<option value="later"' + (af.when === 'later' ? ' selected' : '') + '>指定时间</option></select></div>';
-    if(af.when === 'later'){
-      h += '<div class="field"><label for="actAt">指定执行时间</label>'
-        + '<input class="inp" id="actAt" type="datetime-local" value="' + esc(af.at) + '" oninput="ctlActAt(this.value)"></div>';
+    return h;
+  }
+  function actParamsHtml(ac){
+    var defs = actParamsOf(ac);
+    if(!defs.length) return '';
+    var A = S.actForm;
+    var vals = A.params || {};
+    var h = '<div class="act-params"><div class="act-sub">动作参数（必须填写后才会执行）</div>';
+    for(var i = 0; i < defs.length; i++){
+      var d = defs[i];
+      var v = vals[d.key] !== undefined ? vals[d.key] : '';
+      var id = 'actParam_' + d.key;
+      h += '<div class="field"><label for="' + esc(id) + '">' + esc(d.label) + (d.required ? ' <span style="color:var(--danger)">*</span>' : '')
+        + (d.unit ? ' <span style="font-weight:400;color:var(--muted)">（单位：' + esc(d.unit) + '）</span>' : '') + '</label>';
+      if(d.type === 'select'){
+        h += '<select class="inp" id="' + esc(id) + '" onchange="ctlActParam(\'' + esc(d.key) + '\', this.value)">';
+        if(!d.options.length) h += '<option value="' + esc(v) + '">' + esc(v || '（无可选项）') + '</option>';
+        for(var oi = 0; oi < d.options.length; oi++){
+          var o = d.options[oi];
+          h += '<option value="' + esc(o.v) + '"' + (String(v) === o.v ? ' selected' : '') + '>' + esc(o.t) + '</option>';
+        }
+        h += '</select>';
+      }else if(d.type === 'bool'){
+        h += '<div class="switch" style="margin-bottom:0"><b>' + esc(d.label) + '</b>'
+          + '<input id="' + esc(id) + '" type="checkbox"' + (String(v) === 'true' ? ' checked' : '')
+          + ' onchange="ctlActParam(\'' + esc(d.key) + '\', this.checked ? \'true\' : \'false\')"></div>';
+      }else if(d.type === 'number'){
+        var extra = '';
+        if(d.min !== null) extra += ' min="' + esc(d.min) + '"';
+        if(d.max !== null) extra += ' max="' + esc(d.max) + '"';
+        extra += ' step="' + esc(d.step !== null ? d.step : (d.integer ? 1 : 'any')) + '"';
+        h += '<input class="inp" id="' + esc(id) + '" type="number" inputmode="decimal"' + extra
+          + ' placeholder="' + esc(d.placeholder || (d.min !== null && d.max !== null ? (d.min + '–' + d.max) : '请输入数值')) + '"'
+          + ' value="' + esc(v) + '" oninput="ctlActParam(\'' + esc(d.key) + '\', this.value)">';
+      }else{
+        h += '<input class="inp" id="' + esc(id) + '" type="text" maxlength="120"'
+          + ' placeholder="' + esc(d.placeholder || '请输入') + '" value="' + esc(v) + '" oninput="ctlActParam(\'' + esc(d.key) + '\', this.value)">';
+      }
+      var tip = [];
+      if(d.min !== null || d.max !== null) tip.push('范围 ' + (d.min !== null ? d.min : '不限') + '–' + (d.max !== null ? d.max : '不限'));
+      if(d.integer) tip.push('整数');
+      if(tip.length) h += '<p class="hint" style="margin:4px 0 0">' + esc(tip.join(' · ')) + '</p>';
+      h += '</div>';
     }
     h += '</div>';
-    h += '<button type="button" class="btn" id="actSendBtn" onclick="ctlActSend()">发送动作</button>';
-    h += '<div class="msg" id="actMsg"></div>';
-    /* v4.25.6：远程电源已移到「设备」板块 */
+    return h;
+  }
+  function cardAction(){
+    var A = S.actForm;
+    var ac = actFind(A.suffix);
+    var total = S.actions.length;
+    var shown = actFiltered().length;
+    var h = '<div class="card">';
+    h += '<h2>自动化动作</h2>';
+    h += '<p class="hint" style="margin-top:0">动作清单由班级电脑插件在线提供（无需手动维护）。操作步骤：<b>① 搜索并选择动作 → ② 填写动作参数（如有）→ ③ 选执行时间 → ④ 发送动作</b>。发送后可在「最近指令」查看是否已执行。</p>';
+    h += '<div class="act-step"><i>1</i>搜索并选择动作</div>';
+    h += '<div class="act-search"><input class="inp" id="actSearch" maxlength="40" placeholder="输入动作名称、后缀或说明关键词" value="' + esc(S.actQuery) + '" oninput="ctlActFilter(this.value)" autocomplete="off">'
+      + '<button type="button" class="btn btn-ghost btn-sm" id="actClearBtn" onclick="ctlActClear()"' + (S.actQuery ? '' : ' style="display:none"') + '>清空</button></div>';
+    h += '<div class="hint" id="actCount" style="margin:2px 0 6px">' + (S.actQuery ? ('找到 ' + shown + ' 个 / 共 ' + total + ' 个动作') : ('共 ' + total + ' 个动作，点击即可选择')) + '</div>';
+    h += '<div class="act-list" id="actList">' + actListHtml() + '</div>';
+    h += '<div class="act-step"><i>2</i>已选动作与参数</div>';
+    if(ac){
+      h += '<div class="act-picked"><div><b>' + esc(ac.label || ac.suffix) + '</b><span class="act-pick-sfx">' + esc(ac.suffix) + '</span></div>'
+        + (ac.desc ? '<div class="hint" style="margin-top:4px">' + esc(ac.desc) + '</div>' : '') + '</div>';
+      h += actParamsHtml(ac);
+      h += '<div class="field"><label for="actLabel">动作名称（可选，最多 40 字，显示在最近指令里）</label>'
+        + '<input class="inp" id="actLabel" maxlength="40" placeholder="如：开启早读模式" value="' + esc(A.label) + '" oninput="ctlActLabel(this.value)"></div>';
+    }else{
+      h += '<div class="act-none">还没有选择动作：在上面列表里点一项即可；选中后会在这里显示说明与需要填写的参数。</div>';
+    }
+    h += '<div class="act-step"><i>3</i>执行时间</div>';
+    h += '<div class="row2"><div class="field"><label for="actWhen">什么时候执行</label><select class="inp" id="actWhen" onchange="ctlActWhen(this.value)">'
+      + '<option value=""' + (A.when !== 'later' ? ' selected' : '') + '>立即执行</option>'
+      + '<option value="later"' + (A.when === 'later' ? ' selected' : '') + '>指定时间</option></select></div>';
+    if(A.when === 'later'){
+      h += '<div class="field"><label for="actAt">指定执行时间</label>'
+        + '<input class="inp" id="actAt" type="datetime-local" value="' + esc(A.at) + '" oninput="ctlActAt(this.value)"></div>';
+    }
+    h += '</div>';
+    if(A.when === 'later') h += '<p class="hint" style="margin:-6px 0 12px">执行时间须在当前时间至未来 7 天内。</p>';
+    h += '<div class="act-step"><i>4</i>发送</div>';
+    h += '<button type="button" class="btn" id="actSendBtn" onclick="ctlActSend()"' + (ac ? '' : ' disabled') + '>' + (ac ? '发送动作：' + esc(ac.label || ac.suffix) : '请先选择动作') + '</button>';
+    h += '<div class="msg' + (S.actOkMsg ? ' ok' : '') + '" id="actMsg">' + esc(S.actOkMsg || '') + '</div>';
     h += '</div>';
     return h;
   }
@@ -831,50 +1015,6 @@ body{overflow-x:hidden}
       + '</div>';
     h += '<p class="hint">把同一个二维码发给信任的老师即可，无需按身份单独生成。控制页不做凭证校验，身份仅用于记录操作者。</p>';
     h += '<div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" style="width:100%" onclick="loadConsole()">刷新二维码与模板</button></div>';
-    h += '</div>';
-    return h;
-  }
-
-  /* ⑤ 管理员：动作清单（v4.25.4：可搜索，支持批量一键补充） */
-  function cardActions(){
-    var h = '<div class="card"><h2>动作清单</h2>';
-    h += '<p class="hint" style="margin-top:0">控制页「自动化动作」下拉的内容。后缀须与 ClassIsland 自动化里「调用 Uri 时」绑定的后缀一致；名称与说明可自定。</p>';
-    h += '<div class="field"><label for="actMgrSearch">搜索动作</label>'
-      + '<input class="inp" id="actMgrSearch" maxlength="40" placeholder="输入名称、后缀或说明筛选" value="' + esc(S.actMgrQuery) + '" oninput="ctlActMgrFilter(this.value)"></div>';
-    if(!S.actions.length){
-      h += '<div class="alert alert-warn">暂无动作，可在下方添加。</div>';
-    }else{
-      h += '<div class="file-list" id="actMgrList">';
-      for(var mi = 0; mi < S.actions.length; mi++){
-        var ma = S.actions[mi];
-        var mq = String((ma.label || '') + ' ' + (ma.suffix || '') + ' ' + (ma.desc || '')).toLowerCase();
-        var mshow = !S.actMgrQuery || mq.indexOf(String(S.actMgrQuery).toLowerCase()) >= 0;
-        h += '<div class="file-item' + (mshow ? '' : ' act-hide') + '" data-act-row="1" data-q="' + esc(mq) + '">';
-        h += '<div class="fi-main">'
-          + '<input class="inp" maxlength="30" value="' + esc(ma.label || '') + '" placeholder="动作名称" oninput="ctlActEdit(' + mi + ',\'label\',this.value)">'
-          + '<input class="inp" style="margin-top:6px" maxlength="64" value="' + esc(ma.suffix || '') + '" placeholder="自动化后缀" oninput="ctlActEdit(' + mi + ',\'suffix\',this.value)">'
-          + '<input class="inp" style="margin-top:6px" maxlength="60" value="' + esc(ma.desc || '') + '" placeholder="说明（可选）" oninput="ctlActEdit(' + mi + ',\'desc\',this.value)">'
-          + '</div>'
-          + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlActDel(' + mi + ')">删除</button>'
-          + '</div>';
-      }
-      h += '</div>';
-      h += '<p class="hint" id="actMgrEmpty" style="display:' + (S.actMgrQuery ? '' : 'none') + '">没有匹配的动作。</p>';
-    }
-    h += '<div class="field" style="margin-top:12px"><label>新增动作</label>'
-      + '<input class="inp" id="actNewSuffix" maxlength="64" placeholder="自动化后缀，如 morning-mode" value="' + esc(S.actNew.suffix) + '" oninput="ctlActNewInput(\'suffix\', this.value)">'
-      + '<input class="inp" style="margin-top:6px" id="actNewLabel" maxlength="30" placeholder="动作名称，如 开启早读模式" value="' + esc(S.actNew.label) + '" oninput="ctlActNewInput(\'label\', this.value)">'
-      + '<input class="inp" style="margin-top:6px" id="actNewDesc" maxlength="60" placeholder="说明（可选）" value="' + esc(S.actNew.desc) + '" oninput="ctlActNewInput(\'desc\', this.value)">'
-      + '</div>';
-    h += '<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" onclick="ctlActAdd()">添加动作</button>'
-      + '<button type="button" class="btn btn-sm" onclick="ctlActSave()">保存动作清单</button></div>';
-    h += '<div class="msg" id="actMgrMsg"></div>';
-    h += '<details class="more" style="margin-top:14px"><summary>一键补充多个动作（批量导入）</summary>'
-      + '<div class="field"><label for="actBatch">每行一个：后缀 | 名称 | 说明</label>'
-      + '<textarea class="inp" id="actBatch" rows="4" placeholder="weather_remind | 天气提醒 | 弹出天气提醒通知" oninput="ctlActBatchInput(this.value)">' + esc(S.actBatch) + '</textarea></div>'
-      + '<div class="btn-row"><button type="button" class="btn btn-soft btn-sm" onclick="ctlActBatchAdd()">一键补充</button></div>'
-      + '<p class="hint">已存在的后缀会自动跳过；直接粘贴 Markdown 表格行也可以，表头与分隔行会自动忽略。补充后需点击「保存动作清单」才会写入云端。</p>'
-      + '</details>';
     h += '</div>';
     return h;
   }
@@ -961,7 +1101,8 @@ body{overflow-x:hidden}
       + '<p class="hint" style="margin:0 0 8px">下发 <span class="mono">sys_screenshot</span> / <span class="mono">sys_camera_snapshot</span>，插件抓取一张后上传，云端只保留最新一张。</p>'
       + '<div class="btn-row"><button type="button" class="btn btn-soft btn-sm" id="capScreenBtn" onclick="ctlCapture(\'screen\')">截取屏幕</button>'
       + '<button type="button" class="btn btn-soft btn-sm" id="capCameraBtn" onclick="ctlCapture(\'camera\')">摄像头抓拍</button>'
-      + '<button type="button" class="btn btn-ghost btn-sm" onclick="loadCapture()">刷新画面</button></div>'
+      + '<button type="button" class="btn btn-ghost btn-sm" id="capRefreshBtn" onclick="loadCapture({manual:true})">刷新画面</button></div>'
+      + '<p class="hint" style="margin:0 0 6px">点击抓拍图可全屏放大（支持 ＋ / － / 适应 与单击切换）；刷新画面时显示加载提示，不会重复点击。</p>'
       + '<div class="msg" id="capMsg">' + esc(S.capMsg || '') + '</div>'
       + '<div id="capBox"></div></div>';
     /* 远程电源（管理员 / 班主任） */
@@ -977,7 +1118,7 @@ body{overflow-x:hidden}
     paintCapture();
   }
 
-  /* v4.25.5：远程抓拍 —— 下发动作 + 显示云端最新一张 */
+  /* v4.25.5：远程抓拍 —— 下发动作 + 显示云端最新一张；v4.25.8：可点击放大 + 刷新加载过渡 */
   function paintCapture(){
     var box = $('capBox');
     if(!box) return;
@@ -990,25 +1131,134 @@ body{overflow-x:hidden}
       h += '<div class="cap-item"><div class="sec-title" style="margin-top:10px">最新' + label + '抓拍</div>';
       if(it && it.exists && it.dataUrl){
         h += '<div class="hint" style="margin:0 0 6px">' + esc(cmdTime(it.at) || '') + (it.size ? ' · ' + esc(fmtBytes(it.size)) : '') + (it.device ? ' · ' + esc(it.device) : '') + '</div>'
-          + '<img class="cap-img" src="' + it.dataUrl + '" alt="最新' + label + '抓拍">';
+          + '<button type="button" class="cap-thumb" onclick="ctlCapZoom(\'' + k + '\')" aria-label="放大查看最新' + label + '抓拍">'
+          + '<img class="cap-img" src="' + it.dataUrl + '" alt="最新' + label + '抓拍">'
+          + '<span class="cap-zoom-tip">点击放大</span></button>';
       }else{
         h += '<p class="hint" style="margin:0">暂无' + label + '抓拍。</p>';
       }
       h += '</div>';
     }
     box.innerHTML = h;
+    if(S.capBusy){
+      box.className = 'cap-busy';
+      var mask = document.createElement('div');
+      mask.id = 'capMask'; mask.className = 'cap-mask';
+      mask.innerHTML = '<span class="spin"></span><span>' + esc(S.capBusyTip || '正在刷新画面…') + '</span>';
+      box.appendChild(mask);
+    }else{
+      box.className = '';
+    }
   }
-  function loadCapture(){
+  function setCapBusy(on, tip){
+    S.capBusy = !!on;
+    S.capBusyTip = on ? (tip || '正在刷新画面…') : '';
+    var btn = $('capRefreshBtn');
+    if(btn){
+      btn.disabled = !!on;
+      btn.innerHTML = on ? '<span class="spin"></span>刷新中…' : '刷新画面';
+    }
+    var box = $('capBox');
+    if(!box) return;
+    var old = $('capMask'); if(old) old.remove();
+    box.className = on ? 'cap-busy' : '';
+    if(on){
+      var mask = document.createElement('div');
+      mask.id = 'capMask'; mask.className = 'cap-mask';
+      mask.innerHTML = '<span class="spin"></span><span>' + esc(S.capBusyTip) + '</span>';
+      box.appendChild(mask);
+    }
+  }
+  function loadCapture(opts){
     if(!canRemote()) return Promise.resolve();
+    if(S.capBusy) return Promise.resolve();
+    opts = opts || {};
+    var manual = !!opts.manual;
+    var tip = opts.tip || (manual ? '正在刷新画面…' : '正在读取最新抓拍…');
+    if(manual){
+      S.capMsg = tip;
+      var mm = $('capMsg'); if(mm){ mm.className = 'msg'; mm.textContent = tip; }
+    }
+    setCapBusy(true, tip);
     return Promise.all([
       api('/island/capture?action=latest&kind=screen').catch(function(){ return null; }),
       api('/island/capture?action=latest&kind=camera').catch(function(){ return null; })
     ]).then(function(r){
-      if(r[0]) S.cap.screen = r[0];
-      if(r[1]) S.cap.camera = r[1];
+      var got = false;
+      if(r[0]){ S.cap.screen = r[0]; got = true; }
+      if(r[1]){ S.cap.camera = r[1]; got = true; }
       S.capLoaded = true;
+      setCapBusy(false);
       paintCapture();
+      if(manual){
+        if(got){
+          var d = new Date();
+          var hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          S.capMsg = '画面已刷新（' + hh + '）';
+          var el = $('capMsg'); if(el){ el.className = 'msg ok'; el.textContent = S.capMsg; }
+          toast('画面已刷新');
+        }else{
+          S.capMsg = '刷新失败，请检查网络后重试';
+          var el2 = $('capMsg'); if(el2){ el2.className = 'msg err'; el2.textContent = S.capMsg; }
+        }
+      }
+    }).catch(function(){
+      setCapBusy(false);
+      paintCapture();
+      if(manual){
+        S.capMsg = '刷新失败，请检查网络后重试';
+        var el3 = $('capMsg'); if(el3){ el3.className = 'msg err'; el3.textContent = S.capMsg; }
+      }
     });
+  }
+  /* v4.25.8：抓拍图灯箱 —— 全屏查看、放大 / 缩小 / 适应，单击图片在适应与 2 倍间切换 */
+  function capLbKey(ev){ if(ev.key === 'Escape') ctlCapZoomClose(); }
+  function ctlCapZoomClose(){
+    var lb = $('capLb'); if(lb) lb.remove();
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', capLbKey);
+  }
+  function ctlCapZoom(kind){
+    var it = (S.cap && S.cap[kind]) || null;
+    if(!it || !it.dataUrl){ toast('暂无可放大的画面'); return; }
+    ctlCapZoomClose();
+    var label = kind === 'screen' ? '屏幕' : '摄像头';
+    var zoom = 1;
+    var lb = document.createElement('div');
+    lb.id = 'capLb'; lb.className = 'cap-lb';
+    lb.innerHTML = '<div class="cap-lb-bar"><b>最新' + label + '抓拍</b>'
+      + '<button type="button" class="cap-lb-btn" id="capZoomOut" aria-label="缩小">－</button>'
+      + '<button type="button" class="cap-lb-btn" id="capZoomFit">适应</button>'
+      + '<button type="button" class="cap-lb-btn" id="capZoomIn" aria-label="放大">＋</button>'
+      + '<button type="button" class="cap-lb-btn close" id="capZoomClose">关闭</button></div>'
+      + '<div class="cap-lb-hint" id="capZoomHint">单击图片放大 / 还原，也可用上方按钮缩放</div>'
+      + '<div class="cap-lb-body" id="capZoomBody"><img id="capZoomImg" src="' + it.dataUrl + '" alt="最新' + label + '抓拍大图"></div>';
+    document.body.appendChild(lb);
+    document.body.style.overflow = 'hidden';
+    var body = $('capZoomBody'), img = $('capZoomImg'), hint = $('capZoomHint');
+    function apply(){
+      if(zoom <= 1){
+        zoom = 1;
+        body.className = 'cap-lb-body';
+        img.style.width = '';
+        hint.textContent = '单击图片放大 / 还原，也可用上方按钮缩放';
+      }else{
+        body.className = 'cap-lb-body zoomed';
+        img.style.width = (zoom * 100) + '%';
+        hint.textContent = '当前放大 ' + zoom.toFixed(1) + ' 倍，可拖动查看';
+      }
+      var zo = $('capZoomOut'), zi = $('capZoomIn');
+      if(zo) zo.disabled = zoom <= 1;
+      if(zi) zi.disabled = zoom >= 4;
+    }
+    $('capZoomIn').onclick = function(){ zoom = Math.min(4, zoom + 0.5); apply(); };
+    $('capZoomOut').onclick = function(){ zoom = Math.max(1, zoom - 0.5); apply(); };
+    $('capZoomFit').onclick = function(){ zoom = 1; apply(); };
+    $('capZoomClose').onclick = ctlCapZoomClose;
+    lb.addEventListener('click', function(ev){ if(ev.target === lb || ev.target === body) ctlCapZoomClose(); });
+    img.addEventListener('click', function(){ zoom = zoom > 1 ? 1 : 2; apply(); });
+    document.addEventListener('keydown', capLbKey);
+    apply();
   }
   function ctlCapture(kind){
     if(!canRemote()){ toast('仅管理员和班主任可抓拍'); return; }
@@ -1016,15 +1266,15 @@ body{overflow-x:hidden}
     var suffix = isCam ? 'sys_camera_snapshot' : 'sys_screenshot';
     var label = isCam ? '摄像头抓拍' : '屏幕截图';
     S.capMsg = '正在下发' + label + '指令…';
-    var m = $('capMsg'); if(m) m.textContent = S.capMsg;
+    var m = $('capMsg'); if(m){ m.className = 'msg'; m.textContent = S.capMsg; }
     api('/commands', { method: 'POST', body: { kind: 'action', payload: { uriSuffix: suffix, label: label } } }).then(function(){
       S.capMsg = '已下发' + label + '，等待班级电脑上传（约 5 秒后自动刷新画面）';
-      var el = $('capMsg'); if(el) el.textContent = S.capMsg;
+      var el = $('capMsg'); if(el){ el.className = 'msg ok'; el.textContent = S.capMsg; }
       toast('已下发：' + label);
-      setTimeout(function(){ loadCapture(); }, 5000);
+      setTimeout(function(){ loadCapture({ tip: '等待班级电脑上传抓拍，正在刷新画面…' }); }, 5000);
     }).catch(function(e){
       S.capMsg = (e && e.message) ? e.message : '下发失败';
-      var el = $('capMsg'); if(el) el.textContent = S.capMsg;
+      var el = $('capMsg'); if(el){ el.className = 'msg err'; el.textContent = S.capMsg; }
     });
   }
 
@@ -1511,22 +1761,46 @@ body{overflow-x:hidden}
     });
   }
 
-  /* ======================== 动作下发 ======================== */
-  function ctlActSelect(v){
-    var A = S.actForm;
-    if(v === '__custom'){
-      A.suffix = '';
-      A.label = '';
-      paint();
-      return;
+  /* ======================== 动作下发（v4.25.8） ======================== */
+  function ctlActFilter(q){
+    S.actQuery = String(q == null ? '' : q);
+    var list = $('actList');
+    if(list) list.innerHTML = actListHtml();
+    var cnt = $('actCount');
+    if(cnt){
+      var total = S.actions.length;
+      var shown = actFiltered().length;
+      cnt.textContent = S.actQuery ? ('找到 ' + shown + ' 个 / 共 ' + total + ' 个动作') : ('共 ' + total + ' 个动作，点击即可选择');
     }
-    A.suffix = String(v || '');
-    for(var i = 0; i < S.actions.length; i++){
-      if(S.actions[i].suffix === A.suffix){ A.label = S.actions[i].label || ''; break; }
-    }
+    var cb = $('actClearBtn');
+    if(cb) cb.style.display = S.actQuery ? '' : 'none';
+  }
+  function ctlActClear(){
+    S.actQuery = '';
+    S.actForm && (S.actForm.query = '');
     paint();
   }
-  function ctlActCustom(v){ S.actForm.suffix = String(v || '').trim(); }
+  function ctlActPick(suffix){
+    var ac = actFind(String(suffix || ''));
+    if(!ac) return;
+    var A = S.actForm;
+    if(A.suffix === ac.suffix && actParamsOf(ac).length && A._paramsFor === ac.suffix){
+      /* 重复点击同一动作：保留已填参数，仅重新高亮 */
+    }else{
+      A.suffix = ac.suffix;
+      A.label = ac.label || ac.suffix;
+      A.params = actDefaults(ac);
+      A._paramsFor = ac.suffix;
+    }
+    S.actOkMsg = '';
+    setMsg('actMsg', '', false);
+    paint();
+  }
+  function ctlActParam(k, v){
+    var A = S.actForm;
+    if(!A.params) A.params = {};
+    A.params[String(k)] = String(v == null ? '' : v);
+  }
   function ctlActLabel(v){ S.actForm.label = String(v || ''); }
   function ctlActWhen(v){ S.actForm.when = String(v || ''); paint(); }
   function ctlActAt(v){ S.actForm.at = String(v || ''); }
@@ -1534,70 +1808,61 @@ body{overflow-x:hidden}
     var A = S.actForm;
     setMsg('actMsg', '', false);
     var suffix = String(A.suffix || '').trim();
-    if(!suffix){ setMsg('actMsg', '请选择或填写自动化动作', true); return; }
-    if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)){ setMsg('actMsg', '自动化后缀只允许字母、数字、下划线与连字符，长度 1–64', true); return; }
+    if(!suffix){ setMsg('actMsg', '请先在上面列表里选择动作', true); return; }
+    var ac = actFind(suffix);
+    if(!ac){ setMsg('actMsg', '该动作已不在当前动作清单中，请重新选择', true); return; }
+    var defs = actParamsOf(ac);
+    var vals = {};
+    var hasParams = false;
+    for(var i = 0; i < defs.length; i++){
+      var d = defs[i];
+      var raw = (A.params && A.params[d.key] !== undefined) ? String(A.params[d.key]).trim() : '';
+      if(d.type === 'bool'){
+        vals[d.key] = (raw === 'true');
+        hasParams = true;
+        continue;
+      }
+      if(!raw){
+        if(d.required){ setMsg('actMsg', '请填写参数「' + d.label + '」', true); return; }
+        continue;
+      }
+      if(d.type === 'number'){
+        var num = Number(raw);
+        if(!isFinite(num)){ setMsg('actMsg', '参数「' + d.label + '」必须是数字', true); return; }
+        if(d.integer && Math.floor(num) !== num){ setMsg('actMsg', '参数「' + d.label + '」必须是整数', true); return; }
+        if(d.min !== null && num < d.min){ setMsg('actMsg', '参数「' + d.label + '」不能小于 ' + d.min, true); return; }
+        if(d.max !== null && num > d.max){ setMsg('actMsg', '参数「' + d.label + '」不能大于 ' + d.max, true); return; }
+        vals[d.key] = num;
+      }else{
+        if(raw.length > 200){ setMsg('actMsg', '参数「' + d.label + '」最多 200 个字', true); return; }
+        vals[d.key] = raw;
+      }
+      hasParams = true;
+    }
     var when = buildExecuteAt(A.when, A.at);
     if(!when.ok){ setMsg('actMsg', when.error, true); return; }
-    var body = { kind: 'action', payload: { uriSuffix: suffix, label: String(A.label || '').trim() } };
+    if(suffix === 'sys_shutdown' || suffix === 'sys_reboot' || suffix === 'sys_sleep' || suffix === 'sys_force_shutdown'){
+      if(!confirm('确定向班级电脑发送「' + (ac.label || suffix) + '」吗？')) return;
+    }
+    var payload = { uriSuffix: suffix, label: String(A.label || '').trim() || String(ac.label || '') };
+    if(hasParams) payload.params = vals;
+    var body = { kind: 'action', payload: payload };
     if(when.iso) body.executeAt = when.iso;
     var btn = $('actSendBtn');
     if(btn){ btn.disabled = true; btn.textContent = '发送中…'; }
     api('/commands', { method: 'POST', body: body }).then(function(){
-      if(btn){ btn.disabled = false; btn.textContent = '发送动作'; }
-      toast('动作已下发');
+      if(btn){ btn.disabled = false; btn.textContent = '发送动作：' + (ac.label || suffix); }
       A.when = ''; A.at = '';
+      toast('动作已下发：' + (ac.label || suffix));
+      S.actOkMsg = '已下发，可在「最近指令」查看执行状态';
+      setMsg('actMsg', S.actOkMsg, false);
       loadConsole();
     }).catch(function(e){
-      if(btn){ btn.disabled = false; btn.textContent = '发送动作'; }
+      if(btn){ btn.disabled = false; btn.textContent = '发送动作：' + (ac.label || suffix); }
       setMsg('actMsg', e && e.message ? e.message : '发送失败', true);
     });
   }
 
-  /* ======================== 管理员：动作清单 / 二维码 / 入口 ======================== */
-  function ctlActEdit(i, field, v){
-    if(S.actions[i]) S.actions[i][field] = String(v || '');
-  }
-  function ctlActDel(i){
-    S.actions.splice(i, 1);
-    paint();
-  }
-  function ctlActNewInput(k, v){ S.actNew[k] = String(v || ''); }
-  function ctlActAdd(){
-    var suffix = String(S.actNew.suffix || '').trim();
-    var label = String(S.actNew.label || '').trim();
-    var desc = String(S.actNew.desc || '').trim();
-    if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)){ setMsg('actMgrMsg', '自动化后缀只允许字母、数字、下划线与连字符，长度 1–64', true); return; }
-    if(S.actions.length >= ACT_MAX){ setMsg('actMgrMsg', '动作清单最多 ' + ACT_MAX + ' 项', true); return; }
-    for(var i = 0; i < S.actions.length; i++){
-      if(String(S.actions[i].suffix || '').toLowerCase() === suffix.toLowerCase()){
-        setMsg('actMgrMsg', '该后缀已在清单中', true); return;
-      }
-    }
-    S.actions.push({ suffix: suffix, label: label || suffix, desc: desc });
-    S.actNew = { suffix: '', label: '', desc: '' };
-    setMsg('actMgrMsg', '', false);
-    paint();
-  }
-  function ctlActSave(){
-    setMsg('actMgrMsg', '', false);
-    var list = [];
-    for(var i = 0; i < S.actions.length; i++){
-      var a = S.actions[i] || {};
-      var suffix = String(a.suffix || '').trim();
-      if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)){ setMsg('actMgrMsg', '第 ' + (i + 1) + ' 项后缀不合法', true); return; }
-      var one = { suffix: suffix, label: String(a.label || '').trim() || suffix };
-      if(String(a.desc || '').trim()) one.desc = String(a.desc || '').trim();
-      list.push(one);
-    }
-    api('/control?action=actions-save', { method: 'POST', body: { actions: list } }).then(function(j){
-      S.actions = (j && j.actions) || list;
-      toast('动作清单已保存');
-      paint();
-      setMsg('actMgrMsg', '已保存 ' + S.actions.length + ' 项动作', false);
-    }).catch(function(e){
-      setMsg('actMgrMsg', e && e.message ? e.message : '保存失败', true);
-    });
-  }
   /* v4.25.5：二维码只做入口，不带 role / subject / name 等身份参数 */
   function qrUrl(){
     return location.origin + location.pathname;
@@ -1662,86 +1927,6 @@ body{overflow-x:hidden}
       if(btn){ btn.disabled = false; btn.textContent = '刷新'; }
       toast((e && e.message) ? e.message : '刷新失败');
     });
-  }
-
-  /* 自动化动作搜索 / 批量补充（v4.25.4） */
-  function ctlActFilter(q){
-    S.actQuery = String(q == null ? '' : q);
-    var sel = $('actSel');
-    if(!sel) return;
-    var af = S.actForm;
-    var needle = String(S.actQuery || '').trim().toLowerCase();
-    var matched = false;
-    var opts = '';
-    for(var i = 0; i < S.actions.length; i++){
-      var ac = S.actions[i];
-      var on = af.suffix === ac.suffix;
-      var hay = String((ac.label || '') + ' ' + (ac.suffix || '') + ' ' + (ac.desc || '')).toLowerCase();
-      if(needle && hay.indexOf(needle) < 0 && !on) continue;
-      if(on) matched = true;
-      opts += '<option value="' + esc(ac.suffix) + '"' + (on ? ' selected' : '') + '>' + esc(ac.label || ac.suffix) + '（' + esc(ac.suffix) + '）</option>';
-    }
-    opts += '<option value="__custom"' + (!matched && af.suffix ? ' selected' : '') + '>自定义后缀…</option>';
-    sel.innerHTML = opts;
-    sel.value = matched ? af.suffix : '__custom';
-  }
-  function ctlActMgrFilter(q){
-    S.actMgrQuery = String(q == null ? '' : q);
-    var needle = String(S.actMgrQuery || '').trim().toLowerCase();
-    var rows = document.querySelectorAll('#actMgrList [data-act-row]');
-    var shown = 0;
-    for(var i = 0; i < rows.length; i++){
-      var hay = String(rows[i].getAttribute('data-q') || '');
-      var show = !needle || hay.indexOf(needle) >= 0;
-      rows[i].className = 'file-item' + (show ? '' : ' act-hide');
-      if(show) shown++;
-    }
-    var empty = $('actMgrEmpty');
-    if(empty) empty.style.display = (rows.length && shown === 0) ? '' : 'none';
-  }
-  function ctlActBatchInput(v){ S.actBatch = String(v == null ? '' : v); }
-  /* 单行解析：兼容「后缀 | 名称 | 说明」、全角竖线、Markdown 表格行（首尾竖线、反引号、加粗、表头与分隔行） */
-  function ctlActParseBatchLine(rawLine){
-    var line = String(rawLine == null ? '' : rawLine).trim();
-    if(!line) return null;
-    line = line.replace(/^\d+[.、)）]\s*/, '').replace(/^[-*+]\s+/, '');
-    line = line.replace(/^\|+/, '').replace(/\|+$/, '').trim();
-    if(!line) return null;
-    if(/^:?-{2,}:?(\s*\|?\s*:?-{2,}:?)*$/.test(line)) return null;   /* Markdown 表格分隔行 */
-    var parts = line.split(/[|｜]/);
-    var cell = function(n){
-      return String(parts[n] == null ? '' : parts[n]).replace(/[`*]/g, '').trim();
-    };
-    var suffix = cell(0), label = cell(1), desc = cell(2);
-    if(/后缀/.test(suffix) && /(名称|说明)/.test(label + desc)) return null;  /* 表头行 */
-    if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)) return { bad: 1 };
-    return { suffix: suffix, label: (label || suffix).slice(0, 30), desc: desc.slice(0, 60) };
-  }
-  function ctlActBatchAdd(){
-    var raw = String(S.actBatch || '').split(/\r?\n/);
-    var added = 0, skipped = 0, bad = 0;
-    for(var i = 0; i < raw.length; i++){
-      var row = ctlActParseBatchLine(raw[i]);
-      if(!row) continue;
-      if(row.bad){ bad++; continue; }
-      var suffix = row.suffix;
-      var dup = false;
-      for(var k = 0; k < S.actions.length; k++){
-        if(String(S.actions[k].suffix || '').toLowerCase() === suffix.toLowerCase()){ dup = true; break; }
-      }
-      if(dup){ skipped++; continue; }
-      if(S.actions.length >= ACT_MAX){ skipped++; continue; }
-      var one = { suffix: suffix, label: row.label };
-      if(row.desc) one.desc = row.desc;
-      S.actions.push(one);
-      added++;
-    }
-    S.actBatch = '';
-    paint();
-    var msg = added
-      ? ('已补充 ' + added + ' 项' + (skipped ? '（跳过 ' + skipped + ' 项）' : '') + (bad ? '，' + bad + ' 行后缀不合法' : '') + '，请点击「保存动作清单」')
-      : ('没有可补充的新动作' + (skipped ? '（' + skipped + ' 项已存在或已达上限）' : '') + (bad ? '，' + bad + ' 行后缀不合法' : ''));
-    setMsg('actMgrMsg', msg, added ? false : true);
   }
 
   /* 班级岛同步（v4.25.4，仅管理员） */
@@ -1878,6 +2063,8 @@ body{overflow-x:hidden}
   window.canRemote = canRemote;
   window.ctlCapture = ctlCapture;
   window.loadCapture = loadCapture;
+  window.ctlCapZoom = ctlCapZoom;
+  window.ctlCapZoomClose = ctlCapZoomClose;
   window.ctlPower = ctlPower;
   window.ctlPowerUndo = ctlPowerUndo;
   window.ctlDropOver = ctlDropOver;
@@ -1890,21 +2077,14 @@ body{overflow-x:hidden}
   window.ctlPvClose = ctlPvClose;
   window.ctlFileForm = ctlFileForm;
   window.ctlFileSend = ctlFileSend;
-  window.ctlActSelect = ctlActSelect;
-  window.ctlActCustom = ctlActCustom;
   window.ctlActLabel = ctlActLabel;
   window.ctlActWhen = ctlActWhen;
   window.ctlActAt = ctlActAt;
   window.ctlActSend = ctlActSend;
-  window.ctlActEdit = ctlActEdit;
-  window.ctlActDel = ctlActDel;
-  window.ctlActNewInput = ctlActNewInput;
-  window.ctlActAdd = ctlActAdd;
-  window.ctlActSave = ctlActSave;
+  window.ctlActPick = ctlActPick;
+  window.ctlActParam = ctlActParam;
+  window.ctlActClear = ctlActClear;
   window.ctlActFilter = ctlActFilter;
-  window.ctlActMgrFilter = ctlActMgrFilter;
-  window.ctlActBatchInput = ctlActBatchInput;
-  window.ctlActBatchAdd = ctlActBatchAdd;
   window.ctlReloadCmds = ctlReloadCmds;
   window.loadSync = loadSync;
   window.ctlSyncClear = ctlSyncClear;

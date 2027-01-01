@@ -1273,6 +1273,16 @@ html::-webkit-scrollbar-thumb:hover{background:rgba(194,65,12,.55);background-cl
 :focus-visible{outline:2px solid var(--grad-a);outline-offset:2px;border-radius:6px}
 
 /* ⑦ 减弱动效兜底 */
+/* v4.25.8：后台顶栏窄屏适配 —— 保证刷新按钮等操作在手机上完整可见，不再被挤出屏幕 */
+@media (max-width:640px){
+  .head{gap:8px;padding:0 10px}
+  .head .head-actions{gap:4px;flex:none}
+  .head .icon-btn{width:31px;flex:0 0 31px;height:31px}
+  .head .icon-btn.with-text{width:31px;flex:0 0 31px;padding:0;justify-content:center}
+  .head .icon-btn.with-text span{display:none}
+  .head h2{font-size:.98rem}
+  #headVer{font-size:.6rem}
+}
 @media (prefers-reduced-motion:reduce){
   .stat:hover .si::after{animation:none}
   .btn:active{transform:none}
@@ -1887,14 +1897,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* 版本号留在 HTML：部署门禁只读这一处 */
-var SITE_VERSION = '4.25.7';
+var SITE_VERSION = '4.25.8';
 var VER_DATE = '2027-01-01';
 </script>
 <!-- v3.19.0：后台脚本按顶层横幅拆成三段（各 <120KB gzip），共享全局作用域，
      顺序固定，不能调换或异步加载。 -->
-<script src="./fs-keep.js?v=4257"></script>
-<script src="./admin-1.js?v=4257"></script>
-<script src="./admin-2.js?v=4257"></script>
-<script src="./admin-3.js?v=4257"></script>
+<script src="./fs-keep.js?v=4258"></script>
+<script src="./admin-1.js?v=4258"></script>
+<script src="./admin-2.js?v=4258"></script>
+<script src="./admin-3.js?v=4258"></script>
 </body>
 </html>

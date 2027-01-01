@@ -1016,7 +1016,10 @@ function renderOverview(){
     ];
 
     var html =
-      '<div class="stat-grid">' + cards.map(function(c){
+      '<div class="ov-bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">'
+      + '<span style="font-size:.78rem;color:var(--fg-3)">数据来自云端实时统计；如长时间未更新，可点右侧按钮手动刷新</span>'
+      + '<button class="btn btn-sm btn-secondary" id="ovRefresh" type="button">' + svg('refresh', 14) + '刷新数据</button></div>'
+      + '<div class="stat-grid">' + cards.map(function(c){
         return '<div class="stat">'
           + '<div class="top"><div class="si ink-auto ' + c.tone + '">' + svg(c.icon, 21) + '</div></div>'
           + '<p class="label">' + esc(c.label) + '</p>'
@@ -1081,6 +1084,8 @@ function renderOverview(){
 
     var goto = $('view').querySelector('[data-goto]');
     if(goto) goto.onclick = function(){ go(goto.dataset.goto); };
+    var ovBtn = $('ovRefresh');
+    if(ovBtn) ovBtn.onclick = function(){ go('overview'); };
   }).catch(function(e){
     /* 只在概览页还开着的时候才报错。
        否则用户已经切到别的面板，这个迟到的失败会把人家正在看的内容冲掉

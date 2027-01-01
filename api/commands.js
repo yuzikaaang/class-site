@@ -167,13 +167,47 @@ function pluginPreflight(req, res) {
 /* ---------------- payload 校验（服务端唯一裁判） ---------------- */
 function bad(msg) { return { error: msg }; }
 
+/* v4.25.8：动作参数（如设置系统音量需要音量数值）—— payload.params 透传给插件，
+   键名 [A-Za-z0-9_.-] 1–32，最多 12 个；值只能是文字（≤200 字）、有限数字或真假 */
+function normActionParams(raw) {
+  if (raw === undefined) return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return bad('动作参数 params 格式不正确');
+  const keys = Object.keys(raw);
+  if (keys.length > 12) return bad('动作参数最多 12 个');
+  const out = {};
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (!/^[A-Za-z0-9_.-]{1,32}$/.test(k)) return bad('动作参数名不合法：' + k);
+    const v = raw[k];
+    if (typeof v === 'string') {
+      if (clen(v) > 200) return bad('动作参数 ' + k + ' 最多 200 个字');
+      out[k] = v;
+    } else if (typeof v === 'number' && Number.isFinite(v)) {
+      out[k] = v;
+    } else if (typeof v === 'boolean') {
+      out[k] = v;
+    } else if (v === null) {
+      out[k] = '';
+    } else {
+      return bad('动作参数 ' + k + ' 的值只能是文字、数字或真假');
+    }
+  }
+  return { params: out };
+}
+
 function normAction(p) {
   if (!p || typeof p !== 'object') return bad('action.payload 格式不正确');
   const uriSuffix = String(p.uriSuffix == null ? '' : p.uriSuffix).trim();
   if (!URI_RE.test(uriSuffix)) return bad('自动化后缀只能包含字母、数字、下划线与连字符，长度 1–64');
   const label = String(p.label == null ? '' : p.label).trim();
   if (clen(label) > 40) return bad('动作名称最多 40 个字');
-  return { payload: { uriSuffix, label } };
+  const out = { uriSuffix, label };
+  if (p.params !== undefined) {
+    const np = normActionParams(p.params);
+    if (np && np.error) return np;
+    if (np && Object.keys(np.params).length) out.params = np.params;
+  }
+  return { payload: out };
 }
 
 function normFile(p) {

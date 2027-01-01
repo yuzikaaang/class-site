@@ -33,6 +33,8 @@
  * ========================================================================= */
 
 import { getSql, jsonCol } from './_lib/db.js';
+import { getEnv } from './_lib/env.js';
+import { listSecrets } from './_lib/secrets-store.js';
 import {
   cors, handlePreflight, ok, fail, body, currentUser, requireAdmin, audit, ensureSchema,
 } from './_lib/http.js';
@@ -89,8 +91,73 @@ export function safeEntryUrl(raw) {
   return '';
 }
 
+/* v4.25.8：动作参数定义（线上动作清单可选字段 params）
+   [{ key, label, type:'number'|'int'|'text'|'select'|'bool', default?, min?, max?, step?, unit?, placeholder?, required?, options?[] }]
+   最多 12 个；只保留渲染与校验需要的字段，整体体积受控 */
+function normParamSchema(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (!Array.isArray(raw)) return { error: '动作参数定义格式不正确（需为数组）' };
+  if (raw.length > 12) return { error: '单个动作的参数最多 12 个' };
+  const out = [];
+  const seen = {};
+  const scalar = (v) => (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean');
+  for (let i = 0; i < raw.length; i++) {
+    const p = raw[i];
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return { error: '第 ' + (i + 1) + ' 个参数定义格式不正确' };
+    const key = String(p.key == null ? '' : p.key).trim();
+    if (!/^[A-Za-z0-9_.-]{1,32}$/.test(key)) return { error: '第 ' + (i + 1) + ' 个参数名不合法（字母、数字、下划线、点、连字符，1–32）' };
+    if (seen[key]) return { error: '参数名重复：' + key };
+    seen[key] = 1;
+    const tRaw = String(p.type == null ? '' : p.type).toLowerCase();
+    let type = 'text';
+    if (tRaw === 'number' || tRaw === 'int' || tRaw === 'integer' || tRaw === 'float' || tRaw === 'volume' || tRaw === 'range') type = 'number';
+    else if (tRaw === 'select' || tRaw === 'enum' || tRaw === 'option' || tRaw === 'options' || Array.isArray(p.options)) type = 'select';
+    else if (tRaw === 'bool' || tRaw === 'boolean' || tRaw === 'switch' || tRaw === 'checkbox') type = 'bool';
+    const one = { key, label: String(p.label == null ? '' : p.label).trim().slice(0, 30) || key, type };
+    if (p['default'] !== undefined && p['default'] !== null) {
+      if (!scalar(p['default'])) return { error: '参数 ' + key + ' 的默认值只能是文字、数字或真假' };
+      one['default'] = typeof p['default'] === 'string' ? p['default'].slice(0, 120) : p['default'];
+    }
+    for (const k of ['min', 'max', 'step']) {
+      if (p[k] !== undefined && p[k] !== null && p[k] !== '') {
+        const n = Number(p[k]);
+        if (!Number.isFinite(n)) return { error: '参数 ' + key + ' 的 ' + k + ' 必须是数字' };
+        one[k] = n;
+      }
+    }
+    if (one.min !== undefined && one.max !== undefined && one.min > one.max) return { error: '参数 ' + key + ' 的 min 不能大于 max' };
+    if (p.unit !== undefined && p.unit !== null) one.unit = String(p.unit).slice(0, 10);
+    if (p.placeholder !== undefined && p.placeholder !== null) one.placeholder = String(p.placeholder).slice(0, 40);
+    if (p.required === true) one.required = true;
+    if (type === 'select') {
+      const opts = Array.isArray(p.options) ? p.options : [];
+      if (!opts.length) return { error: '参数 ' + key + ' 缺少可选项 options' };
+      if (opts.length > 40) return { error: '参数 ' + key + ' 的可选项最多 40 个' };
+      const list = [];
+      for (let oi = 0; oi < opts.length; oi++) {
+        const o = opts[oi];
+        if (o && typeof o === 'object' && !Array.isArray(o)) {
+          if (!scalar(o.value)) return { error: '参数 ' + key + ' 的选项值只能是文字、数字或真假' };
+          const v = String(o.value);
+          if (clen(v) > 60) return { error: '参数 ' + key + ' 的选项值最多 60 个字' };
+          list.push({ value: v, label: String(o.label == null ? '' : o.label).trim().slice(0, 30) || v });
+        } else if (scalar(o)) {
+          const v = String(o);
+          if (clen(v) > 60) return { error: '参数 ' + key + ' 的选项值最多 60 个字' };
+          list.push({ value: v, label: v });
+        } else {
+          return { error: '参数 ' + key + ' 的选项格式不正确' };
+        }
+      }
+      one.options = list;
+    }
+    out.push(one);
+  }
+  return out.length ? { params: out } : null;
+}
+
 /**
- * 动作清单归一化：1–300 项，每项 { suffix, label, desc }。
+ * 动作清单归一化：1–300 项，每项 { suffix, label, desc, params? }。
  * suffix 必须满足 [A-Za-z0-9_-]{1,64}；label ≤ 30 字；desc ≤ 60 字；后缀去重。
  */
 export function normActions(raw) {
@@ -113,6 +180,11 @@ export function normActions(raw) {
     if (clen(desc) > 60) return { error: '第 ' + (i + 1) + ' 项动作说明最多 60 个字' };
     const one = { suffix, label };
     if (desc) one.desc = desc;
+    if (it.params !== undefined) {
+      const np = normParamSchema(it.params);
+      if (np && np.error) return { error: '第 ' + (i + 1) + ' 项' + np.error };
+      if (np && np.params) one.params = np.params;
+    }
     out.push(one);
   }
   return { actions: out };
@@ -259,17 +331,54 @@ async function setConfig(req, res) {
   return ok(res, { entry });
 }
 
+/* v4.25.8：动作清单改为线上获取 —— 管理员会话或插件令牌（COMMANDS_READ_TOKEN / X-Plugin-Token）可写入；
+   控制页不再提供本地填写界面，仅展示线上清单 */
+function safeEq(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+async function pluginTokenOk(req) {
+  const h = (req && req.headers) || {};
+  const m = /^Bearer\s+(.+)$/i.exec(String(h.authorization || '').trim());
+  const tok = (m ? m[1].trim() : '') || String(h['x-plugin-token'] || '').trim();
+  if (!tok) return false;
+  const list = [];
+  const push = (v) => { const t = String(v || '').trim(); if (t && !list.includes(t)) list.push(t); };
+  push(getEnv('COMMANDS_READ_TOKEN'));
+  try {
+    const data = await listSecrets(req);
+    const map = {};
+    for (const item of (data.secrets || [])) {
+      if (item && item.name && typeof item.value === 'string' && !/^【/.test(item.value)) map[item.name] = item.value;
+    }
+    push(map.COMMANDS_READ_TOKEN);
+  } catch (e) { /* 令牌库读不到按未配置处理 */ }
+  for (const cand of list) { if (safeEq(tok, cand)) return true; }
+  return false;
+}
 async function saveActions(req, res) {
-  const me = await requireAdmin(req, res);
-  if (!me) return;
+  let me = null;
+  try { me = await currentUser(req); } catch (e) { me = null; }
+  let actorId = null;
+  let via = 'admin';
+  if (me) {
+    if (me.role !== 'admin') return fail(res, 403, '需要管理员权限');
+    actorId = me.id;
+  } else if (await pluginTokenOk(req)) {
+    via = 'plugin';
+  } else {
+    return fail(res, 401, '未登录或登录已过期，请重新登录');
+  }
   const b = (await body(req)) || {};
   const norm = normActions(b.actions);
   if (norm.error) return fail(res, 400, norm.error);
   const cfg = await getControlConfig(true);
   const sql = getSql();
   await writeControlRow(sql, { entry: cfg.entry, actions: norm.actions });
-  await audit(me.id, 'control.set_actions', 'site_control', '1', '动作清单 ' + norm.actions.length + ' 项');
-  return ok(res, { actions: norm.actions });
+  await audit(actorId, 'control.set_actions', 'site_control', '1', (via === 'plugin' ? '[插件令牌] ' : '') + '动作清单 ' + norm.actions.length + ' 项');
+  return ok(res, { actions: norm.actions, count: norm.actions.length });
 }
 
 /* ---------------- 通知模板（B9 模板入库） ---------------- */
