@@ -920,7 +920,7 @@ body{overflow-x:hidden}
     if(!defs.length) return '';
     var A = S.actForm;
     var vals = A.params || {};
-    var h = '<div class="act-params"><div class="act-sub">动作参数（必须填写后才会执行）</div>';
+    var h = '<div class="act-params"><div class="act-sub">动作参数（带 * 为必填，其余留空使用默认值）</div>';
     for(var i = 0; i < defs.length; i++){
       var d = defs[i];
       var v = vals[d.key] !== undefined ? vals[d.key] : '';

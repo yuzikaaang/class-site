@@ -18236,7 +18236,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       /id="actList"/.test(controlHtml8) && /act-pick/.test(controlHtml8)
       && /function actParamsOf/.test(controlHtml8) && /function actDefaults/.test(controlHtml8)
       && /ctlActParam\(/.test(controlHtml8) && /payload\.params = vals/.test(controlHtml8)
-      && /请先在上面列表里选择动作/.test(controlHtml8) && /必须填写后才会执行/.test(controlHtml8)
+      && /请先在上面列表里选择动作/.test(controlHtml8) && /带 \* 为必填，其余留空使用默认值/.test(controlHtml8)
       && !/id="actSel"/.test(controlHtml8) && !/自定义自动化后缀/.test(controlHtml8));
 
     t('★v4.25.8 后台：顶栏窄屏适配保证刷新按钮可见，数据概览新增「刷新数据」按钮',
