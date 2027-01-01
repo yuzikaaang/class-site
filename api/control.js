@@ -41,7 +41,7 @@ import { normNotice, clen } from './_lib/notice.js';
 /* 科任老师科目（v4.25.1：去掉物理——物理老师即班主任） */
 export const SUBJECTS = ['语文', '数学', '英语', '化学', '生物'];
 const DEFAULT_ENTRY = { enabled: true, url: './control.html' };
-const ACTION_MAX = 30;
+const ACTION_MAX = 300;
 const ACTION_SUFFIX_RE = /^[A-Za-z0-9_-]{1,64}$/;
 /* 内置动作：ClassIsland 插件直接处理的两个保留后缀（无需在自动化里绑定） */
 export const DEFAULT_ACTIONS = [
@@ -90,7 +90,7 @@ export function safeEntryUrl(raw) {
 }
 
 /**
- * 动作清单归一化：1–30 项，每项 { suffix, label, desc }。
+ * 动作清单归一化：1–300 项，每项 { suffix, label, desc }。
  * suffix 必须满足 [A-Za-z0-9_-]{1,64}；label ≤ 30 字；desc ≤ 60 字；后缀去重。
  */
 export function normActions(raw) {

@@ -211,7 +211,7 @@ body{overflow-x:hidden}
     </div>
   </div>
 </div>
-<script src="./qrcode.js?v=4256"></script>
+<script src="./qrcode.js?v=4257"></script>
 <script>
 (function(){
   'use strict';
@@ -228,6 +228,8 @@ body{overflow-x:hidden}
   var FILE_MAX_COUNT = 10;
   var FILE_MAX_TOTAL = 200 * 1024 * 1024;
   var FILE_TTL_DAYS = 7;
+  /* v4.25.7：动作清单上限 30 → 300（与 api/control.js 的 ACTION_MAX 保持一致） */
+  var ACT_MAX = 300;
 
   var S = {
     view: 'gate',
@@ -1565,7 +1567,7 @@ body{overflow-x:hidden}
     var label = String(S.actNew.label || '').trim();
     var desc = String(S.actNew.desc || '').trim();
     if(!/^[A-Za-z0-9_-]{1,64}$/.test(suffix)){ setMsg('actMgrMsg', '自动化后缀只允许字母、数字、下划线与连字符，长度 1–64', true); return; }
-    if(S.actions.length >= 30){ setMsg('actMgrMsg', '动作清单最多 30 项', true); return; }
+    if(S.actions.length >= ACT_MAX){ setMsg('actMgrMsg', '动作清单最多 ' + ACT_MAX + ' 项', true); return; }
     for(var i = 0; i < S.actions.length; i++){
       if(String(S.actions[i].suffix || '').toLowerCase() === suffix.toLowerCase()){
         setMsg('actMgrMsg', '该后缀已在清单中', true); return;
@@ -1728,7 +1730,7 @@ body{overflow-x:hidden}
         if(String(S.actions[k].suffix || '').toLowerCase() === suffix.toLowerCase()){ dup = true; break; }
       }
       if(dup){ skipped++; continue; }
-      if(S.actions.length >= 30){ skipped++; continue; }
+      if(S.actions.length >= ACT_MAX){ skipped++; continue; }
       var one = { suffix: suffix, label: row.label };
       if(row.desc) one.desc = row.desc;
       S.actions.push(one);
