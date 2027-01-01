@@ -787,3 +787,19 @@ create table if not exists site_notice_templates (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+
+-- ============================================================
+-- v4.25.8 插件上报的动作清单（插件端 -> 网站，按设备整包替换）
+--   PUT|POST /api/island/actions（Bearer 插件令牌）写入
+--   GET /api/control?action=public 优先读这里，未上报时回退 site_control.actions
+--   ensureSchema（http.js）升级路径 + 全量清单均已同步；SCHEMA_VER = 4.25.8
+-- ============================================================
+create table if not exists island_action_catalogs (
+  device         text        primary key,
+  hash           text        not null default '',
+  plugin_version text        not null default '',
+  generated_at   timestamptz,
+  received_at    timestamptz not null default now(),
+  count          int         not null default 0,
+  actions        jsonb       not null default '[]'::jsonb
+);

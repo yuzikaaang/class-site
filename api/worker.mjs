@@ -216,8 +216,10 @@ export default {
           break;
         case 'island':
           /* v4.23.1：/api/island/snapshot 交给整包快照同步接口（ClassIsland 插件 M7）；
+             v4.25.8：/api/island/actions 交给 control.js（插件上报动作清单，PUT/POST 插件令牌、GET 管理员）；
              其余路径仍是首页班级岛配置（公开读、管理员写）。 */
-          if (/^\/api\/island\/(snapshot|capture)\/?$/.test(req.path || '')) await snapshotHandler(req, res);
+          if (/^\/api\/island\/actions\/?$/.test(req.path || '')) await controlHandler(req, res);
+          else if (/^\/api\/island\/(snapshot|capture)\/?$/.test(req.path || '')) await snapshotHandler(req, res);
           else await islandHandler(req, res);
           break;
         case 'boards':

@@ -92,12 +92,13 @@ export function safeEntryUrl(raw) {
 }
 
 /* v4.25.8：动作参数定义（线上动作清单可选字段 params）
-   [{ key, label, type:'number'|'int'|'text'|'select'|'bool', default?, min?, max?, step?, unit?, placeholder?, required?, options?[] }]
-   最多 12 个；只保留渲染与校验需要的字段，整体体积受控 */
+   插件口径（2027-01-02 资料库《动作清单上报》）：{ key, label, type:'integer'|'number'|'boolean'|'select'|'string',
+     default, min, max, step, required, help, options?[] }；也兼容我们简写的 int/bool/text/unit/placeholder
+   最多 40 个；只保留渲染与校验需要的字段，整体体积受控 */
 function normParamSchema(raw) {
   if (raw === undefined || raw === null) return null;
   if (!Array.isArray(raw)) return { error: '动作参数定义格式不正确（需为数组）' };
-  if (raw.length > 12) return { error: '单个动作的参数最多 12 个' };
+  if (raw.length > 40) return { error: '单个动作的参数最多 40 个' };
   const out = [];
   const seen = {};
   const scalar = (v) => (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean');
@@ -105,15 +106,18 @@ function normParamSchema(raw) {
     const p = raw[i];
     if (!p || typeof p !== 'object' || Array.isArray(p)) return { error: '第 ' + (i + 1) + ' 个参数定义格式不正确' };
     const key = String(p.key == null ? '' : p.key).trim();
-    if (!/^[A-Za-z0-9_.-]{1,32}$/.test(key)) return { error: '第 ' + (i + 1) + ' 个参数名不合法（字母、数字、下划线、点、连字符，1–32）' };
+    if (!/^[A-Za-z0-9_.-]{1,64}$/.test(key)) return { error: '第 ' + (i + 1) + ' 个参数名不合法（字母、数字、下划线、点、连字符，1–64）' };
     if (seen[key]) return { error: '参数名重复：' + key };
     seen[key] = 1;
     const tRaw = String(p.type == null ? '' : p.type).toLowerCase();
     let type = 'text';
-    if (tRaw === 'number' || tRaw === 'int' || tRaw === 'integer' || tRaw === 'float' || tRaw === 'volume' || tRaw === 'range') type = 'number';
+    let integer = false;
+    if (tRaw === 'number' || tRaw === 'float' || tRaw === 'volume' || tRaw === 'range') type = 'number';
+    else if (tRaw === 'int' || tRaw === 'integer') { type = 'number'; integer = true; }
     else if (tRaw === 'select' || tRaw === 'enum' || tRaw === 'option' || tRaw === 'options' || Array.isArray(p.options)) type = 'select';
     else if (tRaw === 'bool' || tRaw === 'boolean' || tRaw === 'switch' || tRaw === 'checkbox') type = 'bool';
-    const one = { key, label: String(p.label == null ? '' : p.label).trim().slice(0, 30) || key, type };
+    const one = { key, label: String(p.label == null ? '' : p.label).trim().slice(0, 40) || key, type };
+    if (integer) one.integer = true;
     if (p['default'] !== undefined && p['default'] !== null) {
       if (!scalar(p['default'])) return { error: '参数 ' + key + ' 的默认值只能是文字、数字或真假' };
       one['default'] = typeof p['default'] === 'string' ? p['default'].slice(0, 120) : p['default'];
@@ -128,6 +132,11 @@ function normParamSchema(raw) {
     if (one.min !== undefined && one.max !== undefined && one.min > one.max) return { error: '参数 ' + key + ' 的 min 不能大于 max' };
     if (p.unit !== undefined && p.unit !== null) one.unit = String(p.unit).slice(0, 10);
     if (p.placeholder !== undefined && p.placeholder !== null) one.placeholder = String(p.placeholder).slice(0, 40);
+    /* 插件用 help 写提示（如「0–100；100 为系统音量最大」），前端显示在输入框下方 */
+    if (p.help !== undefined && p.help !== null) {
+      const help = String(p.help).trim().slice(0, 120);
+      if (help) one.help = help;
+    }
     if (p.required === true) one.required = true;
     if (type === 'select') {
       const opts = Array.isArray(p.options) ? p.options : [];
@@ -175,9 +184,9 @@ export function normActions(raw) {
     if (seen[key]) continue;
     seen[key] = 1;
     const label = String(it.label == null ? '' : it.label).trim() || suffix;
-    if (clen(label) > 30) return { error: '第 ' + (i + 1) + ' 项动作名称最多 30 个字' };
+    if (clen(label) > 60) return { error: '第 ' + (i + 1) + ' 项动作名称最多 60 个字' };
     const desc = String(it.desc == null ? '' : it.desc).trim();
-    if (clen(desc) > 60) return { error: '第 ' + (i + 1) + ' 项动作说明最多 60 个字' };
+    if (clen(desc) > 200) return { error: '第 ' + (i + 1) + ' 项动作说明最多 200 个字' };
     const one = { suffix, label };
     if (desc) one.desc = desc;
     if (it.params !== undefined) {
@@ -188,6 +197,58 @@ export function normActions(raw) {
     out.push(one);
   }
   return { actions: out };
+}
+
+/* v4.25.8（插件口径 2027-01-02 资料库《动作清单上报》）：
+   插件整包上报的动作清单
+   { schemaVersion, pluginVersion, device, generatedAt, hash,
+     actions:[{ suffix, name, desc, kind:'builtin'|'automation'|'action', actionId, source, sourceName, params }] }
+   入库统一成前端用的 { suffix, label, desc, kind, params? }；按设备整包替换。
+   单项不合法的 suffix 跳过（不整包拒收，避免一台设备的脏数据把整份清单卡死）。 */
+const CATALOG_KINDS = ['builtin', 'automation', 'action'];
+const CATALOG_DEVICE_RE = /^[A-Za-z0-9_.\-]{1,64}$/;
+export function normCatalog(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: '动作清单格式不正确' };
+  const arr = Array.isArray(raw.actions) ? raw.actions : null;
+  if (!arr) return { error: '缺少 actions 动作列表' };
+  if (arr.length > ACTION_MAX) return { error: '动作清单最多 ' + ACTION_MAX + ' 项' };
+  const devRaw = String(raw.device == null ? '' : raw.device).trim();
+  const device = CATALOG_DEVICE_RE.test(devRaw) ? devRaw : 'default';
+  const pluginVersion = String(raw.pluginVersion == null ? '' : raw.pluginVersion).trim().slice(0, 40);
+  const hash = String(raw.hash == null ? '' : raw.hash).trim().slice(0, 64);
+  const generatedAt = toDate(raw.generatedAt);
+  const out = [];
+  const seen = {};
+  for (let i = 0; i < arr.length; i++) {
+    const it = arr[i] || {};
+    const suffix = String(it.suffix == null ? '' : it.suffix).trim();
+    if (!ACTION_SUFFIX_RE.test(suffix)) continue;
+    const sk = suffix.toLowerCase();
+    if (seen[sk]) continue;
+    seen[sk] = 1;
+    const nameRaw = it.name != null ? it.name : it.label;
+    const label = String(nameRaw == null ? '' : nameRaw).trim().slice(0, 60) || suffix;
+    const desc = String(it.desc == null ? '' : it.desc).trim().slice(0, 200);
+    const kRaw = String(it.kind == null ? '' : it.kind).toLowerCase();
+    const kind = CATALOG_KINDS.includes(kRaw) ? kRaw : 'action';
+    const one = { suffix, label, kind };
+    if (desc) one.desc = desc;
+    if (it.params !== undefined) {
+      const np = normParamSchema(it.params);
+      if (np && np.params && np.params.length) one.params = np.params;
+    }
+    out.push(one);
+  }
+  if (!out.length) return { error: '动作清单里没有合法的动作（suffix 只允许字母、数字、下划线与连字符，长度 1–64）' };
+  return {
+    catalog: {
+      device,
+      pluginVersion,
+      hash,
+      generatedAtIso: generatedAt ? generatedAt.toISOString() : null,
+      actions: out,
+    },
+  };
 }
 
 /** 读取控制页配置；createIfMissing=true 时缺行会补写默认值（仅管理端动作调用） */
@@ -255,6 +316,71 @@ export async function getControlActions() {
   }
 }
 
+/* v4.25.8：插件上报的动作清单（island_action_catalogs）——按设备一行，整包存储 */
+export async function getReportedCatalog() {
+  try {
+    await ensureSchema();
+    const sql = getSql();
+    const rows = await sql`
+      select device, hash, plugin_version, generated_at, received_at, count, actions
+        from island_action_catalogs
+       order by received_at desc
+       limit 1
+    `;
+    if (!rows || !rows.length) return null;
+    const r = rows[0];
+    const actions = jsonCol(r.actions);
+    if (!Array.isArray(actions) || !actions.length) return null;
+    return {
+      device: String(r.device || ''),
+      hash: String(r.hash || ''),
+      pluginVersion: String(r.plugin_version || ''),
+      generatedAt: iso8(r.generated_at),
+      receivedAt: iso8(r.received_at),
+      count: actions.length,
+      actions,
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function saveReportedCatalog(sql, cat) {
+  const json = JSON.stringify(cat.actions);
+  await sql`
+    insert into island_action_catalogs (device, hash, plugin_version, generated_at, received_at, count, actions)
+    values (${cat.device}, ${cat.hash}, ${cat.pluginVersion}, ${cat.generatedAtIso}, now(), ${cat.actions.length}, ${json}::jsonb)
+    on conflict (device) do update set
+      hash           = excluded.hash,
+      plugin_version = excluded.plugin_version,
+      generated_at   = excluded.generated_at,
+      received_at    = now(),
+      count          = excluded.count,
+      actions        = excluded.actions
+  `;
+}
+
+/** 对外（控制页 / 后台）的动作清单：插件上报优先，没上报过回退旧的站内清单 */
+export async function getPublicActions() {
+  const rep = await getReportedCatalog();
+  if (rep) {
+    return {
+      actions: rep.actions,
+      catalog: {
+        source: 'plugin',
+        device: rep.device,
+        hash: rep.hash,
+        pluginVersion: rep.pluginVersion,
+        generatedAt: rep.generatedAt,
+        receivedAt: rep.receivedAt,
+        count: rep.count,
+      },
+    };
+  }
+  const acts = await getControlActions();
+  return { actions: acts, catalog: { source: 'settings', count: acts.length } };
+}
+
 /* ============================================================================
  * 操作者鉴权（/api/commands 新建 / 列表 / 撤销与模板共用）
  *   · 管理员：Authorization: Bearer <会话>，服务端校验管理员身份；
@@ -299,8 +425,8 @@ export async function requireControlActor(req, res) {
 /* ---------------- 各动作 ---------------- */
 async function getPublic(req, res) {
   const entry = await getControlEntry();
-  const actions = await getControlActions();
-  return ok(res, { entry, actions });
+  const pub = await getPublicActions();
+  return ok(res, { entry, actions: pub.actions, catalog: pub.catalog });
 }
 
 async function getConfig(req, res) {
@@ -309,7 +435,8 @@ async function getConfig(req, res) {
   const cfg = await getControlConfig(true);
   _entryCache = cfg.entry;
   _entryCacheAt = Date.now();
-  return ok(res, { entry: cfg.entry, actions: cfg.actions, subjects: SUBJECTS });
+  const pub = await getPublicActions();
+  return ok(res, { entry: cfg.entry, actions: pub.actions, subjects: SUBJECTS, catalog: pub.catalog });
 }
 
 async function setConfig(req, res) {
@@ -379,6 +506,46 @@ async function saveActions(req, res) {
   await writeControlRow(sql, { entry: cfg.entry, actions: norm.actions });
   await audit(actorId, 'control.set_actions', 'site_control', '1', (via === 'plugin' ? '[插件令牌] ' : '') + '动作清单 ' + norm.actions.length + ' 项');
   return ok(res, { actions: norm.actions, count: norm.actions.length });
+}
+
+/* ============================================================================
+ * v4.25.8：插件上报动作清单
+ *   PUT|POST /api/island/actions   Bearer 插件令牌（COMMANDS_READ_TOKEN / X-Plugin-Token）
+ *                                  按 device 整包替换；hash 与上次相同直接回 ok
+ *   GET      /api/island/actions   管理员：查看最近一次上报（含 hash / receivedAt）
+ * ========================================================================= */
+async function islandActions(req, res, method) {
+  if (method === 'GET') {
+    const me = await requireAdmin(req, res);
+    if (!me) return;
+    const rep = await getReportedCatalog();
+    if (!rep) return ok(res, { exists: false, actions: [], catalog: null });
+    return ok(res, {
+      exists: true,
+      actions: rep.actions,
+      catalog: {
+        device: rep.device, hash: rep.hash, pluginVersion: rep.pluginVersion,
+        generatedAt: rep.generatedAt, receivedAt: rep.receivedAt, count: rep.count,
+      },
+    });
+  }
+  if (method !== 'PUT' && method !== 'POST') return fail(res, 405, '只支持 PUT / POST / GET');
+  if (!(await pluginTokenOk(req))) return fail(res, 401, '插件令牌无效');
+  const b = (await body(req)) || {};
+  const nc = normCatalog(b);
+  if (nc.error) return fail(res, 400, nc.error);
+  const cat = nc.catalog;
+  await ensureSchema();
+  const sql = getSql();
+  try {
+    const rows = await sql`select hash, count from island_action_catalogs where device = ${cat.device} limit 1`;
+    if (rows.length && cat.hash && String(rows[0].hash || '') === cat.hash && Number(rows[0].count || 0) === cat.actions.length) {
+      return ok(res, { count: cat.actions.length, device: cat.device, hash: cat.hash, skipped: true });
+    }
+  } catch (e) { /* 查不到就按新上报处理 */ }
+  await saveReportedCatalog(sql, cat);
+  await audit(null, 'island.actions_report', 'island_action_catalogs', cat.device, '[插件令牌] 动作清单 ' + cat.actions.length + ' 项 ' + (cat.hash || ''));
+  return ok(res, { count: cat.actions.length, device: cat.device, hash: cat.hash });
 }
 
 /* ---------------- 通知模板（B9 模板入库） ---------------- */
@@ -479,6 +646,7 @@ export default async function handler(req, res) {
   cors(req, res);
 
   try {
+    if (/^\/api\/island\/actions\/?$/.test(String(req.path || ''))) return await islandActions(req, res, method);
     if (method === 'GET' && action === 'public') return await getPublic(req, res);
     if (method === 'GET' && action === 'config') return await getConfig(req, res);
     if (method === 'POST' && action === 'config') return await setConfig(req, res);

@@ -173,14 +173,14 @@ function normActionParams(raw) {
   if (raw === undefined) return null;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return bad('动作参数 params 格式不正确');
   const keys = Object.keys(raw);
-  if (keys.length > 12) return bad('动作参数最多 12 个');
+  if (keys.length > 40) return bad('动作参数最多 40 个');
   const out = {};
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i];
-    if (!/^[A-Za-z0-9_.-]{1,32}$/.test(k)) return bad('动作参数名不合法：' + k);
+    if (!/^[A-Za-z0-9_.-]{1,64}$/.test(k)) return bad('动作参数名不合法：' + k);
     const v = raw[k];
     if (typeof v === 'string') {
-      if (clen(v) > 200) return bad('动作参数 ' + k + ' 最多 200 个字');
+      if (clen(v) > 2000) return bad('动作参数 ' + k + ' 最多 2000 个字');
       out[k] = v;
     } else if (typeof v === 'number' && Number.isFinite(v)) {
       out[k] = v;
@@ -192,6 +192,10 @@ function normActionParams(raw) {
       return bad('动作参数 ' + k + ' 的值只能是文字、数字或真假');
     }
   }
+  /* 与插件端 MaxActionParamsChars 对齐：params 序列化后 ≤ 8192 字符 */
+  let total = 0;
+  try { total = JSON.stringify(out).length; } catch (e) { total = 0; }
+  if (total > 8192) return bad('动作参数合计最多 8192 个字符');
   return { params: out };
 }
 
@@ -200,7 +204,7 @@ function normAction(p) {
   const uriSuffix = String(p.uriSuffix == null ? '' : p.uriSuffix).trim();
   if (!URI_RE.test(uriSuffix)) return bad('自动化后缀只能包含字母、数字、下划线与连字符，长度 1–64');
   const label = String(p.label == null ? '' : p.label).trim();
-  if (clen(label) > 40) return bad('动作名称最多 40 个字');
+  if (clen(label) > 60) return bad('动作名称最多 60 个字');
   const out = { uriSuffix, label };
   if (p.params !== undefined) {
     const np = normActionParams(p.params);

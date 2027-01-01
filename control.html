@@ -288,6 +288,7 @@ body{overflow-x:hidden}
     auth: { token: '', user: null },
     entry: { enabled: true, url: './control.html' },
     actions: [],
+    actionsMeta: null,
     templates: [],
     cmds: [],
     consoleReady: false,
@@ -517,13 +518,9 @@ body{overflow-x:hidden}
       S.cmdCfg = (res[0] && res[0].configured) || null;
       S.cmdApiBase = String((res[0] && res[0].apiBase) || API_BASE || '');
       S.plugin = (res[0] && res[0].plugin) || null;
-      if(S.role === 'admin'){
-        S.entry = (res[2] && res[2].entry) || S.entry;
-        S.actions = (res[2] && res[2].actions) || [];
-      }else{
-        S.entry = (res[2] && res[2].entry) || S.entry;
-        S.actions = (res[2] && res[2].actions) || [];
-      }
+      S.entry = (res[2] && res[2].entry) || S.entry;
+      S.actions = (res[2] && res[2].actions) || [];
+      S.actionsMeta = (res[2] && res[2].catalog) || null;
       if(S.actions.length && !S.actForm.suffix){
         var a0 = S.actions[0];
         S.actForm.suffix = a0.suffix;
@@ -812,11 +809,11 @@ body{overflow-x:hidden}
     var raw = ac && (ac.params || ac.args || ac.fields);
     if(!Array.isArray(raw)) return [];
     var out = [];
-    for(var i = 0; i < raw.length && out.length < 12; i++){
+    for(var i = 0; i < raw.length && out.length < 40; i++){
       var p = raw[i];
       if(!p || typeof p !== 'object') continue;
       var key = String(p.key || p.name || p.id || '').trim();
-      if(!/^[A-Za-z0-9_.-]{1,32}$/.test(key)) continue;
+      if(!/^[A-Za-z0-9_.-]{1,64}$/.test(key)) continue;
       var t = String(p.type || '').toLowerCase();
       var type = 'text';
       var integer = false;
@@ -829,7 +826,7 @@ body{overflow-x:hidden}
       }
       var one = {
         key: key,
-        label: String(p.label || p.title || p.name || key).slice(0, 30),
+        label: String(p.label || p.title || p.name || key).slice(0, 40),
         type: type,
         integer: integer,
         def: p['default'] !== undefined ? p['default'] : (p.value !== undefined ? p.value : ''),
@@ -838,6 +835,7 @@ body{overflow-x:hidden}
         step: p.step !== undefined ? Number(p.step) : null,
         unit: p.unit !== undefined ? String(p.unit) : '',
         placeholder: p.placeholder !== undefined ? String(p.placeholder) : '',
+        help: p.help !== undefined && p.help !== null ? String(p.help).slice(0, 120) : '',
         required: p.required === true,
         options: []
       };
@@ -863,6 +861,24 @@ body{overflow-x:hidden}
       else ps[d.key] = String(d.def);
     }
     return ps;
+  }
+  function actFmtTime(v){
+    if(!v) return '';
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v));
+    return m ? (m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5]) : '';
+  }
+  function actSourceHtml(){
+    var m = S.actionsMeta;
+    if(!m || !m.source) return '';
+    if(m.source === 'plugin'){
+      var bits = ['班级电脑插件上报（' + (m.count || S.actions.length) + ' 项'];
+      var t = actFmtTime(m.receivedAt);
+      if(t) bits.push(t + ' 收到');
+      if(m.device) bits.push(m.device);
+      if(m.hash) bits.push('hash ' + String(m.hash).slice(0, 8));
+      return '<p class="hint" style="margin:-6px 0 10px">动作清单来源：' + esc(bits.join(' · ') + '）') + '</p>';
+    }
+    return '<p class="hint" style="margin:-6px 0 10px">动作清单来源：站点旧清单（' + (m.count || S.actions.length) + ' 项）。班级电脑插件先上报后自动替换。</p>';
   }
   function actHay(ac){
     return String((ac.label || '') + ' ' + (ac.suffix || '') + ' ' + (ac.desc || '')).toLowerCase();
@@ -932,10 +948,11 @@ body{overflow-x:hidden}
           + ' placeholder="' + esc(d.placeholder || (d.min !== null && d.max !== null ? (d.min + '–' + d.max) : '请输入数值')) + '"'
           + ' value="' + esc(v) + '" oninput="ctlActParam(\'' + esc(d.key) + '\', this.value)">';
       }else{
-        h += '<input class="inp" id="' + esc(id) + '" type="text" maxlength="120"'
+        h += '<input class="inp" id="' + esc(id) + '" type="text" maxlength="2000"'
           + ' placeholder="' + esc(d.placeholder || '请输入') + '" value="' + esc(v) + '" oninput="ctlActParam(\'' + esc(d.key) + '\', this.value)">';
       }
       var tip = [];
+      if(d.help) tip.push(d.help);
       if(d.min !== null || d.max !== null) tip.push('范围 ' + (d.min !== null ? d.min : '不限') + '–' + (d.max !== null ? d.max : '不限'));
       if(d.integer) tip.push('整数');
       if(tip.length) h += '<p class="hint" style="margin:4px 0 0">' + esc(tip.join(' · ')) + '</p>';
@@ -952,6 +969,7 @@ body{overflow-x:hidden}
     var h = '<div class="card">';
     h += '<h2>自动化动作</h2>';
     h += '<p class="hint" style="margin-top:0">动作清单由班级电脑插件在线提供（无需手动维护）。操作步骤：<b>① 搜索并选择动作 → ② 填写动作参数（如有）→ ③ 选执行时间 → ④ 发送动作</b>。发送后可在「最近指令」查看是否已执行。</p>';
+    h += actSourceHtml();
     h += '<div class="act-step"><i>1</i>搜索并选择动作</div>';
     h += '<div class="act-search"><input class="inp" id="actSearch" maxlength="40" placeholder="输入动作名称、后缀或说明关键词" value="' + esc(S.actQuery) + '" oninput="ctlActFilter(this.value)" autocomplete="off">'
       + '<button type="button" class="btn btn-ghost btn-sm" id="actClearBtn" onclick="ctlActClear()"' + (S.actQuery ? '' : ' style="display:none"') + '>清空</button></div>';
@@ -1834,7 +1852,7 @@ body{overflow-x:hidden}
         if(d.max !== null && num > d.max){ setMsg('actMsg', '参数「' + d.label + '」不能大于 ' + d.max, true); return; }
         vals[d.key] = num;
       }else{
-        if(raw.length > 200){ setMsg('actMsg', '参数「' + d.label + '」最多 200 个字', true); return; }
+        if(raw.length > 2000){ setMsg('actMsg', '参数「' + d.label + '」最多 2000 个字', true); return; }
         vals[d.key] = raw;
       }
       hasParams = true;

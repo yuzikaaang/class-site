@@ -54,8 +54,9 @@ export { getSql };
     纪律就是纪律：**改 DDL 清单的同一次提交里必须改这一行**。
     v4.23.0：新增 site_commands / site_command_receipts（插件远程指令），同步升到 4.23.0。
     v4.23.1：新增 island_snapshot（班级岛整包快照同步），同步升到 4.23.1。
-    v4.25.0：新增 site_control（插件控制页入口设置与老师凭证）、site_notice_templates（通知模板），同步升到 4.25.0。 */
-const SCHEMA_VER = '4.25.0';
+    v4.25.0：新增 site_control（插件控制页入口设置与老师凭证）、site_notice_templates（通知模板）。
+    v4.25.8：新增 island_action_catalogs（插件上报的动作清单，按设备整包存储），同步升到 4.25.8。 */
+const SCHEMA_VER = '4.25.8';
 let schemaReady = false;
 export async function ensureSchema(sql) {
   if (schemaReady) return;
@@ -469,6 +470,16 @@ export async function ensureSchema(sql) {
             created_by  text        not null default '',
             created_at  timestamptz not null default now(),
             updated_at  timestamptz not null default now()
+          )`;
+          /* v4.25.8：插件通过 PUT /api/island/actions 整包上报动作清单（按设备一行） */
+          await s`create table if not exists island_action_catalogs (
+            device         text        primary key,
+            hash           text        not null default '',
+            plugin_version text        not null default '',
+            generated_at   timestamptz,
+            received_at    timestamptz not null default now(),
+            count          int         not null default 0,
+            actions        jsonb       not null default '[]'::jsonb
           )`;
         } catch (e) {
           console.warn('[schema] site_control / site_notice_templates 建表失败：', e && e.message);
@@ -1076,6 +1087,18 @@ export async function ensureSchema(sql) {
         created_by  text        not null default '',
         created_at  timestamptz not null default now(),
         updated_at  timestamptz not null default now()
+      )
+    `;
+    /* ===== v4.25.8：插件上报的动作清单（每个设备一行，整包替换） ===== */
+    await s`
+      create table if not exists island_action_catalogs (
+        device         text        primary key,
+        hash           text        not null default '',
+        plugin_version text        not null default '',
+        generated_at   timestamptz,
+        received_at    timestamptz not null default now(),
+        count          int         not null default 0,
+        actions        jsonb       not null default '[]'::jsonb
       )
     `;
 

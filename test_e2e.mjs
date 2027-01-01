@@ -211,6 +211,16 @@ create table score_config (
   data jsonb not null default '{}',
   updated_at text not null default (datetime('now'))
 );
+/* v4.25.8 插件上报的动作清单（对应 schema.sql v4.25.8 段） */
+create table island_action_catalogs (
+  device         text primary key,
+  hash           text not null default '',
+  plugin_version text not null default '',
+  generated_at   text,
+  received_at    text not null default (datetime('now')),
+  count          integer not null default 0,
+  actions        text not null default '[]'
+);
 /* v3.5.27 歌曲时长云端库（对应 schema.sql 最后一段） */
 create table song_durations (
   song_key   text primary key,
@@ -18236,8 +18246,8 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /go\('overview'\)/.test(admin1Src8));
 
     t('★v4.25.8 服务端：action payload 支持并校验 params（对象 / 键名 / 数量 / 值类型）',
-      /function normActionParams/.test(cmdJs8) && /动作参数最多 12 个/.test(cmdJs8)
-      && /动作参数名不合法/.test(cmdJs8) && /最多 200 个字/.test(cmdJs8)
+      /function normActionParams/.test(cmdJs8) && /动作参数最多 40 个/.test(cmdJs8)
+      && /动作参数名不合法/.test(cmdJs8) && /最多 2000 个字/.test(cmdJs8) && /8192/.test(cmdJs8)
       && /out\.params = np\.params/.test(cmdJs8));
 
     const volRes = await call('/api/commands', {
@@ -18270,14 +18280,128 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('v4.25.8 动作参数名不合法 400', badK.status === 400 && /动作参数名不合法/.test(String(badK.body.error || '')), badK.status);
     const badMany = await call('/api/commands', {
       method: 'POST', token: adminToken,
-      body: { kind: 'action', payload: { uriSuffix: 'sys_set_volume', label: '音量', params: Object.fromEntries(Array.from({ length: 13 }, (_, i) => ['k' + i, 1])) } },
+      body: { kind: 'action', payload: { uriSuffix: 'sys_set_volume', label: '音量', params: Object.fromEntries(Array.from({ length: 41 }, (_, i) => ['k' + i, 1])) } },
     });
-    t('v4.25.8 动作参数超过 12 个 400', badMany.status === 400 && /动作参数最多 12 个/.test(String(badMany.body.error || '')), badMany.status);
+    t('v4.25.8 动作参数超过 40 个 400', badMany.status === 400 && /动作参数最多 40 个/.test(String(badMany.body.error || '')), badMany.status);
     const badArr = await call('/api/commands', {
       method: 'POST', token: adminToken,
       body: { kind: 'action', payload: { uriSuffix: 'sys_set_volume', label: '音量', params: [1, 2] } },
     });
     t('v4.25.8 动作参数不是对象 400', badArr.status === 400 && /params 格式不正确/.test(String(badArr.body.error || '')), badArr.status);
+
+    const longVal = await call('/api/commands', {
+      method: 'POST', token: adminToken,
+      body: { kind: 'action', payload: { uriSuffix: 'sys_set_volume', label: '音量', params: { note: 'x'.repeat(2001) } } },
+    });
+    t('v4.25.8 单个参数值超过 2000 字 400', longVal.status === 400 && /最多 2000 个字/.test(String(longVal.body.error || '')), longVal.status);
+    const bigAll = await call('/api/commands', {
+      method: 'POST', token: adminToken,
+      body: { kind: 'action', payload: { uriSuffix: 'sys_set_volume', label: '音量', params: Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['a' + i, 'y'.repeat(1500)])) } },
+    });
+    t('v4.25.8 动作参数合计超过 8192 字符 400', bigAll.status === 400 && /8192/.test(String(bigAll.body.error || '')), bigAll.status);
+
+    const volPct = await call('/api/commands', {
+      method: 'POST', token: adminToken,
+      body: { kind: 'action', payload: { uriSuffix: 'sys_set_volume', label: '设置系统音量', params: { VolumePercent: 40, ShowPrompt: true } } },
+    });
+    t('v4.25.8 插件口径参数（VolumePercent:40 / ShowPrompt:true）原样保存',
+      volPct.status === 200 && volPct.body.command.payload.params.VolumePercent === 40 && volPct.body.command.payload.params.ShowPrompt === true,
+      volPct.status + ' ' + JSON.stringify(volPct.body).slice(0, 200));
+    if (volPct.body && volPct.body.command && volPct.body.command.id) {
+      await call('/api/commands?action=cancel', { method: 'POST', token: adminToken, body: { id: volPct.body.command.id } });
+    }
+  }
+
+  /* ===== v4.25.8：插件上报动作清单（PUT/POST /api/island/actions） ===== */
+  {
+    const ENV8 = globalThis.__ENV__;
+    const hadTok8 = Object.prototype.hasOwnProperty.call(ENV8, 'COMMANDS_READ_TOKEN');
+    const oldTok8 = ENV8.COMMANDS_READ_TOKEN;
+    const PT8 = 'test-plugin-token-0123456789abcdef';
+    ENV8.COMMANDS_READ_TOKEN = PT8;
+    try {
+      const noTok = await call('/api/island/actions', { method: 'PUT', body: { device: 'PC-1', hash: 'h1', actions: [{ suffix: 'a1', name: '动作一' }] } });
+      t('★v4.25.8 插件上报动作清单：未带令牌 401', noTok.status === 401, noTok.status);
+      const byAdmin = await call('/api/island/actions', { method: 'PUT', token: adminToken, body: { device: 'PC-1', hash: 'h1', actions: [{ suffix: 'a1', name: '动作一' }] } });
+      t('★v4.25.8 插件上报动作清单：管理员会话不能替代插件令牌（401）', byAdmin.status === 401, byAdmin.status);
+
+      const cat = {
+        schemaVersion: 1, pluginVersion: '1.0.0.0', device: 'SC-201907201119',
+        generatedAt: '2027-01-02T00:45:00+08:00', hash: '4f21b64c',
+        actions: [
+          { suffix: 'open_class_site', name: '打开班级网站', desc: '最大化打开已安装的班级站应用', kind: 'builtin', actionId: '', source: 'builtin', sourceName: 'ClassSiteHub', enabled: true },
+          { suffix: 'sys_set_volume', name: '设置系统音量', desc: 'SystemTools：设置系统音量', kind: 'action', actionId: 'SystemTools.SetVolume', source: 'plugin', sourceName: 'SystemTools', enabled: true,
+            params: [{ key: 'VolumePercent', label: '音量百分比', type: 'number', default: 50, min: 0, max: 100, step: 1, required: false, help: '0–100；100 为系统音量最大' }] },
+          { suffix: 'sys_shutdown', name: '计时关机', desc: 'SystemTools：定时关机', kind: 'action', actionId: 'SystemTools.Shutdown',
+            params: [{ key: 'Seconds', label: '秒数', type: 'integer', default: 60, min: 0, max: 86400, step: 1, required: true, help: '0–86400 秒' }, { key: 'ShowPrompt', label: '显示提示', type: 'boolean', default: true }] },
+          { suffix: 'weather_remind', name: '天气提醒', desc: '弹出天气提醒', kind: 'automation' },
+        ],
+      };
+      const up1 = await call('/api/island/actions', { method: 'PUT', token: PT8, body: cat });
+      t('★v4.25.8 插件上报动作清单：令牌正确写入成功（count 4 / hash）',
+        up1.status === 200 && up1.body && up1.body.ok === true && up1.body.count === 4, up1.status + ' ' + JSON.stringify(up1.body).slice(0, 160));
+
+      const pubP = await call('/api/control?action=public');
+      const a0 = pubP.body && pubP.body.actions ? pubP.body.actions : [];
+      const vol = a0.find((x) => x.suffix === 'sys_set_volume') || {};
+      const pv = (vol.params || [])[0] || {};
+      const sd = a0.find((x) => x.suffix === 'sys_shutdown') || {};
+      const sdP = sd.params || [];
+      t('★v4.25.8 公开清单优先读插件上报：4 项、name→label、带 kind 与参数（help / 整数 / 布尔）',
+        pubP.status === 200 && a0.length === 4 && pubP.body.catalog && pubP.body.catalog.source === 'plugin'
+        && a0[0].label === '打开班级网站' && a0[0].kind === 'builtin' && vol.kind === 'action'
+        && pv.key === 'VolumePercent' && pv.label === '音量百分比' && pv.type === 'number' && pv.min === 0 && pv.max === 100 && pv.help === '0–100；100 为系统音量最大'
+        && sdP[0] && sdP[0].type === 'number' && sdP[0].integer === true && sdP[1] && sdP[1].type === 'bool',
+        JSON.stringify(a0).slice(0, 400));
+
+      const cfgP = await call('/api/control?action=config', { token: adminToken });
+      t('★v4.25.8 管理员配置接口同样返回插件上报清单与来源信息',
+        cfgP.status === 200 && cfgP.body.actions.length === 4 && cfgP.body.catalog && cfgP.body.catalog.source === 'plugin'
+        && cfgP.body.catalog.hash === '4f21b64c' && cfgP.body.catalog.device === 'SC-201907201119');
+
+      const gAdmin = await call('/api/island/actions', { token: adminToken });
+      t('★v4.25.8 管理员可查询最近上报（含 hash / receivedAt / 动作）',
+        gAdmin.status === 200 && gAdmin.body.exists === true && gAdmin.body.catalog && gAdmin.body.catalog.hash === '4f21b64c'
+        && !!gAdmin.body.catalog.receivedAt && Array.isArray(gAdmin.body.actions) && gAdmin.body.actions.length === 4,
+        gAdmin.status);
+      const gNo = await call('/api/island/actions');
+      t('★v4.25.8 查询最近上报需要管理员（401）', gNo.status === 401, gNo.status);
+
+      const up2 = await call('/api/island/actions', { method: 'PUT', token: PT8, body: cat });
+      t('★v4.25.8 相同 hash 重复上报直接确认（skipped，不重写）',
+        up2.status === 200 && up2.body.skipped === true && up2.body.count === 4, JSON.stringify(up2.body));
+
+      /* SQLite 桩的 datetime('now') 是秒级：等 1.1 秒再上报另一台设备，确保 received_at 更新 */
+      await new Promise((r) => setTimeout(r, 1100));
+      const cat2 = { ...cat, device: 'PC-2', hash: 'abcd1234', actions: [{ suffix: 'x1', name: '测试动作', desc: '说明', kind: 'action' }] };
+      const up3 = await call('/api/island/actions', { method: 'POST', token: PT8, body: cat2 });
+      const g2 = await call('/api/island/actions', { token: adminToken });
+      t('★v4.25.8 POST 同样接受（兼容只做 POST 的实现），按设备整包替换',
+        up3.status === 200 && up3.body.count === 1 && g2.body.catalog.device === 'PC-2' && g2.body.actions.length === 1, JSON.stringify(up3.body));
+
+      const badTok = await call('/api/island/actions', { method: 'PUT', token: 'wrong-token', body: cat });
+      t('★v4.25.8 错误令牌 401', badTok.status === 401, badTok.status);
+      const badEmpty = await call('/api/island/actions', { method: 'PUT', token: PT8, body: { device: 'PC-3', actions: [] } });
+      t('★v4.25.8 空动作列表 400', badEmpty.status === 400, badEmpty.status);
+      const badDel = await call('/api/island/actions', { method: 'DELETE', token: PT8 });
+      t('★v4.25.8 不支持的方法 405', badDel.status === 405, badDel.status);
+
+      const afterSave = await call('/api/control?action=actions-save', { method: 'POST', token: adminToken, body: { actions: [{ suffix: 'open_class_site', label: '打开班级网站' }, { suffix: 'morning-mode', label: '开启早读模式' }] } });
+      const pub2 = await call('/api/control?action=public');
+      t('★v4.25.8 插件清单存在时优先于站内清单（actions-save 不会覆盖）',
+        afterSave.status === 200 && pub2.body.actions.length === 1 && pub2.body.actions[0].suffix === 'x1', pub2.body.actions.length);
+      await call('/api/control?action=actions-save', { method: 'POST', token: adminToken, body: { actions: [{ suffix: 'open_class_site', label: '打开班级网站' }, { suffix: 'open_class_site_big', label: '打开大屏模式' }] } });
+      db.run('delete from island_action_catalogs');
+      const pub3 = await call('/api/control?action=public');
+      t('★v4.25.8 上报数据清空后回退站内清单（2 项、source=settings）',
+        pub3.body.actions.length === 2 && pub3.body.catalog && pub3.body.catalog.source === 'settings', JSON.stringify(pub3.body.catalog));
+
+      const ctl = fs.readFileSync(new URL('./control.html', import.meta.url), 'utf8');
+      t('★v4.25.8 控制页显示动作清单来源（插件上报 / 站内清单）并支持 help 提示',
+        /function actSourceHtml/.test(ctl) && /动作清单来源：/.test(ctl) && /d\.help/.test(ctl) && /out\.length < 40/.test(ctl));
+    } finally {
+      if (hadTok8) ENV8.COMMANDS_READ_TOKEN = oldTok8; else delete ENV8.COMMANDS_READ_TOKEN;
+    }
   }
 
   /* ===== 全量语法自检 =====
