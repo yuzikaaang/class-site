@@ -28,8 +28,13 @@ import { getSql, jsonCol } from './_lib/db.js';
 import { getEnv } from './_lib/env.js';
 import { listSecrets } from './_lib/secrets-store.js';
 import {
-  cors, handlePreflight, ok, fail, body, requireAdmin, audit, ensureSchema,
+  cors, handlePreflight, ok, fail, body, audit, ensureSchema,
 } from './_lib/http.js';
+import {
+  normNotice, cleanFileName, fileHosts, audioToFileItem, clen, pad2,
+  FILE_MAX_ITEM, FILE_MAX_TOTAL, FILE_MAX_COUNT,
+} from './_lib/notice.js';
+import { requireControlActor } from './control.js';
 
 /* ---------------- 常量 ---------------- */
 const KINDS = ['notice', 'action', 'file'];
@@ -40,17 +45,10 @@ const PULL_LIMIT = 50;                     /* 单次最多 50 条 */
 const CANCEL_WINDOW_MS = 7 * 86400000;     /* cancelIds 取近 7 天撤销 */
 const CANCEL_LIMIT = 200;
 const LIST_LIMIT = 120;
-const FILE_MAX_ITEM = 50 * 1024 * 1024;    /* 单文件 50MB */
-const FILE_MAX_TOTAL = 200 * 1024 * 1024;  /* 合计 200MB */
-const FILE_MAX_COUNT = 10;
-const DEFAULT_FILE_HOSTS = ['api.classsite.dpdns.org'];
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 const URI_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /* ---------------- 小工具 ---------------- */
-function clen(s) {
-  return Array.from(String(s == null ? '' : s)).length;
-}
 function nowIso() {
   return new Date().toISOString();
 }
@@ -82,7 +80,6 @@ function parseIso(v) {
   const d = new Date(s);
   return isNaN(d.getTime()) ? null : d;
 }
-function pad2(n) { return String(n).padStart(2, '0'); }
 /** 指令 id：cmd_YYYYMMDD_xxxxxx（日期按东八区，后缀 6 位小写 hex） */
 function newCommandId(now) {
   const d = new Date(now + 8 * 3600000);
@@ -115,30 +112,6 @@ async function hmacHex(key, text) {
   for (let i = 0; i < bytes.length; i++) out += pad2(bytes[i].toString(16));
   return out;
 }
-/** 文件名净化：去路径、去控制字符、限长（R4：插件按净化后的 fileName 落盘） */
-function cleanFileName(raw) {
-  let s = String(raw == null ? '' : raw).replace(/\\/g, '/');
-  s = s.split('/').pop() || '';
-  s = s.replace(/[\u0000-\u001f\u007f]/g, '').trim();
-  if (!s || s === '.' || s === '..') s = 'file';
-  if (clen(s) > 120) {
-    const arr = Array.from(s);
-    /* 尽量保留扩展名 */
-    const dot = arr.lastIndexOf('.');
-    if (dot > 0 && arr.length - dot <= 12) {
-      s = arr.slice(0, 100).join('') + arr.slice(dot).join('');
-    } else {
-      s = arr.slice(0, 120).join('');
-    }
-  }
-  return s;
-}
-function fileHosts() {
-  const raw = getEnv('COMMANDS_FILE_HOSTS');
-  const list = raw ? raw.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean) : [];
-  return list.length ? list : DEFAULT_FILE_HOSTS;
-}
-
 /* ---------------- 令牌与密钥配置 ---------------- */
 /** 环境变量优先，其次后台「令牌管理」；只返回值，不对外输出 */
 async function loadAuthCfg(req) {
@@ -183,30 +156,6 @@ function pluginPreflight(req, res) {
 
 /* ---------------- payload 校验（服务端唯一裁判） ---------------- */
 function bad(msg) { return { error: msg }; }
-
-function normNotice(p) {
-  if (!p || typeof p !== 'object') return bad('notice.payload 格式不正确');
-  const title = String(p.title == null ? '' : p.title).trim();
-  if (clen(title) < 1) return bad('通知标题不能为空');
-  if (clen(title) > 20) return bad('通知标题最多 20 个字');
-  const content = String(p.content == null ? '' : p.content);
-  if (clen(content) > 500) return bad('通知正文最多 500 个字');
-  const type = String(p.type == null || p.type === '' ? 'notice' : p.type).toLowerCase();
-  if (type !== 'notice' && type !== 'urgent') return bad('通知类型只能是 notice 或 urgent');
-  const sender = String(p.sender == null ? '' : p.sender).trim() || '班级站';
-  if (clen(sender) > 20) return bad('发送者最多 20 个字');
-  const voice = String(p.voice == null || p.voice === '' ? 'none' : p.voice).toLowerCase();
-  if (voice !== 'none' && voice !== 'speech' && voice !== 'both') {
-    return bad('语音方式只能是 none、speech 或 both');
-  }
-  const out = { title, content, type, sender, voice };
-  if (p.speakText !== undefined && p.speakText !== null && String(p.speakText) !== '') {
-    const st = String(p.speakText);
-    if (clen(st) > 500) return bad('播报文字最多 500 个字');
-    out.speakText = st;
-  }
-  return { payload: out };
-}
 
 function normAction(p) {
   if (!p || typeof p !== 'object') return bad('action.payload 格式不正确');
@@ -392,9 +341,17 @@ async function postReceipt(req, res, pathId) {
 
 /* ============================================================================
  * 管理端：POST /api/commands（新建）
+ * ----------------------------------------------------------------------------
+ * v4.25.0 通知拓展（V5 块 2）：
+ *   · repeat  —— 重复次数 > 1 时按次展开成多条 notice 指令（各自独立 id 与
+ *                executeAt，插件按既有逻辑依次执行，无需插件改动）；
+ *                每条 payload.repeat 带 index（第几次）便于页面展示。
+ *   · audio   —— 通知带音频附件时，除 notice 外另建一条 file 指令把音频下发到
+ *                插件 Downloads（复用 file 指令与域名白名单）。
+ * 鉴权：管理员会话或控制页老师凭证（X-Control-Key），操作者写入 created_by。
  * ========================================================================= */
 async function createCommand(req, res) {
-  const me = await requireAdmin(req, res);
+  const me = await requireControlActor(req, res);
   if (!me) return;
   const b = await body(req);
   const kind = String((b && b.kind) || '').trim().toLowerCase();
@@ -421,54 +378,97 @@ async function createCommand(req, res) {
     expiresAt = d;
   }
 
+  /* 重复提醒：规划各次执行时间；最后一次必须在未来 7 天窗口内 */
+  const rep = (kind === 'notice' && norm.payload.repeat) ? norm.payload.repeat : null;
+  const count = rep ? rep.count : 1;
+  const stepMs = rep ? rep.intervalMin * 60000 : 0;
+  const baseMs = executeAt ? executeAt.getTime() : now;
+  if (rep && baseMs + stepMs * (count - 1) > now + MAX_WINDOW_MS) {
+    return fail(res, 400, '重复通知的最后一次执行时间不能超过未来 7 天，请减少次数或缩短间隔');
+  }
+
   await ensureSchema();
   const sql = getSql();
-  const payloadJson = JSON.stringify(norm.payload);
+  const actor = String(me.username || '');
   const createdIso = new Date(now).toISOString();
-  let id = '';
-  let row = null;
-  for (let tryN = 0; tryN < 4; tryN++) {
-    id = newCommandId(now);
-    try {
-      const ins = await sql`
-        insert into site_commands (id, kind, payload, created_at, execute_at, expires_at, created_by)
-        values (${id}, ${kind}, ${payloadJson}::jsonb, ${createdIso}, ${executeAt ? executeAt.toISOString() : null},
-                ${expiresAt ? expiresAt.toISOString() : null}, ${String(me.username || '')})
-        returning id
-      `;
-      row = ins && ins[0];
-      break;
-    } catch (e) {
-      /* 极小概率 id 撞车：换一个重试；其它错误照常抛 */
-      if (!/duplicate|unique/i.test(String(e && e.message))) throw e;
-    }
-  }
-  if (!row) return fail(res, 500, '生成指令编号失败，请重试');
 
-  await audit(me.id, 'command.create', 'site_command', id, kind + ' / ' + String(me.username || ''));
-  let summary = '';
-  if (kind === 'notice') summary = norm.payload.title;
-  else if (kind === 'action') summary = norm.payload.uriSuffix;
-  else summary = (norm.payload.files || []).length + ' 个文件';
-  return ok(res, { command: {
-    id,
-    kind,
-    createdAt: iso8(new Date(now)),
-    executeAt: executeAt ? iso8(executeAt) : null,
-    expiresAt: expiresAt ? iso8(expiresAt) : null,
-    canceledAt: null,
-    createdBy: String(me.username || ''),
-    payload: norm.payload,
-    receipt: null,
-    summary,
-  } });
+  /* 逐条插入的通用写法：id 极小概率撞车时换一个重试 */
+  async function insertOne(cmdKind, payloadObj, execDate) {
+    const payloadJson = JSON.stringify(payloadObj);
+    for (let tryN = 0; tryN < 4; tryN++) {
+      const id = newCommandId(now);
+      try {
+        await sql`
+          insert into site_commands (id, kind, payload, created_at, execute_at, expires_at, created_by)
+          values (${id}, ${cmdKind}, ${payloadJson}::jsonb, ${createdIso},
+                  ${execDate ? execDate.toISOString() : null},
+                  ${expiresAt ? expiresAt.toISOString() : null}, ${actor})
+        `;
+        return {
+          id, kind: cmdKind,
+          createdAt: iso8(new Date(now)),
+          executeAt: execDate ? iso8(execDate) : null,
+          expiresAt: expiresAt ? iso8(expiresAt) : null,
+          canceledAt: null, createdBy: actor,
+          payload: payloadObj, receipt: null,
+          summary: summaryOf(cmdKind, payloadObj),
+        };
+      } catch (e) {
+        if (!/duplicate|unique/i.test(String(e && e.message))) throw e;
+      }
+    }
+    return null;
+  }
+
+  function summaryOf(k, p) {
+    if (k === 'notice') return String(p.title || '');
+    if (k === 'action') return String(p.uriSuffix || '');
+    if (k === 'file') return ((p.files || []).length) + ' 个文件' + (p.noticeTitle ? ' · ' + p.noticeTitle : '');
+    return '';
+  }
+
+  const created = [];
+  if (kind === 'notice' && rep) {
+    for (let i = 0; i < count; i++) {
+      const p = { ...norm.payload, repeat: { count, intervalMin: rep.intervalMin, index: i + 1 } };
+      const execDate = i === 0 ? executeAt : new Date(baseMs + i * stepMs);
+      const row = await insertOne('notice', p, execDate);
+      if (!row) return fail(res, 500, '生成指令编号失败，请重试');
+      created.push(row);
+    }
+  } else {
+    const row = await insertOne(kind, norm.payload, executeAt);
+    if (!row) return fail(res, 500, '生成指令编号失败，请重试');
+    created.push(row);
+  }
+
+  /* 音频附件：另建一条 file 指令，把音频下发到插件 Downloads（复用 file 通道） */
+  if (kind === 'notice' && norm.payload.audio) {
+    const filePayload = {
+      files: [audioToFileItem(norm.payload.audio)],
+      noticeTitle: norm.payload.title,
+    };
+    const row = await insertOne('file', filePayload, executeAt);
+    if (row) created.push(row);
+  }
+
+  await audit(me.id, 'command.create', 'site_command', created[0].id,
+    kind + (rep ? (' ×' + count) : '') + (norm.payload.audio ? ' +音频' : '') + ' / ' + actor);
+
+  const first = created[0];
+  const summary = summaryOf(first.kind, first.payload);
+  return ok(res, {
+    command: { ...first, summary },
+    commands: created.map((c) => ({ ...c, summary: summaryOf(c.kind, c.payload) })),
+    count: created.length,
+  });
 }
 
 /* ============================================================================
  * 管理端：POST /api/commands?action=cancel（撤销）
  * ========================================================================= */
 async function cancelCommands(req, res) {
-  const me = await requireAdmin(req, res);
+  const me = await requireControlActor(req, res);
   if (!me) return;
   const b = await body(req);
   let ids = [];
@@ -498,7 +498,7 @@ async function cancelCommands(req, res) {
  * 管理端：GET /api/commands?action=list（后台列表，带最新回执）
  * ========================================================================= */
 async function listCommands(req, res) {
-  const me = await requireAdmin(req, res);
+  const me = await requireControlActor(req, res);
   if (!me) return;
   await ensureSchema();
   const sql = getSql();

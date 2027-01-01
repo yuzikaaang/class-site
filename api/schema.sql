@@ -766,3 +766,24 @@ create table if not exists island_snapshot (
   last_result jsonb,
   updated_at  timestamptz
 );
+
+-- ============================================================
+-- v4.25.0 插件控制页（站主 2027-01-01）
+--   · site_control：单行（id = 1）存控制页入口设置 { enabled, url } 与老师二维码凭证
+--   · site_notice_templates：通知模板（B9 模板入库，控制页与后台共用）
+--   ensureSchema（http.js）升级路径 + 全量清单均已同步；SCHEMA_VER = 4.25.0
+-- ============================================================
+create table if not exists site_control (
+  id          int         primary key default 1,
+  data        jsonb       not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+
+create table if not exists site_notice_templates (
+  id          text        primary key,
+  name        text        not null,
+  payload     jsonb       not null,
+  created_by  text        not null default '',
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);

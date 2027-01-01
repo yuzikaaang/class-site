@@ -3960,9 +3960,22 @@ function uiCats(){
     UI.order.cat, function(c){ return c.id; });
 }
 function uiLinks(catId){
-  return applyOrder(
+  var arr = applyOrder(
     SITE_DATA.links.filter(function(l){ return l.categoryId === catId && l.active !== false; }),
     UI.order.card[catId], function(l){ return l.id; });
+  /* v4.25.0（站主）：插件控制页独立页面入口，放在「班级事务」栏（板块 7），
+     仅管理员登录时显示；跳转地址与开关由控制页 / 后台「控制页入口」设置。 */
+  try{
+    if(catId === 7 && typeof isAdmin === 'function' && isAdmin()
+       && CONTROL_ENTRY && CONTROL_ENTRY.enabled !== false && CONTROL_ENTRY.url){
+      arr = arr.concat([{
+        id: '__control', categoryId: 7, title: '插件控制页', icon: '', iconText: '控',
+        desc: '班级电脑插件控制页入口（仅管理员可见）。',
+        mainLabel: '打开控制页', mainUrl: CONTROL_ENTRY.url, mainWechatOk: true, adminOnly: true
+      }]);
+    }
+  }catch(e){}
+  return arr;
 }
 function uiGames(){
   return applyOrder(HIDDEN_FUN_LINKS, UI.order.game, function(g){ return g.url; });
@@ -5151,6 +5164,7 @@ function loadAuth(){
         AUTH = { token:token || '', user:user || null };
         try{ refreshAcctBtn(); }catch(e){}
         try{ refreshAdminEntry(); }catch(e){}   /* v4.16.9：登录态变化后侧边栏管理员入口/产物索引跟着刷新 */
+        refreshControlCard();   /* v4.25.0：班级事务栏的插件控制页入口跟着显示 / 隐藏 */
         try{ startHeartbeat(); }catch(e){}
       });
     }
@@ -5168,6 +5182,17 @@ function saveAuth(){
     else localStorage.removeItem(AUTH_KEY);
   }catch(e){}
 }
+/* v4.25.0：登录态变化时同步「班级事务」栏的插件控制页入口卡片。
+   uiLinks() 只在渲染时判断 isAdmin()，而首屏渲染发生在恢复登录态之前，
+   所以身份变化后要补一次重绘（只在「该不该有卡片」与当前 DOM 不一致时重绘）。 */
+function refreshControlCard(){
+  try{
+    var has = !!document.querySelector('[data-card-desc="__control"]');
+    var want = !!(isAdmin() && CONTROL_ENTRY && CONTROL_ENTRY.enabled !== false && CONTROL_ENTRY.url);
+    if(has !== want && typeof rerenderAll === 'function') rerenderAll();
+  }catch(e){}
+}
+
 /* 写登录态的唯一入口：顺手把界面刷了，避免各调用点漏掉 */
 function setAuth(token, user){
   AUTH = { token: token || '', user: user || null };
@@ -5175,6 +5200,7 @@ function setAuth(token, user){
   try{ refreshAcctBtn(); }catch(e){}
   /* v4.7.0：登录 / 退出后侧边栏的「班级服务站后台」入口要跟着出现或消失 */
   try{ refreshAdminEntry(); }catch(e){}
+  refreshControlCard();
   return AUTH;
 }
 function isLoggedIn(){ return !!AUTH.token; }
@@ -5249,6 +5275,9 @@ var CONTENT_SINCE_KEY = 'cls_content_since_v1';
    usedCache：本次渲染的数据是从本地缓存来的（说明没连上服务端）。
    v2.5.0 起由离线横幅统一呈现，这个标记保留给后续细化提示用。 */
 var CONTENT_STATE = { status:'idle', lastAt:null, count:0, error:null, usedCache:false };
+/* v4.25.0：插件控制页入口配置（/api/content 附带 controlEntry）。
+   只在管理员登录时于「班级事务」栏渲染入口卡片；普通同学与未登录不渲染。 */
+var CONTROL_ENTRY = { enabled: true, url: './control.html' };
 
 /** 读本地缓存（上次拉到的云端内容） */
 function contentCacheGet(){
@@ -6046,6 +6075,15 @@ function syncCloudContent(force){
     var items = j.items || {};
     var n = applyCloudContent(items);
     contentCacheSet(items);
+    /* v4.25.0：控制页入口设置随内容接口一并下发（notModified 时也带）。
+       设置变化且当前为管理员登录时重绘，让班级事务栏入口即时生效。 */
+    if(j.controlEntry && typeof j.controlEntry === 'object'){
+      var ceOn = j.controlEntry.enabled !== false;
+      var ceUrl = String(j.controlEntry.url || './control.html');
+      var ceChanged = (ceOn !== (CONTROL_ENTRY.enabled !== false)) || (ceUrl !== String(CONTROL_ENTRY.url || ''));
+      CONTROL_ENTRY = { enabled: ceOn, url: ceUrl };
+      if(ceChanged) refreshControlCard();
+    }
     /* 记服务器时间而不是本地时间：避免手机时间不准导致增量漏内容 */
     if(j.serverTime){
       try{ localStorage.setItem(CONTENT_SINCE_KEY, new Date(j.serverTime).getTime()); }catch(e){}
@@ -8862,6 +8900,7 @@ function loadAdminAudit(){
       saveAuth();
       refreshAcctBtn();
       try{ refreshAdminEntry(); }catch(e){}   /* v4.16.9：校验回来后按最新身份刷新管理员入口 */
+      refreshControlCard();   /* v4.25.0：恢复管理员身份后补上班级事务栏入口卡片 */
       window.__cloudKeyCount = (j.cloudKeys || []).length;
       /* v2.9.9：刷新后若账号仍带强制改密标志（比如改密前刷新了页面），
          直接恢复强制改密态 —— 表单会补一个「当前密码」输入框，

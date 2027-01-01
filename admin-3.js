@@ -3234,6 +3234,20 @@ function loadReleases(){
  * ⚠️ 加新版本时：在这里追加一条，同时在 index.html/admin.html 升 SITE_VERSION。
  * ========================================================================= */
 var REL_BUILTIN = [
+  { version: '4.25.0', date: '2027-01-01', type: 'feat', title: '插件控制页与通知拓展', items: [
+      '新增独立插件控制页 control.html：进入前须选择身份（管理员 / 班主任 / 语文、数学、英语、物理、化学、生物科任老师），页面不设返回网站入口',
+      '控制页管理员模式：查看最近指令、撤销指令、发通知、管理老师入口二维码（复制链接 / 保存 / 重置）、设置班级事务栏入口开关与跳转地址',
+      '班主任与科任老师凭站主分享的二维码（含凭证）进入，只保留通知发送、模板与指令查看撤销能力',
+      '后台新增「插件 → 控制页入口」面板：展示老师入口二维码、复制链接、保存二维码、重置凭证',
+      '通知扩展：支持重复提醒（1–10 次、间隔 1–120 分钟，按次展开为多条指令）与音频附件（≤5 MB、≤30 秒，自动生成文件指令下发）',
+      '通知模板：控制页与后台远程指令均可将通知保存为模板（1–30 字名称），一键套用或删除，云端入库',
+      '「班级事务」栏新增「插件控制页」入口卡片，仅管理员登录后显示，跳转地址与开关可在后台与控制页设置',
+      '新增 site_control 与 site_notice_templates 两张数据表，自动建表；版本号升至 4.25.0'
+    ], pub: [
+      { cat: '体验', text: '班级电脑插件新增独立控制页，支持扫码进入' },
+      { cat: '班级', text: '通知支持重复提醒与音频' },
+      { cat: '资料', text: '通知内容支持保存为模板' }
+    ] },
   { version: '4.24.0', date: '2026-12-31', type: 'feat', title: '本地服务端与点名朗读', items: [
       '新增 local-server/server.mjs 本地服务端（零依赖 Node.js，只绑 127.0.0.1:47660）：GET /health、POST /speak（转发插件本地 /speak，47653→47654→47655 自动探测）、GET /events（SSE）、POST /push（本机推送）、本机状态页',
       '新增 voice.js 点名朗读适配层（window.SiteVoice）：探测本地服务端或插件本地接口，1.5 秒同文本去重，未开启或不可用时静默跳过',
@@ -9209,7 +9223,21 @@ function cmdPaintFields(){
         '<select id="cmdVoice"><option value="none">不朗读</option><option value="speech">仅朗读（不弹窗）</option><option value="both">弹窗并朗读</option></select>',
         '朗读由班级电脑插件执行，受上课免打扰约束（紧急提醒除外）。')
       + cmdField('播报文字（可选，最多 500 个字）', 'cmdSpeakText',
-        '<input id="cmdSpeakText" maxlength="500" placeholder="留空则朗读通知正文">');
+        '<input id="cmdSpeakText" maxlength="500" placeholder="留空则朗读通知正文">')
+      + cmdField('重复次数（1–10，1 为不重复）', 'cmdRepCount',
+        '<input id="cmdRepCount" type="number" min="1" max="10" step="1" value="1">',
+        '重复次数大于 1 时按间隔再次提醒；最后一次执行时间须在未来 7 天内。')
+      + cmdField('重复间隔（分钟，1–120）', 'cmdRepInterval',
+        '<input id="cmdRepInterval" type="number" min="1" max="120" step="1" value="5">')
+      + cmdField('音频附件直链（可选）', 'cmdAudioUrl',
+        '<input id="cmdAudioUrl" placeholder="https://api.classsite.dpdns.org/…">',
+        '音频须为 https 直链且域名为 api.classsite.dpdns.org，大小不超过 5MB、时长不超过 30 秒；发送通知时另建一条文件指令下发音频。')
+      + cmdField('音频文件名', 'cmdAudioName',
+        '<input id="cmdAudioName" maxlength="120" placeholder="如：上课铃.mp3">')
+      + cmdField('音频大小（MB，0–5）', 'cmdAudioSize',
+        '<input id="cmdAudioSize" type="number" min="0" max="5" step="0.01">')
+      + cmdField('音频时长（秒，1–30）', 'cmdAudioSec',
+        '<input id="cmdAudioSec" type="number" min="1" max="30" step="0.1">');
   }else if(kind === 'action'){
     box.innerHTML =
       cmdField('自动化后缀（必填）', 'cmdUri',
@@ -9286,6 +9314,8 @@ function cmdSummary(c){
   if(c.kind === 'notice'){
     var s = (c.payload && c.payload.title) || '';
     if(c.payload && c.payload.type === 'urgent') s += '（紧急）';
+    if(c.payload && c.payload.repeat && c.payload.repeat.count > 1) s += ' · 重复 ' + (c.payload.repeat.index || 1) + '/' + c.payload.repeat.count;
+    if(c.payload && c.payload.audio) s += ' · 含音频';
     return s;
   }
   if(c.kind === 'action') return (c.payload && c.payload.uriSuffix) || '';
@@ -9324,6 +9354,7 @@ function cmdPaintList(){
     var st = cmdStatus(c);
     var when = c.executeAt ? ('执行 ' + cmdFmt(c.executeAt)) : ('创建 ' + cmdFmt(c.createdAt));
     if(c.expiresAt) when += ' · 过期 ' + cmdFmt(c.expiresAt);
+    if(c.createdBy) when += ' · 操作者 ' + c.createdBy;
     var rc = '';
     if(c.receipt){
       rc = '<div class="muted" style="font-size:.74rem;margin-top:4px;word-break:break-word">回执：'
@@ -9379,6 +9410,25 @@ function cmdSubmit(){
     var st = cmdVal('cmdSpeakText');
     if(st) payload.speakText = st;
     if(!payload.title){ CMDMSG('请填写通知标题', true); return; }
+    var rc = Number(cmdVal('cmdRepCount'));
+    var ri = Number(cmdVal('cmdRepInterval'));
+    if(!isFinite(rc) || Math.floor(rc) !== rc || rc < 1 || rc > 10){ CMDMSG('重复次数须为 1–10 的整数', true); return; }
+    if(!isFinite(ri) || Math.floor(ri) !== ri || ri < 1 || ri > 120){ CMDMSG('重复间隔须为 1–120 分钟的整数', true); return; }
+    if(rc > 1) payload.repeat = { count: rc, intervalMin: ri };
+    var au = cmdVal('cmdAudioUrl').trim();
+    if(au){
+      var sec = Number(cmdVal('cmdAudioSec'));
+      if(!isFinite(sec) || sec <= 0 || sec > 30){ CMDMSG('音频时长须为 1–30 秒', true); return; }
+      var sizeRaw = cmdVal('cmdAudioSize');
+      var mb = Number(sizeRaw);
+      if(sizeRaw !== '' && (!isFinite(mb) || mb < 0 || mb > 5)){ CMDMSG('音频大小须为 0–5MB', true); return; }
+      payload.audio = {
+        url: au,
+        fileName: cmdVal('cmdAudioName').trim(),
+        size: sizeRaw !== '' ? Math.round(mb * 1048576) : 0,
+        durationSec: sec
+      };
+    }
   }else if(kind === 'action'){
     payload.uriSuffix = cmdVal('cmdUri').trim();
     payload.label = cmdVal('cmdLabel').trim();
@@ -9578,6 +9628,153 @@ function islClear(rev){
       islLoad();
     }).catch(function(e){
       toast('清空失败：' + e.message, 'err', 4000);
+    });
+  });
+}
+
+
+/* ============================================================================
+ * ㉒ 面板：控制页入口（v4.25.0，ClassIsland 插件控制页 · 独立 control.html）
+ * ----------------------------------------------------------------------------
+ * 站主 2027-01-01：插件控制页为独立页面，不并入后台；进入须选择身份（管理员 /
+ *   班主任 / 语数英物化生科任老师），班主任与科任老师仅可通过二维码扫码进入；
+ *   网站后台可设置跳转页面，仅管理员在「班级事务」栏可见；控制页不设返回网站入口。
+ * 接口见 api/control.js：本面板只做入口设置与老师二维码（查看 / 复制 / 重置）。
+ * ========================================================================= */
+var CTLP = { cfg: null };
+
+function renderControlPage(){
+  $('view').innerHTML =
+    '<div class="alert info" style="margin-bottom:16px">'
+    +   '插件控制页为独立页面 <b class="mono">control.html</b>，不并入后台。进入须选择身份：管理员、班主任与语数英物化生科任老师；'
+    +   '班主任与科任老师仅可通过老师入口二维码扫码进入。本面板设置「班级事务」栏的管理员入口与老师入口二维码。'
+    + '</div>'
+    + '<section class="panel" style="margin-bottom:16px">'
+    +   '<div class="panel-head"><h3 style="margin:0;font-size:.95rem">① 班级事务栏入口（仅管理员可见）</h3></div>'
+    +   '<div style="padding:0 14px 14px">'
+    +     '<div class="field"><label><input type="checkbox" id="ctlEntryOn" style="width:auto;margin-right:6px"> 在「班级事务」栏显示管理员入口</label></div>'
+    +     '<div class="field"><label for="ctlEntryUrl">跳转页面地址</label>'
+    +       '<input id="ctlEntryUrl" maxlength="300" placeholder="./control.html">'
+    +       '<p class="hint">站内相对路径（./ 或 / 开头）或 https 链接，长度不超过 300。</p></div>'
+    +     '<div class="msg" id="ctlEntryMsg"></div>'
+    +     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'
+    +       '<button class="btn btn-sm" id="ctlEntrySave">保存入口设置</button>'
+    +       '<button class="btn btn-sm btn-ghost" id="ctlEntryOpen">打开控制页</button>'
+    +     '</div>'
+    +   '</div>'
+    + '</section>'
+    + '<section class="panel">'
+    +   '<div class="panel-head"><h3 style="margin:0;font-size:.95rem">② 老师入口二维码</h3>'
+    +     '<span style="flex:1"></span>'
+    +     '<button class="btn btn-sm btn-secondary" id="ctlRefresh">' + svg('refresh', 14) + '刷新</button>'
+    +   '</div>'
+    +   '<div id="ctlQrBox" class="muted" style="font-size:.82rem;padding:0 14px 14px">读取中…</div>'
+    + '</section>';
+  $('ctlEntrySave').onclick = ctlpSaveEntry;
+  $('ctlRefresh').onclick = function(){ ctlpLoad(); toast('已刷新', 'ok'); };
+  $('ctlEntryOpen').onclick = function(){
+    var url = ($('ctlEntryUrl') && String($('ctlEntryUrl').value || '').trim()) || './control.html';
+    window.open(url, '_blank');
+  };
+  ctlpLoad();
+}
+
+function ctlpTeacherUrl(key){
+  return location.origin + location.pathname.replace(/[^/]*$/, '') + 'control.html?key=' + encodeURIComponent(key || '');
+}
+
+function ctlpLoad(){
+  var box = $('ctlQrBox');
+  if(!box) return;
+  api('/control?action=config').then(function(j){
+    CTLP.cfg = j || {};
+    var entry = (j && j.entry) || { enabled: true, url: './control.html' };
+    var on = $('ctlEntryOn'), url = $('ctlEntryUrl');
+    if(on) on.checked = entry.enabled !== false;
+    if(url) url.value = entry.url || './control.html';
+    ctlpPaintQr(String((j && j.teacherKey) || ''));
+  }).catch(function(e){
+    box.innerHTML = '<div class="alert danger" style="margin:0">加载失败：' + esc(e.message) + '</div>';
+  });
+}
+
+function ctlpPaintQr(key){
+  var box = $('ctlQrBox');
+  if(!box) return;
+  if(!key){
+    box.innerHTML = '<div class="alert warn" style="margin:0">暂未生成老师凭证，请点击「刷新」重试。</div>';
+    return;
+  }
+  var url = ctlpTeacherUrl(key);
+  var data = '';
+  try { data = bdQrCanvas(url, 520).toDataURL('image/png'); } catch (e) { data = ''; }
+  box.innerHTML =
+    '<div style="text-align:center">'
+    + (data ? '<img src="' + data + '" alt="老师入口二维码" style="width:min(70vw,260px);height:auto;border-radius:12px;border:1px solid var(--border)">' : '')
+    + '<p class="mono muted" style="font-size:.7rem;word-break:break-all;margin:10px 0 0">' + esc(url) + '</p>'
+    + '</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">'
+    +   '<button class="btn btn-sm btn-secondary" id="ctlpCopy">复制二维码链接</button>'
+    +   (data ? '<button class="btn btn-sm btn-secondary" id="ctlpDown">保存二维码</button>' : '')
+    +   '<button class="btn btn-sm btn-ghost" id="ctlpRotate">重置二维码</button>'
+    + '</div>'
+    + '<p class="hint" style="margin:8px 0 0">班主任与科任老师扫描二维码进入控制页；重置后原二维码立即失效，需重新分享新的二维码。</p>';
+  var cbtn = $('ctlpCopy');
+  if(cbtn) cbtn.onclick = function(){
+    var done = function(ok){ toast(ok ? '二维码链接已复制' : '复制失败，请手动复制', ok ? 'ok' : 'err'); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){ done(true); }).catch(function(){ done(false); });
+    } else {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        done(document.execCommand('copy'));
+        ta.remove();
+      } catch (e) { done(false); }
+    }
+  };
+  var dbtn = $('ctlpDown');
+  if(dbtn) dbtn.onclick = function(){
+    if(!data) return;
+    var a = document.createElement('a');
+    a.href = data; a.download = '老师入口二维码.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  var rbtn = $('ctlpRotate');
+  if(rbtn) rbtn.onclick = ctlpRotate;
+}
+
+function ctlpSaveEntry(){
+  var msg = $('ctlEntryMsg');
+  if(msg){ msg.className = 'msg'; msg.textContent = ''; }
+  var on = $('ctlEntryOn') ? !!$('ctlEntryOn').checked : true;
+  var url = $('ctlEntryUrl') ? String($('ctlEntryUrl').value || '').trim() : '';
+  if(!url){ if(msg){ msg.className = 'msg err show'; msg.textContent = '请填写跳转页面地址'; } return; }
+  api('/control?action=config', { method: 'POST', body: { enabled: on, url: url } }).then(function(j){
+    if(j && j.entry) CTLP.cfg = Object.assign(CTLP.cfg || {}, { entry: j.entry });
+    if(msg){ msg.className = 'msg ok show'; msg.textContent = '已保存入口设置'; }
+    toast('入口设置已保存', 'ok');
+  }).catch(function(e){
+    if(msg){ msg.className = 'msg err show'; msg.textContent = e.message || '保存失败'; }
+  });
+}
+
+function ctlpRotate(){
+  confirmBox({
+    title: '重置老师入口二维码',
+    html: '确定重置老师入口二维码吗？',
+    detail: '重置后原二维码立即失效，班主任与科任老师需扫描新的二维码进入控制页。',
+    danger: true,
+    okText: '重置'
+  }).then(function(ok){
+    if(!ok) return;
+    api('/control?action=rotate-key', { method: 'POST', body: {} }).then(function(j){
+      CTLP.cfg = Object.assign(CTLP.cfg || {}, { teacherKey: (j && j.teacherKey) || '' });
+      ctlpPaintQr(String((j && j.teacherKey) || ''));
+      toast('二维码已重置', 'ok');
+    }).catch(function(e){
+      toast('重置失败：' + e.message, 'err', 4000);
     });
   });
 }

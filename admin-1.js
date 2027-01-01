@@ -765,6 +765,8 @@ var PAGES = [
   { id:'commands',      label:'远程指令', icon:'bell',      group:'插件',  title:'远程指令（ClassIsland 插件：通知 / 自动化 / 文件）' },
   /* v4.23.1（站主）：班级岛整包快照同步（插件「同步」设置页 · M7） */
   { id:'islandsync',    label:'班级岛同步', icon:'refresh', group:'插件',  title:'班级岛同步（ClassIsland 整包快照）' },
+  /* v4.25.0（站主）：插件控制页（独立 control.html）的班级事务栏入口与老师二维码 */
+  { id:'controlpage',   label:'控制页入口', icon:'key',     group:'插件',  title:'控制页入口（独立页面入口与老师二维码）' },
   { id:'games',         label:'游戏数据', icon:'activity',  group:'内容',  title:'游戏数据（最高分 / 游玩时长 / 点歌券）' },
   { id:'logins',        label:'登录记录', icon:'activity',  group:'安全',  title:'登录记录' },
   { id:'online',        label:'在线时长', icon:'clock',     group:'安全',  title:'在线时长（单次 / 累计）' },
@@ -868,6 +870,7 @@ function go(page){
     games:         renderGames,
     commands:      renderCommands,
     islandsync:    renderIslandSync,
+    controlpage:   renderControlPage,
     logins:        renderLogins,
     online:        renderOnline,
     clocklog:      renderClockLog,

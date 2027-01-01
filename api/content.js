@@ -17,6 +17,7 @@
  * ============================================================ */
 
 import { getSql, jsonCol, systemUserId } from './_lib/db.js';
+import { getControlEntry } from './control.js';
 import {
   cors, handlePreflight, ok, fail, body, requireUser,
   audit, currentUser,
@@ -185,8 +186,13 @@ async function readContent(req, res) {
   const pack = await loadContentPack(sql);
   const items = pack.items;
   const latest = pack.latest;
+  /* v4.25.0：插件控制页入口设置（仅 enabled / url，不含老师凭证）。
+     前台只在管理员登录时渲染「班级事务」栏的入口卡片。 */
+  let controlEntry = { enabled: true, url: './control.html' };
+  try { controlEntry = await getControlEntry(); } catch (e) { /* 读不到时用默认值 */ }
+
   if (pack.empty) {
-    return ok(res, { items: {}, serverTime: Date.now(), empty: true });
+    return ok(res, { items: {}, serverTime: Date.now(), empty: true, controlEntry });
   }
 
   /* v3.7.0：非管理员请求不带后台专用键（见 ADMIN_ONLY_KEYS 注释）。
@@ -213,6 +219,7 @@ async function readContent(req, res) {
       count: 0,
       notModified: true,
       slim: !isAdmin,
+      controlEntry,
     });
   }
 
@@ -222,6 +229,7 @@ async function readContent(req, res) {
     since: since || null,
     count: Object.keys(items).length,
     slim: !isAdmin,
+    controlEntry,
   });
 }
 

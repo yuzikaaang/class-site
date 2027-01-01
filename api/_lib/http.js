@@ -53,8 +53,9 @@ export { getSql };
     列一直没建，/api/votes?action=public 直接 500 —— 这是第四次同类错误，
     纪律就是纪律：**改 DDL 清单的同一次提交里必须改这一行**。
     v4.23.0：新增 site_commands / site_command_receipts（插件远程指令），同步升到 4.23.0。
-    v4.23.1：新增 island_snapshot（班级岛整包快照同步），同步升到 4.23.1。 */
-const SCHEMA_VER = '4.23.1';
+    v4.23.1：新增 island_snapshot（班级岛整包快照同步），同步升到 4.23.1。
+    v4.25.0：新增 site_control（插件控制页入口设置与老师凭证）、site_notice_templates（通知模板），同步升到 4.25.0。 */
+const SCHEMA_VER = '4.25.0';
 let schemaReady = false;
 export async function ensureSchema(sql) {
   if (schemaReady) return;
@@ -449,6 +450,28 @@ export async function ensureSchema(sql) {
           )`;
         } catch (e) {
           console.warn('[schema] island_snapshot 建表失败：', e && e.message);
+        }
+
+        /* ===== v4.25.0（站主）：插件控制页 =====
+           site_control            单行（id = 1）：{ teacherKey, entry:{ enabled, url } }
+           site_notice_templates   通知模板（name / payload / created_by / 时间）
+           与 /api/control 配套；升级路径与全量清单、schema.sql 三处同步。 */
+        try {
+          await s`create table if not exists site_control (
+            id          int         primary key default 1,
+            data        jsonb       not null default '{}'::jsonb,
+            updated_at  timestamptz not null default now()
+          )`;
+          await s`create table if not exists site_notice_templates (
+            id          text        primary key,
+            name        text        not null,
+            payload     jsonb       not null,
+            created_by  text        not null default '',
+            created_at  timestamptz not null default now(),
+            updated_at  timestamptz not null default now()
+          )`;
+        } catch (e) {
+          console.warn('[schema] site_control / site_notice_templates 建表失败：', e && e.message);
         }
 
         await s`
@@ -1037,6 +1060,25 @@ export async function ensureSchema(sql) {
       )
     `;
 
+    /* ===== v4.25.0（站主）：插件控制页（全新库全量清单） ===== */
+    await s`
+      create table if not exists site_control (
+        id          int         primary key default 1,
+        data        jsonb       not null default '{}'::jsonb,
+        updated_at  timestamptz not null default now()
+      )
+    `;
+    await s`
+      create table if not exists site_notice_templates (
+        id          text        primary key,
+        name        text        not null,
+        payload     jsonb       not null,
+        created_by  text        not null default '',
+        created_at  timestamptz not null default now(),
+        updated_at  timestamptz not null default now()
+      )
+    `;
+
     /* 全量跑完 → 盖章。下一条请求起走「版本一致直接返回」的捷径。
        用 || 合并而不是整行覆盖：site_settings 里还存着 register_open /
        register_review 等后台开关（见 db.js 的 setSiteSetting），不能冲掉。 */
@@ -1055,7 +1097,9 @@ export async function ensureSchema(sql) {
 }
 
 /** 允许的请求头 / 方法 */
-const ALLOW_HEADERS = 'Content-Type, Authorization';
+/* v4.25.0：控制页老师凭证与身份头（X-Control-Key 等）必须进预检放行列表，
+   否则浏览器跨域发通知会在 OPTIONS 阶段被拦。 */
+const ALLOW_HEADERS = 'Content-Type, Authorization, X-Control-Key, X-Control-Role, X-Control-Subject, X-Control-Name';
 const ALLOW_METHODS = 'GET, POST, PUT, DELETE, OPTIONS';
 
 /**

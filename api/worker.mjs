@@ -38,6 +38,7 @@ import voicehubHandler from './voicehub.js';
 import musicHandler from './music.js';
 import commandsHandler from './commands.js';
 import snapshotHandler from './snapshot.js';
+import controlHandler from './control.js';
 import { cors } from './_lib/http.js';
 
 /* 后端代码版本号（v3.2.1 新增）。
@@ -48,7 +49,7 @@ import { cors } from './_lib/http.js';
    于是回查永远对不上提交号、每次都红了 120 秒后判失败：job 红，线上其实是新的。
    所以加一个**由代码本身带出去**的版本号：只要线上换了代码，它就会变。
    纪律：每轮发布与前台 SITE_VERSION 同步（测试里有断言锁死两者相等）。 */
-const API_VER = '4.24.0';
+const API_VER = '4.25.0';
 
 /** 把 Workers 的 Request 适配成业务代码熟悉的形状 */
 async function adaptRequest(request, env) {
@@ -242,6 +243,11 @@ export default {
            管理端新建 / 撤销 / 列表。表 site_commands / site_command_receipts。 */
         case 'commands':
           await commandsHandler(req, res);
+          break;
+        /* v4.25.0（站主）：插件控制页接口（独立 control.html 的身份门、老师二维码凭证、
+           通知模板入库、控制页入口设置）。表 site_control / site_notice_templates。 */
+        case 'control':
+          await controlHandler(req, res);
           break;
         default:
           /* 404 也要回 CORS 头，否则跨域下浏览器会把响应整个拦掉，
