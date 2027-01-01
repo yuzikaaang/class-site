@@ -5372,9 +5372,10 @@ console.log('\n【47】第三十六轮·心跳简化 + 学习卡片隐藏 + 重�
     /id:'cards',/.test(adm47) && /function renderCards\(\)/.test(adm47));
   /* v2.7.1 起内容组 10 项（合并后的 9 项 + 成绩分析）；v3.5.6 再加「投票管理」= 11；
      v3.15 信息分享 = 12；v4.10.6 考试同步 = 14（v3.8.7 班级岛也在这一组）；
-     v4.18.6 删「重要日期 / 点歌管理 / 信息分享」三个面板 → 11 项 */
-  t('★内容组导航项为 11 项（v4.18.6 精简三面板后）',
-    (adm47.match(/group:'内容'/g) || []).length === 11,
+     v4.18.6 删「重要日期 / 点歌管理 / 信息分享」三个面板 → 11 项；
+     v4.25.2 加「课表时间表」→ 12 项 */
+  t('★内容组导航项为 12 项（v4.18.6 精简三面板后，v4.25.2 加课表时间表）',
+    (adm47.match(/group:'内容'/g) || []).length === 12,
     '实际 ' + (adm47.match(/group:'内容'/g) || []).length + ' 项');
   t('★v3.15.2 成员导出按字段元数据出列（新增字段自动带上）',
     /function memberExportCols\(meta\)/.test(adm47) && /function memberCell\(m, f\)/.test(adm47)
@@ -15213,10 +15214,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.20.0 版本记录仍在',
       /version: '4\.20\.0'/.test(adm3)
       && /全站精致化/.test(adm3));
-    t('★v4.20.0 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(clock));
+    t('★v4.20.0 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(clock));
     /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
     t('★v4.20.0 主站精致化层齐全',
       /v4\.20\.0 精致化层/.test(idx)
@@ -15270,10 +15271,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 四处版本号已升到 4.21.1：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.0 版本记录仍在',
       /version: '4\.21\.0'/.test(adm3) && /分片上传/.test(adm3));
-    t('★v4.21.0 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.0 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 后端：分片键 / 三个动作 / 仅管理员 / 流式下载 / 老上限保留 */
     t('★v4.21.0 后端分片上传动作齐全且仅管理员',
@@ -15342,10 +15343,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.2：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.1 版本记录仍在',
       /version: '4\.21\.1'/.test(adm3) && /双栏卡片/.test(adm3));
-    t('★v4.21.1 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.1 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部其他作业双栏 */
     t('★v4.21.1 底部其他作业双栏 grid',
@@ -15385,10 +15386,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.3：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.2 版本记录仍在',
       /version: '4\.21\.2'/.test(adm3) && /右边界|对齐/.test(adm3));
-    t('★v4.21.2 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.2 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部右留白与 .bhw-grid 一致，列距 12px，窄屏收回 16px */
     t('★v4.21.2 底部右留白与两栏网格一致',
@@ -15425,10 +15426,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     /* 版本已升到 4.21.4：4.21.3 的历史记录仍在，缓存参数随当前版本走 */
-    t('★v4.21.3 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.3 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：安静阈值 50dB */
     t('★v4.21.3 安静阈值 50dB',
@@ -15470,15 +15471,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.1'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.1'/.test(adm)
-      && /const SITE_VER = '4\.25\.1'/.test(sw)
-      && /const API_VER = '4\.25\.1'/.test(wk)
-      && ver.v === '4.25.1');
+      /var SITE_VERSION = '4\.25\.2'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.2'/.test(adm)
+      && /const SITE_VER = '4\.25\.2'/.test(sw)
+      && /const API_VER = '4\.25\.2'/.test(wk)
+      && ver.v === '4.25.2');
     t('★v4.21.4 缓存参数随当前版本覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：编辑态重绘按 where 分回两栏，不再全塞左栏 */
     t('★v4.21.4 applyCards 按上一版栏位分回两栏',
@@ -15528,15 +15529,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.1'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.1'/.test(adm)
-      && /const SITE_VER = '4\.25\.1'/.test(sw)
-      && /const API_VER = '4\.25\.1'/.test(wk)
-      && ver.v === '4.25.1');
-    t('★v4.21.5 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.2'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.2'/.test(adm)
+      && /const SITE_VER = '4\.25\.2'/.test(sw)
+      && /const API_VER = '4\.25\.2'/.test(wk)
+      && ver.v === '4.25.2');
+    t('★v4.21.5 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：期末考试重要日期，区间 1/26—1/27，带 scope */
     t('★v4.21.5 期末考试重要日期与区间',
@@ -15618,10 +15619,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.21.7 版本记录保留，当前版本随发布升级（version.json）',
       ver.v === CUR_VER && ver.items.length >= 4
       && /version: '4\.21\.7'/.test(adm3) && /作业导出固定A4/.test(adm3));
-    t('★v4.21.7 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.7 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：作业卡强制 A4 + 自适应排版（单栏 → 双栏 → 压间距 → 缩字号） */
     t('★v4.21.7 作业卡强制固定 A4 纸张',
@@ -15694,15 +15695,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.1'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.1'/.test(adm)
-      && /const SITE_VER = '4\.25\.1'/.test(sw)
-      && /const API_VER = '4\.25\.1'/.test(wk)
-      && ver.v === '4.25.1' && /插件|控制页|通知|模板/.test(ver.title));
-    t('★v4.21.8 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.2'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.2'/.test(adm)
+      && /const SITE_VER = '4\.25\.2'/.test(sw)
+      && /const API_VER = '4\.25\.2'/.test(wk)
+      && ver.v === '4.25.2' && /插件|控制页|通知|模板/.test(ver.title));
+    t('★v4.21.8 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：周五归入周末作业，周作业周一 ~ 周四 */
     t('★v4.21.8 周五起归周末作业（ensurePeriod）',
@@ -15765,15 +15766,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.22.0 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.1'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.1'/.test(adm)
-      && /const SITE_VER = '4\.25\.1'/.test(sw)
-      && /const API_VER = '4\.25\.1'/.test(wk)
-      && ver.v === '4.25.1' && /插件|控制页|通知|模板/.test(ver.title));
-    t('★v4.22.0 缓存参数 v=4251 覆盖主站/后台/时钟',
-      (idx.match(/v=4251/g) || []).length >= 6
-      && (adm.match(/v=4251/g) || []).length >= 4
-      && /v=4251/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.2'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.2'/.test(adm)
+      && /const SITE_VER = '4\.25\.2'/.test(sw)
+      && /const API_VER = '4\.25\.2'/.test(wk)
+      && ver.v === '4.25.2' && /插件|控制页|通知|模板/.test(ver.title));
+    t('★v4.22.0 缓存参数 v=4252 覆盖主站/后台/时钟',
+      (idx.match(/v=4252/g) || []).length >= 6
+      && (adm.match(/v=4252/g) || []).length >= 4
+      && /v=4252/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     t('★v4.22.0 页头建站天数徽章与响应式样式就位',
       /<div class="site-age" id="siteAge"/.test(idx)
@@ -15849,7 +15850,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.1'/.test(adm3) && /分栏/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.1';
+          && ver.v === '4.25.2';
       })());
   }
 
@@ -15883,7 +15884,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return a > 0 && /预览/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.1';
+          && ver.v === '4.25.2';
       })());
   }
 
@@ -15919,7 +15920,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /预览/.test(block)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.1';
+          && ver.v === '4.25.2';
       })());
   }
 
@@ -15975,7 +15976,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.2'/.test(adm3) && /预览/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.1';
+          && ver.v === '4.25.2';
       })());
   }
 
@@ -16022,7 +16023,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /作业/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.1';
+          && ver.v === '4.25.2';
       })());
   }
 
@@ -16062,7 +16063,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /名称/.test(blk) && /日期/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.1';
+          && ver.v === '4.25.2';
       })());
   }
 
@@ -16187,7 +16188,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       const fUrl = 'https://api.classsite.dpdns.org/api/files?code=ABCDEF&id=1';
       const cF = await call('/api/commands', {
         method: 'POST', token: adminToken,
-        body: { kind: 'file', payload: { noticeTitle: '课堂讲义', files: [{ url: fUrl, fileName: '../../evil\\x.pdf', size: 2048, sha256: 'a'.repeat(64) }] } },
+        body: { kind: 'file', payload: { content: '课堂讲义已发', files: [{ url: fUrl, fileName: '../../evil\\x.pdf', size: 2048, sha256: 'a'.repeat(64) }] } },
       });
       const fid = (cF.body && cF.body.command && cF.body.command.id) || '';
       t('v4.23.1 新建文件指令成功且文件名已净化（去路径）',
@@ -17225,10 +17226,14 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       const fUrl2 = 'https://api.classsite.dpdns.org/api/files?code=ABCDEF&id=2';
       const fileCmd = await call('/api/commands', {
         method: 'POST', headers: headHdr,
-        body: { kind: 'file', payload: { noticeTitle: '收到 2 个文件', files: [
-          { url: fUrl1, fileName: '值日表.png', size: 204800 },
-          { url: fUrl2, fileName: '课件.pdf', size: 102400 },
-        ] } },
+        body: { kind: 'file', payload: {
+          content: '请查收今天下发的值日表与课件',
+          type: 'notice', voice: 'both',
+          files: [
+            { url: fUrl1, fileName: '值日表.png', size: 204800 },
+            { url: fUrl2, fileName: '课件.pdf', size: 102400 },
+          ],
+        } },
       });
       t('v4.25.1 老师身份一次下发多个文件成功',
         fileCmd.status === 200 && fileCmd.body.command.kind === 'file'
@@ -17236,6 +17241,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         && fileCmd.body.command.payload.files[1].fileName === '课件.pdf'
         && fileCmd.body.command.createdBy === '班主任·张三',
         '实际 ' + fileCmd.status + ' ' + JSON.stringify(fileCmd.body).slice(0, 200));
+      t('v4.25.2 文件下发与通知同格式：标题自动生成、正文与朗读随文件一起',
+        fileCmd.status === 200
+        && fileCmd.body.command.payload.title === '【班主任·张三】发来一条【即时】消息'
+        && fileCmd.body.command.payload.noticeTitle === '【班主任·张三】发来一条【即时】消息'
+        && fileCmd.body.command.payload.content === '请查收今天下发的值日表与课件'
+        && fileCmd.body.command.payload.type === 'notice'
+        && fileCmd.body.command.payload.voice === 'both'
+        && fileCmd.body.command.payload.speakText === '【班主任·张三】发来一条【即时】消息，请查收今天下发的值日表与课件',
+        '实际 ' + JSON.stringify(fileCmd.body && fileCmd.body.command && fileCmd.body.command.payload).slice(0, 260));
       const actCmd = await call('/api/commands', {
         method: 'POST', headers: headHdr,
         body: { kind: 'action', payload: { uriSuffix: 'morning-mode', label: '开启早读模式' } },
@@ -17274,6 +17288,255 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       if (__hadTok) env.COMMANDS_READ_TOKEN = oldTok2; else delete env.COMMANDS_READ_TOKEN;
       env.COMMANDS_HMAC_KEY = oldKey2;
     }
+  }
+
+  /* ===== v4.25.2 —— 控制页标签导航 / 上传动画 / 文件与通知同格式 / 课表与时间表 ===== */
+  {
+    const rd = (f) => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+    const controlHtml = rd('control.html');
+    const cmdJs = rd('api/commands.js');
+    const ttJs = rd('api/timetable.js');
+    const wkSrc = rd('api/worker.mjs');
+    const a1 = rd('admin-1.js');
+    const a3 = rd('admin-3.js');
+    const appSrc = rd('app.js');
+    const idxSrc = rd('index.html');
+
+    /* ---- 静态断言 ---- */
+    t('★v4.25.2 控制页顶部标签页：老师 4 个 / 管理员 7 个，切换不重载',
+      /\.tabs\{/.test(controlHtml) && /\.tab\.on::after\{/.test(controlHtml)
+      && /function consoleTabs\(\)/.test(controlHtml) && /function ctlTab\(id\)/.test(controlHtml)
+      && /id:'notice', t:'发送通知'/.test(controlHtml) && /id:'file', t:'文件下发'/.test(controlHtml)
+      && /id:'action', t:'自动化动作'/.test(controlHtml) && /id:'cmds', t:'最近指令'/.test(controlHtml)
+      && /id:'qr', t:'老师二维码'/.test(controlHtml) && /id:'actions', t:'动作清单'/.test(controlHtml)
+      && /id:'entry', t:'入口设置'/.test(controlHtml)
+      && /S\.role === 'admin'\)\{[\s\S]{0,120}arr\.push/.test(controlHtml));
+    t('★v4.25.2 控制页上传动画：进度条 / 旋转 / 耐心等待 / XHR 进度回调',
+      /\.prog\{/.test(controlHtml) && /@keyframes ctlspin/.test(controlHtml)
+      && /xhr\.upload\.onprogress/.test(controlHtml) && /请耐心等待/.test(controlHtml)
+      && /不要关闭或离开本页/.test(controlHtml) && /class="upbar"/.test(controlHtml)
+      && /function setFileProgress/.test(controlHtml) && /function setUpTip/.test(controlHtml));
+    t('★v4.25.2 控制页文件下发与通知同格式：正文 / 类型 / 语音 / 自动标题',
+      /id="fileContent"/.test(controlHtml) && /id="fileType"/.test(controlHtml)
+      && /id="fileVoice"/.test(controlHtml) && /id="fileTitlePreview"/.test(controlHtml)
+      && !/id="fileTitle"/.test(controlHtml)
+      && /fileForm:\s*\{[^}]*content:''[^}]*voice:'both'/.test(controlHtml)
+      && /content: String\(F\.content \|\| ''\)/.test(controlHtml)
+      && /voice: F\.voice \|\| 'both'/.test(controlHtml)
+      && /弹窗并朗读（默认）/.test(controlHtml));
+    t('★v4.25.2 通知默认「弹窗并朗读」，发送后恢复默认',
+      /voice:'both'/.test(controlHtml) && /S\.form\.voice = 'both'/.test(controlHtml)
+      && /S\.form\.type = 'notice'/.test(controlHtml));
+    t('★v4.25.2 服务端 file 与 notice 同一套标题 / 朗读规则',
+      /kind === 'notice' \|\| kind === 'file'/.test(cmdJs)
+      && /if \(kind === 'file'\) np\.noticeTitle = title/.test(cmdJs)
+      && /文件下发正文不能为空/.test(cmdJs) && /文件下发正文最多 500 个字/.test(cmdJs)
+      && /composeSpeakText\(title, np\.content\)/.test(cmdJs));
+    t('★v4.25.2 /api/timetable 接口文件与 Worker 路由接线',
+      ttJs.length > 2000
+      && /getSiteSetting\(sql, 'timetable'/.test(ttJs) && /setSiteSetting\(sql, 'timetable'/.test(ttJs)
+      && /function todayOf\(/.test(ttJs) && /action === 'save'/.test(ttJs)
+      && /statusCode = 409|jsonRes\(res, 409/.test(ttJs)
+      && /MAX_PERIODS = 20/.test(ttJs) && /MAX_SUBJECTS = 30/.test(ttJs)
+      && /frame|import timetableHandler from '\.\/timetable\.js'/.test(wkSrc)
+      && /case 'timetable':/.test(wkSrc));
+    t('★v4.25.2 后台「课表时间表」页面：入口注册 + 作息 / 科目 / 周课表 / 临时调整',
+      /id:'timetable'/.test(a1) && /label:'课表时间表'/.test(a1) && /timetable:\s*renderTimetable/.test(a1)
+      && /function renderTimetable/.test(a3) && /function paintTimetable/.test(a3)
+      && /function ttSave/.test(a3) && /function ttOvAdd/.test(a3) && /ttPeriodAdd/.test(a3)
+      && /ttSubAdd/.test(a3) && /ttCell\(/.test(a3)
+      && /周课表/.test(a3) && /作息时间表/.test(a3));
+    t('★v4.25.2 后台远程指令面板文件字段与通知同步（正文 / 类型 / 语音，无手填标题）',
+      /id="cmdFileContent"/.test(a3) && /id="cmdFileVoice"/.test(a3)
+      && !/id="cmdFileTitle"/.test(a3) && /cmdVal\('cmdFileContent'\)/.test(a3));
+    t('★v4.25.2 首页班级岛「课表」弹层：今日课表 / 本周课表 / 作息时间',
+      /d\.id = 'islTtMask'/.test(appSrc) && /function islTtOpen/.test(appSrc)
+      && /function islTtPaint/.test(appSrc) && /今日课表/.test(appSrc)
+      && /本周课表/.test(appSrc) && /作息时间/.test(appSrc)
+      && /api\('\/timetable'\)/.test(appSrc)
+      && /isl-tt-btn/.test(appSrc) && /isl-tt-btn\{/.test(idxSrc)
+      && /\.tt-week\{/.test(idxSrc) && /\.tt-seg\{/.test(idxSrc));
+
+    /* ---- 行为：课表与时间表接口 ---- */
+    const d8 = new Date(Date.now() + 8 * 3600000);
+    const p2 = (n) => String(n).padStart(2, '0');
+    const todayStr = d8.getUTCFullYear() + '-' + p2(d8.getUTCMonth() + 1) + '-' + p2(d8.getUTCDate());
+    const todayDow = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d8.getUTCDay()];
+
+    const ttGet0 = await call('/api/timetable');
+    t('v4.25.2 初始课表：GET 公开可读，结构完整（空课表）',
+      ttGet0.status === 200 && ttGet0.body.ok === true
+      && Array.isArray(ttGet0.body.timetable.periods) && Array.isArray(ttGet0.body.timetable.subjects)
+      && ttGet0.body.today && Array.isArray(ttGet0.body.today.cells)
+      && ttGet0.body.today.date === todayStr && ttGet0.body.today.dow === todayDow,
+      '实际 ' + ttGet0.status + ' ' + JSON.stringify(ttGet0.body).slice(0, 200));
+
+    const ttNoAuth = await call('/api/timetable?action=save', {
+      method: 'POST', body: { rev: 0, timetable: {} },
+    });
+    t('v4.25.2 保存课表需要管理员登录（未带令牌 401）', ttNoAuth.status === 401);
+
+    const ttBadTime = await call('/api/timetable?action=save', {
+      method: 'POST', token: adminToken,
+      body: { rev: 0, timetable: { periods: [{ name: '早读', start: '07:50', end: '07:20' }] } },
+    });
+    const ttBadFmt = await call('/api/timetable?action=save', {
+      method: 'POST', token: adminToken,
+      body: { rev: 0, timetable: { periods: [{ name: '早读', start: '7:20', end: '07:50' }] } },
+    });
+    t('v4.25.2 节次时间校验：结束早于开始 / 非 HH:MM 均 400',
+      ttBadTime.status === 400 && ttBadFmt.status === 400);
+
+    const manyPeriods = [];
+    for (let i = 0; i < 21; i++) manyPeriods.push({ name: '第' + (i + 1) + '节', start: '08:00', end: '08:45' });
+    const ttTooMany = await call('/api/timetable?action=save', {
+      method: 'POST', token: adminToken,
+      body: { rev: 0, timetable: { periods: manyPeriods } },
+    });
+    t('v4.25.2 节次最多 20 个（21 个 400）', ttTooMany.status === 400);
+
+    const saveBody = {
+      rev: ttGet0.body.timetable.rev,
+      timetable: {
+        periods: [
+          { name: '早读', start: '07:20', end: '07:50' },
+          { name: '第一节', start: '08:00', end: '08:45' },
+          { name: '第二节', start: '08:55', end: '09:40' },
+        ],
+        subjects: [
+          { name: '语文', short: '语', color: '#2563eb' },
+          { name: '数学' },
+          { name: '英语', short: '英', color: 'bad-color' },
+        ],
+        days: {
+          mon: [0, 1, 2], tue: [2, 1, 0], wed: [1, 99], thu: [], fri: [0, null, 2], sat: [0, 0, 0], sun: [2, 2, 2],
+        },
+        overrides: [
+          { date: todayStr, period: 2, subject: 2 },
+          { date: '2027-01-09', period: 99, subject: 0 },
+          { date: todayStr, period: 2, subject: 0 },
+        ],
+      },
+    };
+    const ttSave1 = await call('/api/timetable?action=save', { method: 'POST', token: adminToken, body: saveBody });
+    const tt1 = (ttSave1.body && ttSave1.body.timetable) || {};
+    t('v4.25.2 管理员保存课表成功，rev 递增、更新时间写入',
+      ttSave1.status === 200 && tt1.rev === 1 && !!tt1.updatedAt
+      && tt1.periods.length === 3 && tt1.subjects.length === 3,
+      '实际 ' + ttSave1.status + ' ' + JSON.stringify(ttSave1.body).slice(0, 200));
+    t('v4.25.2 科目缺省简称取首字、非法颜色回落默认色',
+      tt1.subjects[1].short === '数' && tt1.subjects[2].color === '#b45309'
+      && tt1.subjects[0].color === '#2563eb');
+    t('v4.25.2 周课表按节次补齐：短行补 null、越界下标置空、七天齐全',
+      tt1.days.wed.length === 3 && tt1.days.wed[1] === null && tt1.days.wed[2] === null
+      && tt1.days.thu.length === 3 && tt1.days.thu[0] === null
+      && ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].every((k) => Array.isArray(tt1.days[k]) && tt1.days[k].length === 3)
+      && tt1.days.mon[2] === 2 && tt1.days.fri[2] === 2);
+    t('v4.25.2 临时调整：同一天同一节后者覆盖、越界节次丢弃',
+      tt1.overrides.length === 1 && tt1.overrides[0].date === todayStr
+      && tt1.overrides[0].period === 2 && tt1.overrides[0].subject === 0,
+      JSON.stringify(tt1.overrides));
+
+    const ttGet1 = await call('/api/timetable');
+    const td1 = (ttGet1.body && ttGet1.body.today) || {};
+    const cell2 = (td1.cells || [])[1] || {};
+    t('v4.25.2 今日课表 today 按东八区算好，并叠加当天临时调整',
+      ttGet1.status === 200 && td1.date === todayStr && td1.dow === todayDow
+      && td1.cells.length === 3 && cell2.overridden === true
+      && cell2.subject && cell2.subject.name === '语文'
+      && cell2.name === '第一节' && cell2.start === '08:00' && cell2.end === '08:45',
+      JSON.stringify(td1).slice(0, 260));
+
+    const ttStale = await call('/api/timetable?action=save', {
+      method: 'POST', token: adminToken,
+      body: { rev: 0, timetable: saveBody.timetable },
+    });
+    t('v4.25.2 版本冲突：旧 rev 保存返回 409 并带最新课表',
+      ttStale.status === 409 && ttStale.body && ttStale.body.timetable && ttStale.body.timetable.rev === 1);
+
+    /* 保存一份自己的课表：把今天的第二节临时改为英语（下标 2），验证 today 反映 */
+    const saveBody2 = {
+      rev: tt1.rev,
+      timetable: {
+        periods: saveBody.timetable.periods,
+        subjects: saveBody.timetable.subjects,
+        days: saveBody.timetable.days,
+        overrides: [{ date: todayStr, period: 2, subject: 2 }],
+      },
+    };
+    const ttSave2 = await call('/api/timetable?action=save', { method: 'POST', token: adminToken, body: saveBody2 });
+    const ttGet2 = await call('/api/timetable');
+    const c2 = (ttGet2.body.today.cells || [])[1] || {};
+    t('v4.25.2 再次保存 rev 递增为 2，今日第二节调整为英语',
+      ttSave2.status === 200 && ttSave2.body.timetable.rev === 2
+      && c2.subject && c2.subject.name === '英语' && c2.subject.short === '英'
+      && c2.overridden === true);
+
+    /* ---- 行为：文件下发与通知同格式（标题 / 朗读 / 校验） ---- */
+    const hHead = { 'x-control-role': 'headteacher', 'x-control-name': encodeURIComponent('张三') };
+    const fUrlA = 'https://api.classsite.dpdns.org/api/files?code=ABCDEF&id=11';
+    const fNoContent = await call('/api/commands', {
+      method: 'POST', headers: hHead,
+      body: { kind: 'file', payload: { files: [{ url: fUrlA, fileName: 'a.pdf', size: 100 }] } },
+    });
+    const fBlank = await call('/api/commands', {
+      method: 'POST', headers: hHead,
+      body: { kind: 'file', payload: { content: '   ', files: [{ url: fUrlA, fileName: 'a.pdf', size: 100 }] } },
+    });
+    const fLong = await call('/api/commands', {
+      method: 'POST', headers: hHead,
+      body: { kind: 'file', payload: { content: '字'.repeat(501), files: [{ url: fUrlA, fileName: 'a.pdf', size: 100 }] } },
+    });
+    const fBadVoice = await call('/api/commands', {
+      method: 'POST', headers: hHead,
+      body: { kind: 'file', payload: { content: '看文件', voice: 'loud', files: [{ url: fUrlA, fileName: 'a.pdf', size: 100 }] } },
+    });
+    t('v4.25.2 文件下发正文必填（缺失 / 全空格 / 超 500 字 / 语音非法均 400）',
+      fNoContent.status === 400 && fBlank.status === 400 && fLong.status === 400 && fBadVoice.status === 400,
+      [fNoContent.status, fBlank.status, fLong.status, fBadVoice.status].join(','));
+
+    const fOk = await call('/api/commands', {
+      method: 'POST', headers: hHead,
+      body: { kind: 'file', payload: { content: '请查收数学卷子', voice: 'both',
+        files: [{ url: fUrlA, fileName: '数学卷子.pdf', size: 204800 }] } },
+    });
+    const fp = (fOk.body && fOk.body.command && fOk.body.command.payload) || {};
+    t('v4.25.2 文件下发默认弹窗并朗读：标题自动生成，朗读文字为标题加正文',
+      fOk.status === 200 && fp.title === '【班主任·张三】发来一条【即时】消息'
+      && fp.noticeTitle === fp.title && fp.content === '请查收数学卷子'
+      && fp.voice === 'both' && fp.type === 'notice'
+      && fp.speakText === '【班主任·张三】发来一条【即时】消息，请查收数学卷子'
+      && !fp.sender,
+      JSON.stringify(fp).slice(0, 260));
+
+    const fNone = await call('/api/commands', {
+      method: 'POST', headers: hHead,
+      body: { kind: 'file', payload: { content: '只弹窗', voice: 'none',
+        files: [{ url: fUrlA, fileName: 'b.pdf', size: 100 }] } },
+    });
+    t('v4.25.2 文件下发 voice=none 不写朗读文字',
+      fNone.status === 200 && !fNone.body.command.payload.speakText
+      && fNone.body.command.payload.title === '【班主任·张三】发来一条【即时】消息');
+
+    const iso8t = (ms) => new Date(ms + 8 * 3600000).toISOString().slice(0, 19) + '+08:00';
+    const fSched = await call('/api/commands', {
+      method: 'POST', headers: hHead,
+      body: { kind: 'file', payload: { content: '明天交', voice: 'speech',
+        files: [{ url: fUrlA, fileName: 'c.pdf', size: 100 }] }, executeAt: iso8t(Date.now() + 10 * 60000) },
+    });
+    t('v4.25.2 定时文件下发标题为【定时】，朗读含标题与正文',
+      fSched.status === 200
+      && fSched.body.command.payload.title === '【班主任·张三】发来一条【定时】消息'
+      && fSched.body.command.payload.speakText === '【班主任·张三】发来一条【定时】消息，明天交');
+
+    /* ---- 清理：课表恢复为空，避免影响其它用例 ---- */
+    const ttClear = await call('/api/timetable?action=save', {
+      method: 'POST', token: adminToken,
+      body: { rev: ttSave2.body.timetable.rev, timetable: { periods: [], subjects: [], days: {}, overrides: [] } },
+    });
+    t('v4.25.2 清理：课表可保存为空（rev 继续递增）',
+      ttClear.status === 200 && ttClear.body.timetable.rev === 3
+      && ttClear.body.timetable.periods.length === 0);
   }
 
   /* ===== 全量语法自检 =====

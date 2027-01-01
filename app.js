@@ -10766,6 +10766,138 @@ function islWxClose(){
   document.body.style.overflow = '';
 }
 function islWxBackdrop(e){ if(e.target === e.currentTarget) islWxClose(); }
+
+/* ============================================================================
+ * v4.25.2（站主）：班级岛「课表」弹层 —— 今日课表 / 本周课表 / 作息时间
+ * 数据：GET /api/timetable（服务端已按东八区算好 today，含临时调整）
+ * 入口：班级岛横幅标签旁的「课表」小按钮（不额外占高度）
+ * ========================================================================== */
+var TT_DATA = null;
+var TT_VIEW = 'today';
+var TT_DOW_N = { mon: '周一', tue: '周二', wed: '周三', thu: '周四', fri: '周五', sat: '周六', sun: '周日' };
+var TT_DOW_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+function islTtEnsure(){
+  if(document.getElementById('islTtMask')) return;
+  var d = document.createElement('div');
+  d.className = 'isl-wx-mask';
+  d.id = 'islTtMask';
+  d.onclick = islTtBackdrop;
+  d.innerHTML = '<div class="isl-wx-box">'
+    + '<div class="isl-wx-head">'
+    +   '<div><b id="islTtTitle">课程表</b><span class="isl-wx-sub" id="islTtSub"></span></div>'
+    +   '<button class="isl-wx-close" onclick="islTtClose()" aria-label="关闭">✕</button>'
+    + '</div>'
+    + '<div class="isl-wx-body" id="islTtBody"></div>'
+    + '</div>';
+  document.body.appendChild(d);
+}
+function islTtOpen(){
+  islTtEnsure();
+  var m = document.getElementById('islTtMask');
+  if(!m) return;
+  m.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  if(TT_DATA){ islTtPaint(); return; }
+  var body = document.getElementById('islTtBody');
+  if(body) body.innerHTML = '<div class="isl-wx-load">正在读取课表…</div>';
+  api('/timetable').then(function(j){
+    TT_DATA = (j && j.timetable) ? j : { timetable: { periods: [], subjects: [], days: {}, overrides: [] }, today: { date: '', dow: '', cells: [] } };
+    islTtPaint();
+  }).catch(function(){
+    var b = document.getElementById('islTtBody');
+    if(b) b.innerHTML = '<div class="isl-tt-empty">课表读取失败，请检查网络后重试</div>';
+  });
+}
+function islTtClose(){
+  var m = document.getElementById('islTtMask');
+  if(!m) return;
+  m.classList.remove('show');
+  document.body.style.overflow = '';
+}
+function islTtBackdrop(e){ if(e.target === e.currentTarget) islTtClose(); }
+function islTtView(v){
+  TT_VIEW = (v === 'week' || v === 'periods') ? v : 'today';
+  islTtPaint();
+}
+function islTtMin(t){
+  var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ''));
+  return m ? (Number(m[1]) * 60 + Number(m[2])) : -1;
+}
+function islTtPaint(){
+  if(!TT_DATA) return;
+  var body = document.getElementById('islTtBody');
+  if(!body) return;
+  var tt = TT_DATA.timetable || {};
+  var today = TT_DATA.today || {};
+  var periods = tt.periods || [];
+  var subs = tt.subjects || [];
+  var subEl = document.getElementById('islTtSub');
+  if(subEl){
+    var dn = TT_DOW_N[today.dow] || '';
+    subEl.textContent = periods.length ? ((today.date ? today.date + ' ' : '') + dn) : '';
+  }
+  if(!periods.length){
+    body.innerHTML = '<div class="isl-tt-empty">还没有设置课表<br>老师可在后台「课表时间表」里添加作息与周课表</div>';
+    return;
+  }
+  var h = '<div class="tt-seg">'
+    + '<button class="' + (TT_VIEW === 'today' ? 'on' : '') + '" onclick="islTtView(\'today\')">今日课表</button>'
+    + '<button class="' + (TT_VIEW === 'week' ? 'on' : '') + '" onclick="islTtView(\'week\')">本周课表</button>'
+    + '<button class="' + (TT_VIEW === 'periods' ? 'on' : '') + '" onclick="islTtView(\'periods\')">作息时间</button>'
+    + '</div>';
+
+  if(TT_VIEW === 'today'){
+    var cells = today.cells || [];
+    var now = new Date();
+    var mins = now.getHours() * 60 + now.getMinutes();
+    h += '<div class="tt-list">';
+    for(var i = 0; i < cells.length; i++){
+      var c = cells[i];
+      var s0 = islTtMin(c.start), e0 = islTtMin(c.end);
+      var cur = s0 >= 0 && e0 > s0 && mins >= s0 && mins < e0;
+      var sub = c.subject;
+      h += '<div class="tt-row' + (cur ? ' now' : '') + '">'
+        + '<span class="tt-k">' + c.period + '</span>'
+        + '<span class="tt-p">' + esc(c.name) + '<em>' + esc(c.start) + '–' + esc(c.end) + '</em></span>'
+        + (sub
+          ? '<span class="tt-s"><i style="background:' + attr(sub.color || '#b45309') + '"></i>' + esc(sub.name) + (c.overridden ? '<span class="tt-tag">调</span>' : '') + '</span>'
+          : '<span class="tt-s none">' + (c.overridden ? '空堂（调整）' : '空堂') + '</span>')
+        + '</div>';
+    }
+    h += '</div>';
+  } else if(TT_VIEW === 'week'){
+    h += '<div class="tt-weekwrap"><table class="tt-week"><thead><tr><th></th>';
+    for(var d = 0; d < TT_DOW_ORDER.length; d++){
+      var dk = TT_DOW_ORDER[d];
+      h += '<th class="' + (today.dow === dk ? 'on' : '') + '">' + TT_DOW_N[dk] + '</th>';
+    }
+    h += '</tr></thead><tbody>';
+    for(var pi = 0; pi < periods.length; pi++){
+      var p = periods[pi];
+      h += '<tr><td class="tt-h">' + esc(p.name || ('第' + (pi + 1) + '节')) + '<small>' + esc(p.start || '') + '</small></td>';
+      for(var dj = 0; dj < TT_DOW_ORDER.length; dj++){
+        var k2 = TT_DOW_ORDER[dj];
+        var row = (tt.days && tt.days[k2]) || [];
+        var si = row[pi];
+        var su = (typeof si === 'number' && subs[si]) ? subs[si] : null;
+        var cls = (today.dow === k2 ? 'on' : '') + (su ? '' : ' none');
+        h += '<td' + (cls ? ' class="' + cls + '"' : '') + (su ? ' title="' + attr(su.name) + '"' : '') + '>'
+          + (su ? esc(su.short || su.name) : '·') + '</td>';
+      }
+      h += '</tr>';
+    }
+    h += '</tbody></table></div>';
+  } else {
+    h += '<div class="tt-periods">';
+    for(var qi = 0; qi < periods.length; qi++){
+      var q = periods[qi];
+      h += '<div><b>' + (qi + 1) + '　' + esc(q.name) + '</b><span>' + esc(q.start) + '–' + esc(q.end) + '</span></div>';
+    }
+    h += '</div>';
+  }
+  body.innerHTML = h;
+}
 function islWxForce(){
   /* 站主反馈「有时候不显示温度」：碰到残缺数据或被写坏的缓存时，
      手动清掉再取一次，不用关掉弹层重开。 */
@@ -11376,7 +11508,9 @@ function islandBanner(){
       + (tomorrow ? '看今天' : '看明天') + '</button>'
     : '';
   var tagRow = function(tag){
-    return '<span class="tag-row"><span class="tag">' + tag + '</span>' + sw + '</span>';
+    /* v4.25.2：标签旁加「课表」小按钮，点开今日课表 / 本周课表 / 作息时间 */
+    return '<span class="tag-row"><span class="tag">' + tag + '</span>' + sw
+      + '<button type="button" class="isl-tt-btn" onclick="event.stopPropagation();islTtOpen()">课表</button></span>';
   };
 
   if(t.kind === 'holiday'){

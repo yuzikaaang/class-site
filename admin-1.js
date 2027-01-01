@@ -751,6 +751,8 @@ var PAGES = [
   { id:'boards',        label:'板块管理', icon:'layers',    group:'内容',  title:'板块管理（名称 / 排序 / 卡片简介 / 分享链接）' },
   /* v3.8.7（站主）：首页班级岛 + 课程表 */
   { id:'island',        label:'班级岛',   icon:'clock',     group:'内容',  title:'班级岛（今日事项横幅）' },
+  /* v4.25.2（站主）：结构化课表与作息时间表 */
+  { id:'timetable',     label:'课表时间表', icon:'calendar', group:'内容', title:'课表与时间表（周课表 / 作息 / 临时调整）' },
   /* v4.10.8（站主）：接考试看板 —— 只读同步，挑哪几场进大屏作业看板 */
   { id:'exams',         label:'考试同步', icon:'calendar',  group:'内容',  title:'考试同步（考试看板 · 只读同步与挑选）' },
   { id:'homeworks',     label:'作业管理', icon:'file',      group:'内容',  title:'作业管理' },
@@ -858,6 +860,7 @@ function go(page){
     classcontent:  renderClassContent,
     boards:        renderBoards,
     island:        renderIsland,
+    timetable:     renderTimetable,
     exams:         renderExams,
     homeworks:     renderHomeworks,
     dj:            renderDj,

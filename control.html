@@ -124,6 +124,24 @@ details.more[open] summary{margin-bottom:8px}
 .preview-box audio{width:100%}
 .preview-box pre{white-space:pre-wrap;word-break:break-word;font-size:13px;background:#faf7f3;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:52vh;overflow:auto}
 .foot{text-align:center;color:#a59483;font-size:12px;margin-top:26px;line-height:1.7}
+/* v4.25.2：顶部导航（选中项加粗 + 底部指示条，窄屏可横向滑动） */
+.tabs{display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-bottom:1px solid var(--line);margin:0 0 16px;padding:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;position:relative;padding:11px 13px 12px;border:0;background:transparent;color:var(--muted);font-size:15px;font-weight:650;cursor:pointer;white-space:nowrap;border-radius:10px 10px 0 0;transition:color .15s,background .15s}
+.tab.on{color:var(--ink);font-weight:800}
+.tab.on::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--primary)}
+.tab:active{background:var(--primary-soft)}
+/* v4.25.2：上传进度条与旋转动画，防止以为卡住 */
+.prog{height:7px;border-radius:999px;background:#f1e4d4;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;border-radius:999px;background:var(--primary);transition:width .18s ease}
+.prog.done i{background:var(--ok)}
+.prog.err i{background:var(--danger)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #ecd9c2;border-top-color:var(--primary);border-radius:50%;animation:ctlspin .8s linear infinite;vertical-align:-2px;margin-right:6px;flex:none}
+.spin-lt{border-color:rgba(255,255,255,.45);border-top-color:#fff}
+@keyframes ctlspin{to{transform:rotate(360deg)}}
+.upbar{display:flex;align-items:center;gap:8px;background:#fffaf3;border:1px solid #f3dfc8;border-radius:11px;padding:10px 12px;font-size:13px;margin:10px 0;line-height:1.6;animation:upbarpulse 1.6s ease-in-out infinite}
+@keyframes upbarpulse{0%,100%{background:#fffaf3}50%{background:#fdf1e3}}
+.file-item .fi-state{font-size:11.5px;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
@@ -152,7 +170,7 @@ details.more[open] summary{margin-bottom:8px}
     </div>
   </div>
 </div>
-<script src="./qrcode.js?v=4251"></script>
+<script src="./qrcode.js?v=4252"></script>
 <script>
 (function(){
   'use strict';
@@ -172,6 +190,7 @@ details.more[open] summary{margin-bottom:8px}
 
   var S = {
     view: 'gate',
+    tab: 'notice',
     role: '',
     subject: '',
     name: '',
@@ -191,7 +210,8 @@ details.more[open] summary{margin-bottom:8px}
     },
     actForm: { suffix: '', label: '', when: '', at: '' },
     actNew: { suffix: '', label: '', desc: '' },
-    fileForm: { noticeTitle: '', when: '', at: '', items: [], uploading: false, progress: '' }
+    /* v4.25.2：文件下发与通知同格式（正文 / 类型 / 语音），并记录每个文件的上传进度 */
+    fileForm: { content:'', type:'notice', voice:'both', when:'', at:'', items:[], uploading:false, upTip:'' }
   };
 
   function esc(s){
@@ -361,6 +381,7 @@ details.more[open] summary{margin-bottom:8px}
   }
   function ctlSwitchRole(){
     S.view = 'gate';
+    S.tab = 'notice';
     S.role = '';
     S.subject = '';
     S.name = '';
@@ -469,10 +490,60 @@ details.more[open] summary{margin-bottom:8px}
     if(S.loadError){
       h += '<div class="alert alert-err">' + esc(S.loadError) + '</div>';
     }
+    /* v4.25.2：功能变多，改为顶部标签页导航，一次只显示一块（窄屏可横向滑动） */
+    var tabs = consoleTabs();
+    var tb = '';
+    for(var ti = 0; ti < tabs.length; ti++){
+      var tn = tabs[ti];
+      tb += '<button type="button" class="tab' + (S.tab === tn.id ? ' on' : '') + '" role="tab" aria-selected="' + (S.tab === tn.id ? 'true' : 'false') + '" onclick="ctlTab(\'' + tn.id + '\')">' + esc(tn.t) + '</button>';
+    }
+    h += '<div class="tabs" role="tablist">' + tb + '</div>';
+    var body = '';
+    if(S.tab === 'file') body = cardFile();
+    else if(S.tab === 'action') body = cardAction();
+    else if(S.tab === 'cmds') body = cardCmds();
+    else if(S.tab === 'qr' && S.role === 'admin') body = cardQr();
+    else if(S.tab === 'actions' && S.role === 'admin') body = cardActions();
+    else if(S.tab === 'entry' && S.role === 'admin') body = cardEntry();
+    else { S.tab = 'notice'; body = cardNotice(); }
+    h += '<div id="tabBody">' + body + '</div>';
+    h += '<p class="foot">班级信息建设站 · 插件控制页</p>';
+    $('app').innerHTML = h;
+    if(S.tab === 'cmds') paintCmds();
+  }
 
-    /* ① 发送通知 */
+  function consoleTabs(){
+    var arr = [
+      { id:'notice', t:'发送通知' },
+      { id:'file', t:'文件下发' },
+      { id:'action', t:'自动化动作' },
+      { id:'cmds', t:'最近指令' }
+    ];
+    if(S.role === 'admin'){
+      arr.push({ id:'qr', t:'老师二维码' });
+      arr.push({ id:'actions', t:'动作清单' });
+      arr.push({ id:'entry', t:'入口设置' });
+    }
+    return arr;
+  }
+  function ctlTab(id){
+    var list = consoleTabs();
+    for(var i = 0; i < list.length; i++){
+      if(list[i].id === id){ S.tab = id; break; }
+    }
+    paint();
+    try{ window.scrollTo(0, 0); }catch(e){}
+  }
+
+  function titlePreviewHtml(scheduled){
+    return '标题（自动生成）<b>' + esc(titlePreview(scheduled)) + '</b>';
+  }
+
+  /* ① 发送通知 */
+  function cardNotice(){
     var f = S.form;
     var noticeScheduled = f.when === 'later' && !!localIso(f.at);
+    var h = '';
     h += '<div class="card">';
     h += '<h2>发送通知</h2>';
     h += '<div class="tplrow">';
@@ -496,7 +567,7 @@ details.more[open] summary{margin-bottom:8px}
       }
       h += '</div>';
     }
-    h += '<div class="title-preview" id="titlePreviewBox">标题（自动生成）<b>' + esc(titlePreview(noticeScheduled)) + '</b></div>';
+    h += '<div class="title-preview" id="titlePreviewBox">' + titlePreviewHtml(noticeScheduled) + '</div>';
     h += '<div class="field"><label for="fContent">通知正文（必填，最多 500 字）</label>'
       + '<textarea class="inp" id="fContent" maxlength="500" placeholder="插件弹窗显示并朗读的正文" oninput="ctlForm(\'content\', this.value)">' + esc(f.content) + '</textarea></div>';
     h += '<div class="row2">';
@@ -504,11 +575,11 @@ details.more[open] summary{margin-bottom:8px}
       + '<option value="notice"' + (f.type !== 'urgent' ? ' selected' : '') + '>普通提醒</option>'
       + '<option value="urgent"' + (f.type === 'urgent' ? ' selected' : '') + '>紧急提醒</option></select></div>';
     h += '<div class="field"><label for="fVoice">语音播报</label><select class="inp" id="fVoice" onchange="ctlForm(\'voice\', this.value)">'
-      + '<option value="both"' + (f.voice === 'both' ? ' selected' : '') + '>弹窗并朗读</option>'
+      + '<option value="both"' + (f.voice === 'both' ? ' selected' : '') + '>弹窗并朗读（默认）</option>'
       + '<option value="speech"' + (f.voice === 'speech' ? ' selected' : '') + '>仅朗读</option>'
       + '<option value="none"' + (f.voice === 'none' ? ' selected' : '') + '>只弹窗不朗读</option></select></div>';
     h += '</div>';
-    h += '<p class="hint" style="margin:-6px 0 12px">朗读内容为标题与正文全文，由班级电脑插件执行。</p>';
+    h += '<p class="hint" style="margin:-6px 0 12px">默认「弹窗并朗读」：插件弹出提醒，并朗读标题与正文全文。</p>';
     h += '<div class="row2">';
     h += '<div class="field"><label for="fWhen">执行时间</label><select class="inp" id="fWhen" onchange="ctlForm(\'when\', this.value)">'
       + '<option value=""' + (f.when !== 'later' ? ' selected' : '') + '>立即发送</option>'
@@ -549,48 +620,82 @@ details.more[open] summary{margin-bottom:8px}
     h += '<button type="button" class="btn" id="ctlSendBtn" onclick="ctlSend()">发送通知</button>';
     h += '<div class="msg" id="sendMsg"></div>';
     h += '</div>';
+    return h;
+  }
 
-    /* ② 文件下发 */
-    var ff = S.fileForm;
-    h += '<div class="card" id="fileCard">';
+  /* ② 文件下发（v4.25.2：内容格式与通知一致 + 上传进度动画） */
+  function fileStateText(it){
+    if(it.state === 'ok') return '已上传';
+    if(it.state === 'err') return '上传失败';
+    var pct = (typeof it.pct === 'number' && it.pct > 0) ? it.pct : 0;
+    return '正在上传 ' + pct + '% · 请耐心等待，不要关闭本页';
+  }
+  function cardFile(){
+    var F = S.fileForm;
+    var scheduled = F.when === 'later' && !!localIso(F.at);
+    var h = '<div class="card" id="fileCard">';
     h += '<h2>文件下发</h2>';
-    h += '<p class="hint" style="margin-top:0">上传多个文件后下发，班级电脑插件直接下载到本地 Downloads 目录，无需打开网页。单个不超过 24MB，最多 10 个，合计不超过 200MB；文件保留 ' + FILE_TTL_DAYS + ' 天。</p>';
+    h += '<p class="hint" style="margin-top:0">上传多个文件后下发，班级电脑插件直接下载到本地 Downloads 目录，无需打开网页。单个不超过 24MB，最多 10 个，合计不超过 200MB；文件保留 ' + FILE_TTL_DAYS + ' 天。文件下发与通知同一格式：标题自动生成，正文随文件一起弹窗并朗读。</p>';
     h += '<div class="dropzone" id="dropZone" ondragover="ctlDropOver(event)" ondragleave="ctlDropLeave(event)" ondrop="ctlFileDrop(event)">'
       + '<div>将文件拖到此处，或点击下方按钮选择</div>'
       + '<div style="margin-top:8px"><label for="filePick" class="btn btn-soft btn-sm" style="display:inline-flex;cursor:pointer">选择文件（可多选）</label></div>'
       + '<input type="file" id="filePick" multiple style="display:none" onchange="ctlFilePick(this.files)"></div>';
-    if(ff.items.length){
+    if(F.items.length){
       h += '<div class="file-list">';
-      for(var fi = 0; fi < ff.items.length; fi++){
-        var it = ff.items[fi];
+      for(var fi = 0; fi < F.items.length; fi++){
+        var it = F.items[fi];
+        var pct = (typeof it.pct === 'number') ? it.pct : -1;
         h += '<div class="file-item">';
-        h += '<div class="fi-main"><input class="inp" maxlength="120" value="' + esc(it.name) + '" placeholder="文件名" oninput="ctlFileName(' + fi + ', this.value)">'
-          + '<div class="fi-meta">' + esc(fmtBytes(it.size)) + (it.type ? ' · ' + esc(it.type) : '') + '</div></div>';
-        h += '<button type="button" class="btn btn-ghost btn-sm" onclick="ctlFilePreview(' + fi + ')">预览</button>';
-        h += '<button type="button" class="btn btn-danger btn-sm" onclick="ctlFileRemove(' + fi + ')">移除</button>';
+        h += '<div class="fi-main"><input class="inp" maxlength="120" value="' + esc(it.name) + '" placeholder="文件名" oninput="ctlFileName(' + fi + ', this.value)"' + (F.uploading ? ' disabled' : '') + '>'
+          + '<div class="fi-meta">' + esc(fmtBytes(it.size)) + (it.type ? ' · ' + esc(it.type) : '') + '</div>';
+        if(pct >= 0){
+          h += '<div class="prog' + (it.state === 'ok' ? ' done' : (it.state === 'err' ? ' err' : '')) + '" id="fiProg' + fi + '"><i id="fiPct' + fi + '" style="width:' + (it.state === 'ok' ? 100 : pct) + '%"></i></div>'
+            + '<div class="fi-state" id="fiState' + fi + '">' + esc(fileStateText(it)) + '</div>';
+        }
+        h += '</div>';
+        h += '<button type="button" class="btn btn-ghost btn-sm" onclick="ctlFilePreview(' + fi + ')"' + (F.uploading ? ' disabled' : '') + '>预览</button>';
+        h += '<button type="button" class="btn btn-danger btn-sm" onclick="ctlFileRemove(' + fi + ')"' + (F.uploading ? ' disabled' : '') + '>移除</button>';
         h += '</div>';
       }
       h += '</div>';
     }
-    h += '<div class="row2" style="margin-top:12px">';
-    h += '<div class="field"><label for="fileTitle">提醒标题（可选，20 字内）</label>'
-      + '<input class="inp" id="fileTitle" maxlength="20" placeholder="留空则显示默认标题" value="' + esc(ff.noticeTitle) + '" oninput="ctlFileForm(\'noticeTitle\', this.value)"></div>';
-    h += '<div class="field"><label for="fileWhen">执行时间</label><select class="inp" id="fileWhen" onchange="ctlFileForm(\'when\', this.value)">'
-      + '<option value=""' + (ff.when !== 'later' ? ' selected' : '') + '>立即下发</option>'
-      + '<option value="later"' + (ff.when === 'later' ? ' selected' : '') + '>指定时间</option></select></div>';
+    h += '<div class="title-preview" id="fileTitlePreview">' + titlePreviewHtml(scheduled) + '</div>';
+    h += '<div class="field"><label for="fileContent">正文内容（必填，最多 500 字）</label>'
+      + '<textarea class="inp" id="fileContent" maxlength="500" placeholder="插件弹窗显示并朗读的正文，如：请查收今天下发的值日表" oninput="ctlFileForm(\'content\', this.value)">' + esc(F.content) + '</textarea></div>';
+    h += '<div class="row2">';
+    h += '<div class="field"><label for="fileType">提醒类型</label><select class="inp" id="fileType" onchange="ctlFileForm(\'type\', this.value)">'
+      + '<option value="notice"' + (F.type !== 'urgent' ? ' selected' : '') + '>普通提醒</option>'
+      + '<option value="urgent"' + (F.type === 'urgent' ? ' selected' : '') + '>紧急提醒</option></select></div>';
+    h += '<div class="field"><label for="fileVoice">语音播报</label><select class="inp" id="fileVoice" onchange="ctlFileForm(\'voice\', this.value)">'
+      + '<option value="both"' + (F.voice === 'both' ? ' selected' : '') + '>弹窗并朗读（默认）</option>'
+      + '<option value="speech"' + (F.voice === 'speech' ? ' selected' : '') + '>仅朗读</option>'
+      + '<option value="none"' + (F.voice === 'none' ? ' selected' : '') + '>只弹窗不朗读</option></select></div>';
     h += '</div>';
-    if(ff.when === 'later'){
+    h += '<p class="hint" style="margin:-6px 0 12px">默认「弹窗并朗读」：文件下载完成后弹出提醒，并朗读标题与正文全文。</p>';
+    h += '<div class="row2">';
+    h += '<div class="field"><label for="fileWhen">执行时间</label><select class="inp" id="fileWhen" onchange="ctlFileForm(\'when\', this.value)">'
+      + '<option value=""' + (F.when !== 'later' ? ' selected' : '') + '>立即下发</option>'
+      + '<option value="later"' + (F.when === 'later' ? ' selected' : '') + '>指定时间</option></select></div>';
+    if(F.when === 'later'){
       h += '<div class="field"><label for="fileAt">指定下发时间</label>'
-        + '<input class="inp" id="fileAt" type="datetime-local" value="' + esc(ff.at) + '" oninput="ctlFileForm(\'at\', this.value)"></div>';
+        + '<input class="inp" id="fileAt" type="datetime-local" value="' + esc(F.at) + '" oninput="ctlFileForm(\'at\', this.value)"></div>';
     }
-    h += '<button type="button" class="btn" id="fileSendBtn" onclick="ctlFileSend()"' + (ff.uploading ? ' disabled' : '') + '>'
-      + (ff.uploading ? '上传中…' : '上传并下发') + '</button>';
+    h += '</div>';
+    if(F.when === 'later'){
+      h += '<p class="hint" style="margin:-6px 0 12px">执行时间须在当前时间至未来 7 天内。</p>';
+    }
+    h += '<div class="upbar" id="fileUpBar" style="display:' + (F.uploading ? 'flex' : 'none') + '"><span class="spin"></span><span id="fileUpTxt">' + esc(F.upTip || '正在上传，请耐心等待，不要关闭或离开本页…') + '</span></div>';
+    h += '<button type="button" class="btn" id="fileSendBtn" onclick="ctlFileSend()"' + (F.uploading ? ' disabled' : '') + '>'
+      + (F.uploading ? '<span class="spin spin-lt"></span>' + esc(F.upTip || '正在上传，请耐心等待…') : '上传并下发') + '</button>';
     h += '<div class="msg" id="fileMsg"></div>';
     h += '</div>';
+    return h;
+  }
 
-    /* ③ 自动化动作 */
+  /* ③ 自动化动作 */
+  function cardAction(){
     var af = S.actForm;
-    h += '<div class="card">';
+    var h = '<div class="card">';
     h += '<h2>自动化动作</h2>';
     h += '<p class="hint" style="margin-top:0">选择班级电脑 ClassIsland 已绑定的自动化动作下发；「打开班级网站」「打开大屏模式」为插件内置动作，无需绑定。其他动作由管理员在「动作清单」中维护，后缀须与 ClassIsland 自动化里「调用 Uri 时」的后缀一致。</p>';
     h += '<div class="field"><label for="actSel">动作</label><select class="inp" id="actSel" onchange="ctlActSelect(this.value)">';
@@ -629,75 +734,84 @@ details.more[open] summary{margin-bottom:8px}
     h += '<button type="button" class="btn" id="actSendBtn" onclick="ctlActSend()">发送动作</button>';
     h += '<div class="msg" id="actMsg"></div>';
     h += '</div>';
+    return h;
+  }
 
-    /* ④ 最近指令 */
-    h += '<div class="card"><h2>最近指令</h2><div id="cmdList"></div></div>';
+  /* ④ 最近指令 */
+  function cardCmds(){
+    return '<div class="card"><h2>最近指令</h2><div id="cmdList"></div></div>';
+  }
 
-    /* ⑤ 管理员区 */
-    if(S.role === 'admin'){
-      h += '<div class="card"><h2>老师入口二维码</h2>';
-      h += '<div class="field"><label for="qrRole">扫码后进入的身份</label><select class="inp" id="qrRole" onchange="ctlQrPick(this.value)">';
-      h += '<option value="headteacher"' + (S.qrRole === 'headteacher' ? ' selected' : '') + '>班主任</option>';
-      for(var qi = 0; qi < SUBJECTS.length; qi++){
-        var qs = SUBJECTS[qi];
-        h += '<option value="subject:' + esc(qs) + '"' + (S.qrRole === 'subject:' + qs ? ' selected' : '') + '>' + esc(qs) + '老师</option>';
+  /* ⑤ 管理员：老师入口二维码 */
+  function cardQr(){
+    var h = '<div class="card"><h2>老师入口二维码</h2>';
+    h += '<div class="field"><label for="qrRole">扫码后进入的身份</label><select class="inp" id="qrRole" onchange="ctlQrPick(this.value)">';
+    h += '<option value="headteacher"' + (S.qrRole === 'headteacher' ? ' selected' : '') + '>班主任</option>';
+    for(var qi = 0; qi < SUBJECTS.length; qi++){
+      var qs = SUBJECTS[qi];
+      h += '<option value="subject:' + esc(qs) + '"' + (S.qrRole === 'subject:' + qs ? ' selected' : '') + '>' + esc(qs) + '老师</option>';
+    }
+    h += '</select></div>';
+    var qurl = qrUrl();
+    var qimg = '';
+    try{ qimg = qrDataUrl(qurl); }catch(e){ qimg = ''; }
+    h += '<div class="qrbox">' + (qimg ? '<img src="' + qimg + '" alt="老师入口二维码">' : '<div class="alert alert-warn">二维码生成失败，请复制下方链接使用。</div>') + '</div>';
+    h += '<div class="qrtxt">' + esc(qurl) + '</div>';
+    h += '<div class="btn-row" style="margin-bottom:12px">'
+      + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlCopyLink()">复制入口链接</button>'
+      + (qimg ? '<button type="button" class="btn btn-soft btn-sm" onclick="ctlSaveQr()">保存二维码</button>' : '')
+      + '</div>';
+    h += '<p class="hint">把对应身份的二维码发给信任的老师，扫码后自动选中该身份进入控制页。控制页不做凭证校验。</p>';
+    h += '<div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" style="width:100%" onclick="loadConsole()">刷新二维码与模板</button></div>';
+    h += '</div>';
+    return h;
+  }
+
+  /* ⑤ 管理员：动作清单 */
+  function cardActions(){
+    var h = '<div class="card"><h2>动作清单</h2>';
+    h += '<p class="hint" style="margin-top:0">控制页「自动化动作」下拉的内容。后缀须与 ClassIsland 自动化里「调用 Uri 时」绑定的后缀一致；名称与说明可自定。</p>';
+    if(!S.actions.length){
+      h += '<div class="alert alert-warn">暂无动作，可在下方添加。</div>';
+    }else{
+      h += '<div class="file-list">';
+      for(var mi = 0; mi < S.actions.length; mi++){
+        var ma = S.actions[mi];
+        h += '<div class="file-item">';
+        h += '<div class="fi-main">'
+          + '<input class="inp" maxlength="30" value="' + esc(ma.label || '') + '" placeholder="动作名称" oninput="ctlActEdit(' + mi + ',\'label\',this.value)">'
+          + '<input class="inp" style="margin-top:6px" maxlength="64" value="' + esc(ma.suffix || '') + '" placeholder="自动化后缀" oninput="ctlActEdit(' + mi + ',\'suffix\',this.value)">'
+          + '<input class="inp" style="margin-top:6px" maxlength="60" value="' + esc(ma.desc || '') + '" placeholder="说明（可选）" oninput="ctlActEdit(' + mi + ',\'desc\',this.value)">'
+          + '</div>'
+          + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlActDel(' + mi + ')">删除</button>'
+          + '</div>';
       }
-      h += '</select></div>';
-      var qurl = qrUrl();
-      var qimg = '';
-      try{ qimg = qrDataUrl(qurl); }catch(e){ qimg = ''; }
-      h += '<div class="qrbox">' + (qimg ? '<img src="' + qimg + '" alt="老师入口二维码">' : '<div class="alert alert-warn">二维码生成失败，请复制下方链接使用。</div>') + '</div>';
-      h += '<div class="qrtxt">' + esc(qurl) + '</div>';
-      h += '<div class="btn-row" style="margin-bottom:12px">'
-        + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlCopyLink()">复制入口链接</button>'
-        + (qimg ? '<button type="button" class="btn btn-soft btn-sm" onclick="ctlSaveQr()">保存二维码</button>' : '')
-        + '</div>';
-      h += '<p class="hint">把对应身份的二维码发给信任的老师，扫码后自动选中该身份进入控制页。控制页不做凭证校验。</p>';
-      h += '<div style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" style="width:100%" onclick="loadConsole()">刷新二维码与模板</button></div>';
-      h += '</div>';
-
-      h += '<div class="card"><h2>动作清单</h2>';
-      h += '<p class="hint" style="margin-top:0">控制页「自动化动作」下拉的内容。后缀须与 ClassIsland 自动化里「调用 Uri 时」绑定的后缀一致；名称与说明可自定。</p>';
-      if(!S.actions.length){
-        h += '<div class="alert alert-warn">暂无动作，可在下方添加。</div>';
-      }else{
-        h += '<div class="file-list">';
-        for(var mi = 0; mi < S.actions.length; mi++){
-          var ma = S.actions[mi];
-          h += '<div class="file-item">';
-          h += '<div class="fi-main">'
-            + '<input class="inp" maxlength="30" value="' + esc(ma.label || '') + '" placeholder="动作名称" oninput="ctlActEdit(' + mi + ',\'label\',this.value)">'
-            + '<input class="inp" style="margin-top:6px" maxlength="64" value="' + esc(ma.suffix || '') + '" placeholder="自动化后缀" oninput="ctlActEdit(' + mi + ',\'suffix\',this.value)">'
-            + '<input class="inp" style="margin-top:6px" maxlength="60" value="' + esc(ma.desc || '') + '" placeholder="说明（可选）" oninput="ctlActEdit(' + mi + ',\'desc\',this.value)">'
-            + '</div>'
-            + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlActDel(' + mi + ')">删除</button>'
-            + '</div>';
-        }
-        h += '</div>';
-      }
-      h += '<div class="field" style="margin-top:12px"><label>新增动作</label>'
-        + '<input class="inp" id="actNewSuffix" maxlength="64" placeholder="自动化后缀，如 morning-mode" value="' + esc(S.actNew.suffix) + '" oninput="ctlActNewInput(\'suffix\', this.value)">'
-        + '<input class="inp" style="margin-top:6px" id="actNewLabel" maxlength="30" placeholder="动作名称，如 开启早读模式" value="' + esc(S.actNew.label) + '" oninput="ctlActNewInput(\'label\', this.value)">'
-        + '<input class="inp" style="margin-top:6px" id="actNewDesc" maxlength="60" placeholder="说明（可选）" value="' + esc(S.actNew.desc) + '" oninput="ctlActNewInput(\'desc\', this.value)">'
-        + '</div>';
-      h += '<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" onclick="ctlActAdd()">添加动作</button>'
-        + '<button type="button" class="btn btn-sm" onclick="ctlActSave()">保存动作清单</button></div>';
-      h += '<div class="msg" id="actMgrMsg"></div>';
-      h += '</div>';
-
-      h += '<div class="card"><h2>班级事务栏入口设置</h2>';
-      h += '<div class="switch"><b>在班级事务栏显示管理员入口</b>'
-        + '<input id="entryEnabled" type="checkbox"' + (S.entry.enabled !== false ? ' checked' : '') + ' onchange="ctlEntryEnabled(this.checked)"></div>';
-      h += '<div class="field"><label for="entryUrl">跳转页面地址</label>'
-        + '<input class="inp" id="entryUrl" maxlength="300" value="' + esc(S.entry.url || './control.html') + '" oninput="ctlEntryUrl(this.value)"></div>';
-      h += '<p class="hint">仅管理员登录后在「班级事务」栏显示该入口卡片；地址须为站内相对路径（./ 或 / 开头）或 https 链接。</p>';
-      h += '<button type="button" class="btn" style="margin-top:10px" onclick="ctlSaveEntry()">保存入口设置</button>';
-      h += '<div class="msg" id="entryMsg"></div>';
       h += '</div>';
     }
-    h += '<p class="foot">班级信息建设站 · 插件控制页</p>';
-    $('app').innerHTML = h;
-    paintCmds();
+    h += '<div class="field" style="margin-top:12px"><label>新增动作</label>'
+      + '<input class="inp" id="actNewSuffix" maxlength="64" placeholder="自动化后缀，如 morning-mode" value="' + esc(S.actNew.suffix) + '" oninput="ctlActNewInput(\'suffix\', this.value)">'
+      + '<input class="inp" style="margin-top:6px" id="actNewLabel" maxlength="30" placeholder="动作名称，如 开启早读模式" value="' + esc(S.actNew.label) + '" oninput="ctlActNewInput(\'label\', this.value)">'
+      + '<input class="inp" style="margin-top:6px" id="actNewDesc" maxlength="60" placeholder="说明（可选）" value="' + esc(S.actNew.desc) + '" oninput="ctlActNewInput(\'desc\', this.value)">'
+      + '</div>';
+    h += '<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" onclick="ctlActAdd()">添加动作</button>'
+      + '<button type="button" class="btn btn-sm" onclick="ctlActSave()">保存动作清单</button></div>';
+    h += '<div class="msg" id="actMgrMsg"></div>';
+    h += '</div>';
+    return h;
+  }
+
+  /* ⑤ 管理员：班级事务栏入口设置 */
+  function cardEntry(){
+    var h = '<div class="card"><h2>班级事务栏入口设置</h2>';
+    h += '<div class="switch"><b>在班级事务栏显示管理员入口</b>'
+      + '<input id="entryEnabled" type="checkbox"' + (S.entry.enabled !== false ? ' checked' : '') + ' onchange="ctlEntryEnabled(this.checked)"></div>';
+    h += '<div class="field"><label for="entryUrl">跳转页面地址</label>'
+      + '<input class="inp" id="entryUrl" maxlength="300" value="' + esc(S.entry.url || './control.html') + '" oninput="ctlEntryUrl(this.value)"></div>';
+    h += '<p class="hint">仅管理员登录后在「班级事务」栏显示该入口卡片；地址须为站内相对路径（./ 或 / 开头）或 https 链接。</p>';
+    h += '<button type="button" class="btn" style="margin-top:10px" onclick="ctlSaveEntry()">保存入口设置</button>';
+    h += '<div class="msg" id="entryMsg"></div>';
+    h += '</div>';
+    return h;
   }
 
   function paintCmds(){
@@ -757,7 +871,10 @@ details.more[open] summary{margin-bottom:8px}
       var n = (p.files && p.files.length) || 0;
       var names = '';
       if(p.files && p.files.length) names = ' · ' + p.files.map(function(x){ return x.fileName; }).join('、');
-      return n + ' 个文件' + (p.noticeTitle ? ' · ' + p.noticeTitle : '') + names;
+      var ftitle = String(p.title || p.noticeTitle || '');
+      var fcontent = String(p.content || '');
+      if(fcontent.length > 40) fcontent = fcontent.slice(0, 40) + '…';
+      return n + ' 个文件' + (ftitle ? ' · ' + ftitle : '') + (fcontent ? ' · ' + fcontent : '') + names;
     }
     return '';
   }
@@ -785,6 +902,12 @@ details.more[open] summary{margin-bottom:8px}
     if(!el) return;
     var scheduled = S.form.when === 'later' && !!localIso(S.form.at);
     el.innerHTML = '标题（自动生成）<b>' + esc(titlePreview(scheduled)) + '</b>';
+  }
+  function refreshFilePreview(){
+    var el = $('fileTitlePreview');
+    if(!el) return;
+    var scheduled = S.fileForm.when === 'later' && !!localIso(S.fileForm.at);
+    el.innerHTML = titlePreviewHtml(scheduled);
   }
   function ctlAudioUrl(v){
     S.form.audioUrl = String(v || '').trim();
@@ -836,6 +959,7 @@ details.more[open] summary{margin-bottom:8px}
       var n = (j && j.count) || 1;
       toast(n > 1 ? ('已创建 ' + n + ' 条指令') : '通知已发送');
       S.form.content = '';
+      S.form.type = 'notice'; S.form.voice = 'both';
       S.form.repCount = '1'; S.form.repInterval = '5';
       S.form.audioUrl = ''; S.form.audioName = ''; S.form.audioSizeMb = ''; S.form.audioSec = '';
       S.form.when = ''; S.form.at = '';
@@ -925,7 +1049,7 @@ details.more[open] summary{margin-bottom:8px}
       if(total + file.size > FILE_MAX_TOTAL){ rejected.push(file.name + ' 使合计超过 200MB'); continue; }
       var url = '';
       try{ url = URL.createObjectURL(file); }catch(e){ url = ''; }
-      F.items.push({ file: file, name: String(file.name || '未命名文件').slice(0, 120), size: file.size, type: file.type || '', url: url });
+      F.items.push({ file: file, name: String(file.name || '未命名文件').slice(0, 120), size: file.size, type: file.type || '', url: url, pct: -1, state: '' });
       total += file.size;
     }
     if(rejected.length) setMsg('fileMsg', rejected.join('；'), true);
@@ -982,34 +1106,71 @@ details.more[open] summary{margin-bottom:8px}
   function ctlFileForm(k, v){
     S.fileForm[k] = String(v == null ? '' : v);
     if(k === 'when') paint();
+    else if(k === 'at') refreshFilePreview();
   }
-  function uploadOne(item, code, delKey){
-    var q = '?action=upb&ttl=' + FILE_TTL_DAYS + '&owner=' + encodeURIComponent(whoLabel())
-      + '&name=' + encodeURIComponent(item.name || item.file.name)
-      + '&type=' + encodeURIComponent(item.file.type || 'application/octet-stream');
-    if(code) q += '&code=' + encodeURIComponent(code) + '&delKey=' + encodeURIComponent(delKey);
-    return fetch(API_BASE + '/api/files' + q, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: item.file
-    }).then(function(r){
-      return r.text().then(function(t){
+  /* v4.25.2：上传进度只改对应节点（不整页重绘，避免输入框失焦） */
+  function setFileProgress(i, pct, state){
+    var F = S.fileForm;
+    var it = F.items[i];
+    if(!it) return;
+    if(typeof pct === 'number') it.pct = pct;
+    if(state) it.state = state;
+    var bar = $('fiPct' + i), prog = $('fiProg' + i), st = $('fiState' + i);
+    if(bar) bar.style.width = (it.state === 'ok' ? 100 : (it.pct < 0 ? 0 : it.pct)) + '%';
+    if(prog) prog.className = 'prog' + (it.state === 'ok' ? ' done' : (it.state === 'err' ? ' err' : ''));
+    if(st) st.textContent = fileStateText(it);
+  }
+  function setUpTip(text){
+    S.fileForm.upTip = String(text || '');
+    var a = $('fileUpTxt');
+    if(a) a.textContent = S.fileForm.upTip;
+    var b = $('fileSendBtn');
+    if(b && S.fileForm.uploading){
+      b.innerHTML = '<span class="spin spin-lt"></span>' + esc(S.fileForm.upTip || '上传中…');
+    }
+  }
+  /* 用 XHR 上传以便拿到进度（fetch 读不到上传进度） */
+  function uploadOne(item, code, delKey, onProgress){
+    return new Promise(function(resolve, reject){
+      var q = '?action=upb&ttl=' + FILE_TTL_DAYS + '&owner=' + encodeURIComponent(whoLabel())
+        + '&name=' + encodeURIComponent(item.name || item.file.name)
+        + '&type=' + encodeURIComponent(item.file.type || 'application/octet-stream');
+      if(code) q += '&code=' + encodeURIComponent(code) + '&delKey=' + encodeURIComponent(delKey);
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', API_BASE + '/api/files' + q, true);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = function(e){
+        if(e && e.lengthComputable && e.total > 0){
+          var p = Math.min(100, Math.round(e.loaded / e.total * 100));
+          if(typeof onProgress === 'function') onProgress(p);
+        }
+      };
+      xhr.onerror = function(){ reject(new Error('网络中断，上传失败')); };
+      xhr.onabort = function(){ reject(new Error('上传已取消')); };
+      xhr.onload = function(){
         var j = null;
-        try{ j = JSON.parse(t); }catch(e){}
-        if(!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('上传失败（' + r.status + '）'));
-        return j || {};
-      });
+        try{ j = JSON.parse(xhr.responseText); }catch(e){}
+        if(xhr.status < 200 || xhr.status >= 300 || (j && j.ok === false)){
+          reject(new Error((j && j.error) || ('上传失败（' + xhr.status + '）')));
+          return;
+        }
+        if(typeof onProgress === 'function') onProgress(100);
+        resolve(j || {});
+      };
+      xhr.send(item.file);
     });
   }
   function ctlFileSend(){
     var F = S.fileForm;
     if(F.uploading) return;
     setMsg('fileMsg', '', false);
+    var content = String(F.content || '');
+    if(!content.trim()){ setMsg('fileMsg', '请填写正文内容（插件弹窗与朗读用）', true); return; }
     if(!F.items.length){ setMsg('fileMsg', '请先选择文件', true); return; }
     var names = {};
     for(var i = 0; i < F.items.length; i++){
       var nm = String(F.items[i].name || '').trim();
-      if(!nm){ setMsg('fileMsg', '第 ' + (i + 1) + ' 个文件名称为空', true); return; }
+      if(!nm){ setMsg('fileMsg', '第 ' + (i + 1) + ' 个文件名为空', true); return; }
       if(names[nm]){ setMsg('fileMsg', '存在同名文件「' + nm + '」，请重命名后再下发', true); return; }
       names[nm] = 1;
     }
@@ -1018,12 +1179,14 @@ details.more[open] summary{margin-bottom:8px}
     if(F.items.length > FILE_MAX_COUNT){ setMsg('fileMsg', '最多 10 个文件', true); return; }
 
     F.uploading = true;
-    F.progress = '准备上传…';
+    for(var k = 0; k < F.items.length; k++){ F.items[k].pct = 0; F.items[k].state = 'up'; }
+    F.upTip = '正在上传，请耐心等待，不要关闭或离开本页…';
     paint();
     var code = '';
     var delKey = '';
     var out = [];
     var total = F.items.length;
+    var failIdx = -1;
 
     function rollback(){
       if(!code || !delKey) return;
@@ -1036,22 +1199,30 @@ details.more[open] summary{margin-bottom:8px}
     }
 
     function next(idx){
-      if(idx >= F.items.length){
-        var body = { kind: 'file', payload: { files: out } };
-        if(F.noticeTitle.trim()) body.payload.noticeTitle = F.noticeTitle.trim();
+      if(idx >= total){
+        setUpTip('文件已上传，正在下发…');
+        setMsg('fileMsg', '', false);
+        var body = {
+          kind: 'file',
+          payload: {
+            files: out,
+            content: String(F.content || ''),
+            type: F.type === 'urgent' ? 'urgent' : 'notice',
+            voice: F.voice || 'both'
+          }
+        };
         if(when.iso) body.executeAt = when.iso;
-        F.progress = '正在下发…';
-        var mbEl = $('fileMsg');
-        if(mbEl) mbEl.textContent = F.progress;
         return api('/commands', { method: 'POST', body: body }).then(function(j){
           F.uploading = false;
-          F.progress = '';
+          F.upTip = '';
           for(var r = 0; r < F.items.length; r++){
             var u = F.items[r].url;
             if(u){ try{ URL.revokeObjectURL(u); }catch(e){} }
           }
           F.items = [];
-          F.noticeTitle = '';
+          F.content = '';
+          F.type = 'notice';
+          F.voice = 'both';
           F.when = '';
           F.at = '';
           toast((j && j.count ? j.count : 1) + ' 条文件指令已下发');
@@ -1059,10 +1230,12 @@ details.more[open] summary{margin-bottom:8px}
         });
       }
       var it = F.items[idx];
-      F.progress = '上传中 ' + (idx + 1) + '/' + total + '：' + (it.name || '');
-      var pm = $('fileMsg');
-      if(pm) pm.textContent = F.progress;
-      return uploadOne(it, code, delKey).then(function(j){
+      failIdx = idx;
+      setUpTip('正在上传 ' + (idx + 1) + '/' + total + '：' + (it.name || '') + '（请耐心等待，不要离开本页）');
+      return uploadOne(it, code, delKey, function(p){
+        setFileProgress(idx, p, 'up');
+        if(p < 100) setUpTip('正在上传 ' + (idx + 1) + '/' + total + '：' + (it.name || '') + '（' + p + '%，请耐心等待）');
+      }).then(function(j){
         if(idx === 0){ code = String(j.code || ''); delKey = String(j.delKey || ''); }
         var itemName = String(j.name || it.name || 'file');
         out.push({
@@ -1070,14 +1243,16 @@ details.more[open] summary{margin-bottom:8px}
           fileName: itemName,
           size: Math.round(Number(j.size) || it.size || 0)
         });
+        setFileProgress(idx, 100, 'ok');
         return next(idx + 1);
       });
     }
 
     next(0).catch(function(e){
       rollback();
+      if(failIdx >= 0) setFileProgress(failIdx, (F.items[failIdx] && F.items[failIdx].pct) || 0, 'err');
       F.uploading = false;
-      F.progress = '';
+      F.upTip = '';
       paint();
       setMsg('fileMsg', e && e.message ? e.message : '上传或下发失败', true);
     });
@@ -1265,6 +1440,7 @@ details.more[open] summary{margin-bottom:8px}
   window.ctlNameInput = ctlNameInput;
   window.ctlEnter = ctlEnter;
   window.ctlSwitchRole = ctlSwitchRole;
+  window.ctlTab = ctlTab;
   window.ctlForm = ctlForm;
   window.ctlAudioUrl = ctlAudioUrl;
   window.ctlAudioProbe = ctlAudioProbe;

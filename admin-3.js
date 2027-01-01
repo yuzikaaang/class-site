@@ -3234,6 +3234,21 @@ function loadReleases(){
  * ⚠️ 加新版本时：在这里追加一条，同时在 index.html/admin.html 升 SITE_VERSION。
  * ========================================================================= */
 var REL_BUILTIN = [
+  { version: '4.25.2', date: '2027-01-01', type: 'feat', title: '控制页标签导航与课表时间表', items: [
+      '控制页改为顶部标签页导航：发送通知 / 文件下发 / 自动化动作 / 最近指令，管理员另有老师二维码 / 动作清单 / 入口设置',
+      '文件上传显示进度条、百分比与旋转动画，逐项提示请耐心等待、不要关闭页面，避免误以为卡住',
+      '文件下发与通知同格式：服务端按身份生成标题「【身份】发来一条【即时/定时】消息」，新增正文（必填）、提醒类型与语音播报（默认弹窗并朗读），朗读文字为标题加正文',
+      '通知与文件下发默认均为「弹窗并朗读」，发送完成后表单恢复默认值',
+      '后台远程指令面板同步文件字段（正文 / 类型 / 语音）；新增「课表时间表」页面：作息节次、科目、周课表、按日期临时调整',
+      '新增 /api/timetable 接口：公开读取整份课表与按东八区算好的今日课表，管理员保存带版本号（rev），冲突提示刷新',
+      '首页班级岛新增「课表」按钮：弹层查看今日课表（当前节高亮）、本周课表与作息时间',
+      '版本号升至 4.25.2'
+    ], pub: [
+      { cat: '界面', text: '插件控制页改为顶部标签页导航，功能分区更清晰' },
+      { cat: '班级', text: '文件下发支持上传进度与耐心等待提示' },
+      { cat: '体验', text: '文件下发与通知同样弹窗并朗读标题和正文' },
+      { cat: '班级', text: '新增课表与时间表，班级岛可查看今日课表与作息' }
+    ] },
   { version: '4.25.1', date: '2027-01-01', type: 'feat', title: '控制页身份简化与文件动作下发', items: [
       '控制页取消老师凭证校验，按二维码预选身份（班主任 / 语文、数学、英语、化学、生物老师）直接进入；物理老师即班主任，不再单列',
       '通知标题由服务端按操作者身份生成「【身份】发来一条【定时/即时】消息」，朗读文字为标题加正文；去掉发送者与标题输入',
@@ -9266,8 +9281,14 @@ function cmdPaintFields(){
         '<input id="cmdLabel" maxlength="40" placeholder="如：进入早读模式">');
   }else{
     box.innerHTML =
-      cmdField('通知标题（可选，最多 20 个字）', 'cmdFileTitle',
-        '<input id="cmdFileTitle" maxlength="20" placeholder="文件到达时显示的标题">')
+      cmdField('正文内容（必填，最多 500 个字）', 'cmdFileContent',
+        '<textarea id="cmdFileContent" rows="3" maxlength="500" placeholder="文件下载完成后弹窗并朗读的正文"></textarea>',
+        '文件下发与通知同一格式：标题按当前登录身份自动生成为「【身份】发来一条【定时/即时】消息」，正文随文件一起弹窗并朗读。')
+      + cmdField('提醒类型', 'cmdFileType',
+        '<select id="cmdFileType"><option value="notice">普通提醒</option><option value="urgent">紧急提醒</option></select>')
+      + cmdField('语音播报', 'cmdFileVoice',
+        '<select id="cmdFileVoice"><option value="both">弹窗并朗读（默认）</option><option value="speech">仅朗读</option><option value="none">只弹窗不朗读</option></select>',
+        '朗读内容为标题加正文，由班级电脑插件执行。')
       + cmdField('文件清单（每行一个）', 'cmdFiles',
         '<textarea id="cmdFiles" rows="4" style="font-family:monospace;font-size:.78rem" placeholder="文件名 | 直链 | 大小(MB，可留空) | sha256(可留空)"></textarea>',
         '格式：文件名 | 直链 | 大小(MB) | sha256。直链仅支持 https 且域名为 api.classsite.dpdns.org；单文件不超过 50MB，合计不超过 200MB，最多 10 个。'
@@ -9340,7 +9361,10 @@ function cmdSummary(c){
   if(c.kind === 'action') return (c.payload && c.payload.uriSuffix) || '';
   if(c.kind === 'file'){
     var n = (c.payload && c.payload.files && c.payload.files.length) || 0;
-    return n + ' 个文件' + ((c.payload && c.payload.noticeTitle) ? ' · ' + c.payload.noticeTitle : '');
+    var ft = (c.payload && (c.payload.title || c.payload.noticeTitle)) || '';
+    var fc = String((c.payload && c.payload.content) || '');
+    if(fc.length > 40) fc = fc.slice(0, 40) + '…';
+    return n + ' 个文件' + (ft ? ' · ' + ft : '') + (fc ? ' · ' + fc : '');
   }
   return '';
 }
@@ -9450,7 +9474,10 @@ function cmdSubmit(){
     if(!payload.uriSuffix){ CMDMSG('请填写自动化后缀', true); return; }
     if(!/^[A-Za-z0-9_-]{1,64}$/.test(payload.uriSuffix)){ CMDMSG('自动化后缀只允许字母、数字、下划线与连字符，长度 1–64', true); return; }
   }else{
-    payload.noticeTitle = cmdVal('cmdFileTitle').trim();
+    payload.content = cmdVal('cmdFileContent');
+    payload.type = cmdVal('cmdFileType') || 'notice';
+    payload.voice = cmdVal('cmdFileVoice') || 'both';
+    if(!String(payload.content || '').trim()){ CMDMSG('请填写正文内容', true); return; }
     var lines = cmdVal('cmdFiles').split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
     if(!lines.length){ CMDMSG('请填写至少一个文件', true); return; }
     if(lines.length > 10){ CMDMSG('文件最多 10 个', true); return; }
@@ -9802,5 +9829,400 @@ function ctlpSaveEntry(){
     toast('入口设置已保存', 'ok');
   }).catch(function(e){
     if(msg){ msg.className = 'msg err show'; msg.textContent = e.message || '保存失败'; }
+  });
+}
+
+/* ============================================================================
+ * v4.25.2（站主）：课表与时间表
+ * ----------------------------------------------------------------------------
+ * 站主原话：「还有要把课表信息和时间表那些做了」。
+ * 数据走 /api/timetable：periods（作息 / 节次）、subjects（科目）、
+ * days（周课表：星期 × 节次）、overrides（按日期改某一节）；rev 乐观锁。
+ * 本页只操作内存里的 TT，点「保存」才提交（rev 冲突会提示并载入最新）。
+ * ========================================================================== */
+var TT = null;
+var TT_DAYS = [
+  { k: 'mon', n: '周一' }, { k: 'tue', n: '周二' }, { k: 'wed', n: '周三' }, { k: 'thu', n: '周四' },
+  { k: 'fri', n: '周五' }, { k: 'sat', n: '周六' }, { k: 'sun', n: '周日' }
+];
+var TT_COLOR = '#b45309';
+
+function ttEmpty() {
+  var d = {};
+  for (var i = 0; i < TT_DAYS.length; i++) d[TT_DAYS[i].k] = [];
+  return { rev: 0, updatedAt: '', periods: [], subjects: [], days: d, overrides: [] };
+}
+
+/** 把接口返回补成固定形状（缺字段补空，行长度与节次数对齐） */
+function ttNormalizeClient(raw) {
+  var o = (raw && typeof raw === 'object') ? raw : {};
+  var out = ttEmpty();
+  out.rev = Number(o.rev) || 0;
+  out.updatedAt = String(o.updatedAt || '');
+  out.periods = (Array.isArray(o.periods) ? o.periods : []).map(function(p) {
+    return { name: String((p && p.name) || ''), start: String((p && p.start) || ''), end: String((p && p.end) || '') };
+  });
+  out.subjects = (Array.isArray(o.subjects) ? o.subjects : []).map(function(s) {
+    return {
+      name: String((s && s.name) || ''),
+      short: String((s && s.short) || ''),
+      color: /^#[0-9a-fA-F]{6}$/.test(String((s && s.color) || '')) ? String(s.color) : TT_COLOR
+    };
+  });
+  for (var di = 0; di < TT_DAYS.length; di++) {
+    var k = TT_DAYS[di].k;
+    var src = (o.days && Array.isArray(o.days[k])) ? o.days[k] : [];
+    var row = [];
+    for (var pi = 0; pi < out.periods.length; pi++) {
+      var v = src[pi];
+      row.push((typeof v === 'number' && v >= 0 && v < out.subjects.length) ? v : null);
+    }
+    out.days[k] = row;
+  }
+  out.overrides = (Array.isArray(o.overrides) ? o.overrides : []).map(function(ov) {
+    var p = Number(ov && ov.period);
+    var s = (ov && ov.subject !== null && ov.subject !== undefined && ov.subject !== '') ? Number(ov.subject) : null;
+    return {
+      date: String((ov && ov.date) || ''),
+      period: p,
+      subject: (typeof s === 'number' && isFinite(s) && s >= 0 && s < out.subjects.length) ? s : null
+    };
+  }).filter(function(ov) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(ov.date) && ov.period >= 1 && ov.period <= out.periods.length;
+  });
+  return out;
+}
+
+function renderTimetable() {
+  $('view').innerHTML = '<div class="loading"><div class="spinner"></div>加载中…</div>';
+  api('/timetable').then(function(j) {
+    TT = ttNormalizeClient((j && j.timetable) || {});
+    paintTimetable();
+  }).catch(function(e) {
+    $('view').innerHTML = '<div class="alert danger" style="margin:16px">加载失败：' + esc(e.message) + '</div>';
+  });
+}
+
+function ttInputStyle() {
+  return 'padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font:inherit;font-size:.82rem';
+}
+
+function ttRowHead(i, extra) {
+  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--border)">'
+    + '<b style="width:26px;font-size:.8rem;color:var(--muted)">' + (i + 1) + '</b>' + extra + '</div>';
+}
+
+function paintTimetable() {
+  if (!TT) return;
+  var h = '';
+  h += '<div class="toolbar" style="background:var(--panel)">'
+    + '<div style="flex:1;min-width:0">'
+    +   '<b style="font-size:.92rem">课表与时间表</b>'
+    +   '<p class="muted" style="margin:4px 0 0;font-size:.8rem">'
+    +     '作息（每节几点到几点）、科目、周课表与临时调整。改完点右上角「保存课表」，首页与接口刷新后即生效'
+    +   '</p>'
+    + '</div>'
+    + '<span class="muted" style="font-size:.74rem">第 ' + (TT.rev || 0) + ' 版</span>'
+    + '<button class="btn btn-sm btn-secondary" id="ttReload">重新读取</button>'
+    + '<button class="btn btn-sm" id="ttSave">保存课表</button>'
+    + '</div>'
+    + '<div class="msg" id="ttMsg" style="margin:8px 0 0"></div>';
+
+  /* ① 作息 / 节次 */
+  h += '<section class="panel ai-sec">'
+    + '<div class="panel-head"><div><h3>① 作息时间表（节次）</h3>'
+    +   '<p class="sub">按一天的顺序排：早读、第一节……每节填名称与起止时间（24 小时制）</p></div>'
+    +   '<button class="btn btn-sm btn-secondary" id="ttPeriodAdd">＋ 添加节次</button></div>'
+    + '<div class="panel-body" style="padding:4px 14px 12px">';
+  if (!TT.periods.length) {
+    h += '<p class="muted" style="font-size:.8rem;margin:8px 0">暂无节次。请先添加节次（如「早读 07:20–07:50」「第一节 08:00–08:45」）。</p>';
+  } else {
+    for (var pi = 0; pi < TT.periods.length; pi++) {
+      var p = TT.periods[pi];
+      h += ttRowHead(pi,
+        '<input style="' + ttInputStyle() + ';width:110px" maxlength="12" placeholder="节次名，如 第一节" value="' + attr(p.name) + '" oninput="ttPeriodSet(' + pi + ',\'name\',this.value)">'
+        + '<input style="' + ttInputStyle() + ';width:104px" type="time" value="' + attr(p.start) + '" onchange="ttPeriodSet(' + pi + ',\'start\',this.value)">'
+        + '<span class="muted">–</span>'
+        + '<input style="' + ttInputStyle() + ';width:104px" type="time" value="' + attr(p.end) + '" onchange="ttPeriodSet(' + pi + ',\'end\',this.value)">'
+        + '<span style="flex:1"></span>'
+        + '<button class="btn btn-sm btn-ghost" onclick="ttPeriodMove(' + pi + ',-1)"' + (pi === 0 ? ' disabled' : '') + ' title="上移">↑</button>'
+        + '<button class="btn btn-sm btn-ghost" onclick="ttPeriodMove(' + pi + ',1)"' + (pi === TT.periods.length - 1 ? ' disabled' : '') + ' title="下移">↓</button>'
+        + '<button class="btn btn-sm btn-ghost" onclick="ttPeriodDel(' + pi + ')">删除</button>');
+    }
+  }
+  h += '</div></section>';
+
+  /* ② 科目 */
+  h += '<section class="panel ai-sec">'
+    + '<div class="panel-head"><div><h3>② 科目</h3>'
+    +   '<p class="sub">名称会出现在课表弹窗与接口里；简称用于紧凑显示；颜色用于格子底色</p></div>'
+    +   '<button class="btn btn-sm btn-secondary" id="ttSubAdd">＋ 添加科目</button></div>'
+    + '<div class="panel-body" style="padding:4px 14px 12px">';
+  if (!TT.subjects.length) {
+    h += '<p class="muted" style="font-size:.8rem;margin:8px 0">暂无科目。可逐项添加常用科目：语文、数学、英语、化学、生物、物理、体育、音乐、班会、自习等。</p>';
+  } else {
+    for (var si = 0; si < TT.subjects.length; si++) {
+      var s = TT.subjects[si];
+      h += ttRowHead(si,
+        '<input style="' + ttInputStyle() + ';width:120px" maxlength="12" placeholder="科目名称" value="' + attr(s.name) + '" oninput="ttSubSet(' + si + ',\'name\',this.value)">'
+        + '<input style="' + ttInputStyle() + ';width:64px" maxlength="4" placeholder="简称" value="' + attr(s.short) + '" oninput="ttSubSet(' + si + ',\'short\',this.value)">'
+        + '<input type="color" style="width:36px;height:30px;padding:0;border:1px solid var(--border);border-radius:8px;background:transparent" value="' + attr(s.color) + '" onchange="ttSubSet(' + si + ',\'color\',this.value)">'
+        + '<span style="flex:1"></span>'
+        + '<button class="btn btn-sm btn-ghost" onclick="ttSubDel(' + si + ')">删除</button>');
+    }
+  }
+  h += '</div></section>';
+
+  /* ③ 周课表 */
+  h += '<section class="panel ai-sec">'
+    + '<div class="panel-head"><div><h3>③ 周课表</h3>'
+    +   '<p class="sub">行是节次（来自①），列是星期；每格选这一天上什么科目，留空表示空堂</p></div></div>'
+    + '<div class="panel-body" style="padding:4px 14px 14px">';
+  if (!TT.periods.length || !TT.subjects.length) {
+    h += '<p class="muted" style="font-size:.8rem;margin:8px 0">先在①添加节次、②添加科目，再回来填写周课表。</p>';
+  } else {
+    h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="border-collapse:collapse;width:100%;min-width:700px;font-size:.8rem">';
+    h += '<thead><tr><th style="text-align:left;padding:6px 8px;color:var(--muted);font-weight:700">节次 / 时间</th>';
+    for (var di2 = 0; di2 < TT_DAYS.length; di2++) {
+      h += '<th style="padding:6px 4px;color:var(--muted);font-weight:700">' + TT_DAYS[di2].n + '</th>';
+    }
+    h += '</tr></thead><tbody>';
+    for (var gi = 0; gi < TT.periods.length; gi++) {
+      var gp = TT.periods[gi];
+      h += '<tr>'
+        + '<td style="padding:5px 8px;border-top:1px solid var(--border);white-space:nowrap"><b>' + esc(gp.name || ('第' + (gi + 1) + '节')) + '</b>'
+        + '<div class="muted" style="font-size:.7rem">' + esc((gp.start || '--:--') + '–' + (gp.end || '--:--')) + '</div></td>';
+      for (var dj = 0; dj < TT_DAYS.length; dj++) {
+        var dk = TT_DAYS[dj].k;
+        var cur = TT.days[dk] && TT.days[dk][gi] != null ? TT.days[dk][gi] : '';
+        h += '<td style="padding:4px 3px;border-top:1px solid var(--border)">'
+          + '<select style="width:100%;min-width:56px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;background:var(--panel);font:inherit;font-size:.76rem" onchange="ttCell(\'' + dk + '\',' + gi + ',this.value)">'
+          + '<option value="">—</option>';
+        for (var sj = 0; sj < TT.subjects.length; sj++) {
+          h += '<option value="' + sj + '"' + (String(cur) === String(sj) ? ' selected' : '') + '>' + esc(TT.subjects[sj].name) + '</option>';
+        }
+        h += '</select></td>';
+      }
+      h += '</tr>';
+    }
+    h += '</tbody></table></div>';
+  }
+  h += '</div></section>';
+
+  /* ④ 临时调整 */
+  h += '<section class="panel ai-sec">'
+    + '<div class="panel-head"><div><h3>④ 临时调整</h3>'
+    +   '<p class="sub">只改某一天的一节（调课、停课）。到那一天，今日课表会用它覆盖周课表上的科目</p></div></div>'
+    + '<div class="panel-body" style="padding:4px 14px 14px">';
+  if (!TT.periods.length) {
+    h += '<p class="muted" style="font-size:.8rem;margin:8px 0">先在①添加节次再设置临时调整。</p>';
+  } else {
+    h += '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">'
+      + '<div class="field" style="margin:0"><label>日期</label><input id="ttOvDate" style="' + ttInputStyle() + '" type="date"></div>'
+      + '<div class="field" style="margin:0"><label>节次</label><select id="ttOvPeriod" style="' + ttInputStyle() + '">';
+    for (var oi = 0; oi < TT.periods.length; oi++) {
+      h += '<option value="' + (oi + 1) + '">' + (oi + 1) + ' ' + esc(TT.periods[oi].name || '') + '</option>';
+    }
+    h += '</select></div>'
+      + '<div class="field" style="margin:0"><label>改为</label><select id="ttOvSubject" style="' + ttInputStyle() + '">'
+      + '<option value="">空堂 / 不上</option>';
+    for (var oj = 0; oj < TT.subjects.length; oj++) {
+      h += '<option value="' + oj + '">' + esc(TT.subjects[oj].name) + '</option>';
+    }
+    h += '</select></div>'
+      + '<button class="btn btn-sm btn-secondary" id="ttOvAdd">添加调整</button>'
+      + '</div>';
+    if (!TT.overrides.length) {
+      h += '<p class="muted" style="font-size:.8rem;margin:6px 0">暂无临时调整。</p>';
+    } else {
+      var sN = {};
+      for (var s0 = 0; s0 < TT.subjects.length; s0++) sN[s0] = TT.subjects[s0].name;
+      for (var ov = 0; ov < TT.overrides.length; ov++) {
+        var one = TT.overrides[ov];
+        var pn = (TT.periods[one.period - 1] && TT.periods[one.period - 1].name) || ('第' + one.period + '节');
+        var sn = (one.subject === null || one.subject === undefined) ? '空堂 / 不上' : (sN[one.subject] || '—');
+        h += ttRowHead(ov,
+          '<b style="font-size:.82rem">' + esc(one.date) + '</b>'
+          + '<span class="muted" style="font-size:.8rem">' + esc(one.period + ' ' + pn) + ' → ' + esc(sn) + '</span>'
+          + '<span style="flex:1"></span>'
+          + '<button class="btn btn-sm btn-ghost" onclick="ttOvDel(' + ov + ')">删除</button>');
+      }
+    }
+  }
+  h += '</div></section>';
+
+  h += '<p class="muted" style="font-size:.74rem;text-align:center;margin:18px 0 0">'
+    + '接口：<span class="mono">GET https://api.classsite.dpdns.org/api/timetable</span>（公开读，含按东八区算好的今日课表 today）'
+    + '</p>';
+
+  $('view').innerHTML = h;
+
+  $('ttReload').onclick = function() { renderTimetable(); };
+  $('ttSave').onclick = ttSave;
+  $('ttPeriodAdd').onclick = ttPeriodAdd;
+  $('ttSubAdd').onclick = ttSubAdd;
+  if ($('ttOvAdd')) $('ttOvAdd').onclick = ttOvAdd;
+}
+
+function ttMsg(text, isErr) {
+  var el = $('ttMsg');
+  if (!el) return;
+  if (!text) { el.className = 'msg'; el.textContent = ''; return; }
+  el.className = 'msg ' + (isErr ? 'err' : 'ok') + ' show';
+  el.textContent = text;
+}
+
+/* ---- ① 作息 ---- */
+function ttPeriodSet(i, k, v) {
+  if (!TT || !TT.periods[i]) return;
+  TT.periods[i][k] = String(v == null ? '' : v);
+}
+function ttPeriodAdd() {
+  if (!TT) return;
+  if (TT.periods.length >= 20) { ttMsg('节次最多 20 个', true); return; }
+  TT.periods.push({ name: '', start: '', end: '' });
+  for (var di = 0; di < TT_DAYS.length; di++) {
+    if (!Array.isArray(TT.days[TT_DAYS[di].k])) TT.days[TT_DAYS[di].k] = [];
+    TT.days[TT_DAYS[di].k].push(null);
+  }
+  paintTimetable();
+}
+function ttPeriodDel(i) {
+  if (!TT || !TT.periods[i]) return;
+  TT.periods.splice(i, 1);
+  for (var di = 0; di < TT_DAYS.length; di++) {
+    if (TT.days[TT_DAYS[di].k]) TT.days[TT_DAYS[di].k].splice(i, 1);
+  }
+  /* 删掉某一节后：后面节次的临时调整序号上移，指向被删节次的那条作废 */
+  var keep = [];
+  for (var oi = 0; oi < TT.overrides.length; oi++) {
+    var ov = TT.overrides[oi];
+    if (ov.period === i + 1) continue;
+    if (ov.period > i + 1) ov.period = ov.period - 1;
+    keep.push(ov);
+  }
+  TT.overrides = keep;
+  paintTimetable();
+}
+function ttPeriodMove(i, dir) {
+  if (!TT) return;
+  var j = i + dir;
+  if (j < 0 || j >= TT.periods.length) return;
+  var t = TT.periods[i]; TT.periods[i] = TT.periods[j]; TT.periods[j] = t;
+  for (var di = 0; di < TT_DAYS.length; di++) {
+    var row = TT.days[TT_DAYS[di].k];
+    if (!row) continue;
+    var x = row[i]; row[i] = row[j]; row[j] = x;
+  }
+  /* 临时调整跟着节次走：节次 1-based，交换 i 与 j 对应的序号 */
+  for (var oi = 0; oi < TT.overrides.length; oi++) {
+    var ov = TT.overrides[oi];
+    if (ov.period === i + 1) ov.period = j + 1;
+    else if (ov.period === j + 1) ov.period = i + 1;
+  }
+  paintTimetable();
+}
+
+/* ---- ② 科目 ---- */
+function ttSubSet(i, k, v) {
+  if (!TT || !TT.subjects[i]) return;
+  TT.subjects[i][k] = String(v == null ? '' : v);
+}
+function ttSubAdd() {
+  if (!TT) return;
+  if (TT.subjects.length >= 30) { ttMsg('科目最多 30 个', true); return; }
+  TT.subjects.push({ name: '', short: '', color: TT_COLOR });
+  paintTimetable();
+}
+function ttSubDel(i) {
+  if (!TT || !TT.subjects[i]) return;
+  TT.subjects.splice(i, 1);
+  /* 去掉这个科目后，后面科目的下标前移一位；指向它的格子/调整置空 */
+  for (var di = 0; di < TT_DAYS.length; di++) {
+    var row = TT.days[TT_DAYS[di].k] || [];
+    for (var pi = 0; pi < row.length; pi++) {
+      if (row[pi] === i) row[pi] = null;
+      else if (row[pi] > i) row[pi] = row[pi] - 1;
+    }
+  }
+  for (var oi = 0; oi < TT.overrides.length; oi++) {
+    var ov = TT.overrides[oi];
+    if (ov.subject === i) ov.subject = null;
+    else if (ov.subject !== null && ov.subject > i) ov.subject = ov.subject - 1;
+  }
+  paintTimetable();
+}
+
+/* ---- ③ 周课表 ---- */
+function ttCell(dow, pi, v) {
+  if (!TT) return;
+  if (!Array.isArray(TT.days[dow])) TT.days[dow] = [];
+  TT.days[dow][pi] = (v === '' || v === null || v === undefined) ? null : Number(v);
+}
+
+/* ---- ④ 临时调整 ---- */
+function ttOvAdd() {
+  if (!TT) return;
+  var date = String(($('ttOvDate') || {}).value || '').trim();
+  var period = Number(($('ttOvPeriod') || {}).value || 0);
+  var sv = ($('ttOvSubject') || {}).value;
+  var subject = (sv === '' || sv === undefined) ? null : Number(sv);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { ttMsg('请选择日期', true); return; }
+  if (!Number.isInteger(period) || period < 1 || period > TT.periods.length) { ttMsg('请选择节次', true); return; }
+  var replaced = false;
+  for (var i = 0; i < TT.overrides.length; i++) {
+    if (TT.overrides[i].date === date && TT.overrides[i].period === period) {
+      TT.overrides[i].subject = subject; replaced = true; break;
+    }
+  }
+  if (!replaced) TT.overrides.push({ date: date, period: period, subject: subject });
+  TT.overrides.sort(function(a, b) { return a.date === b.date ? a.period - b.period : (a.date < b.date ? -1 : 1); });
+  paintTimetable();
+  ttMsg(replaced ? '已更新该日期的这一节调整' : '已添加临时调整，修改后请在右上角保存课表', false);
+}
+function ttOvDel(i) {
+  if (!TT || !TT.overrides[i]) return;
+  TT.overrides.splice(i, 1);
+  paintTimetable();
+}
+
+/* ---- 保存 ---- */
+function ttSave() {
+  if (!TT) return;
+  ttMsg('', false);
+  /* 提交前把空节次（名称为空）拦下来，免得服务端报错后难定位 */
+  for (var i = 0; i < TT.periods.length; i++) {
+    var p = TT.periods[i];
+    if (!String(p.name || '').trim()) { ttMsg('第 ' + (i + 1) + ' 个节次还没填名称', true); return; }
+    if (!p.start || !p.end) { ttMsg('第 ' + (i + 1) + ' 个节次（' + p.name + '）还没填开始或结束时间', true); return; }
+  }
+  for (var s = 0; s < TT.subjects.length; s++) {
+    if (!String(TT.subjects[s].name || '').trim()) { ttMsg('第 ' + (s + 1) + ' 个科目还没填名称', true); return; }
+  }
+  var btn = $('ttSave');
+  if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+  var body = {
+    rev: TT.rev,
+    timetable: {
+      periods: TT.periods,
+      subjects: TT.subjects,
+      days: TT.days,
+      overrides: TT.overrides
+    }
+  };
+  api('/timetable?action=save', { method: 'POST', body: body }).then(function(j) {
+    TT = ttNormalizeClient((j && j.timetable) || {});
+    paintTimetable();
+    ttMsg('已保存（第 ' + TT.rev + ' 版）', false);
+    toast('课表已保存', 'ok');
+  }).catch(function(e) {
+    if (btn) { btn.disabled = false; btn.textContent = '保存课表'; }
+    if (e && e.status === 409 && e.data && e.data.timetable) {
+      TT = ttNormalizeClient(e.data.timetable);
+      paintTimetable();
+      ttMsg('课表已被其他人更新，已载入最新版本（第 ' + TT.rev + ' 版），请确认后再保存', true);
+      return;
+    }
+    ttMsg(e && e.message ? e.message : '保存失败', true);
   });
 }

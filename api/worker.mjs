@@ -39,6 +39,7 @@ import musicHandler from './music.js';
 import commandsHandler from './commands.js';
 import snapshotHandler from './snapshot.js';
 import controlHandler from './control.js';
+import timetableHandler from './timetable.js';
 import { cors } from './_lib/http.js';
 
 /* 后端代码版本号（v3.2.1 新增）。
@@ -49,7 +50,7 @@ import { cors } from './_lib/http.js';
    于是回查永远对不上提交号、每次都红了 120 秒后判失败：job 红，线上其实是新的。
    所以加一个**由代码本身带出去**的版本号：只要线上换了代码，它就会变。
    纪律：每轮发布与前台 SITE_VERSION 同步（测试里有断言锁死两者相等）。 */
-const API_VER = '4.25.1';
+const API_VER = '4.25.2';
 
 /** 把 Workers 的 Request 适配成业务代码熟悉的形状 */
 async function adaptRequest(request, env) {
@@ -248,6 +249,11 @@ export default {
            通知模板入库、控制页入口设置）。表 site_control / site_notice_templates。 */
         case 'control':
           await controlHandler(req, res);
+          break;
+        /* v4.25.2（站主）：课表与时间表（结构化课表 + 作息，site_settings.timetable）；
+           公开读（带今日课表 today）、管理员保存（rev 乐观锁）。 */
+        case 'timetable':
+          await timetableHandler(req, res);
           break;
         default:
           /* 404 也要回 CORS 头，否则跨域下浏览器会把响应整个拦掉，

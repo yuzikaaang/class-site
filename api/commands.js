@@ -198,9 +198,18 @@ function normFile(p) {
     }
     outFiles.push(item);
   }
-  const noticeTitle = String(p.noticeTitle == null ? '' : p.noticeTitle).trim();
-  if (clen(noticeTitle) > 20) return bad('文件通知标题最多 20 个字');
-  return { payload: { files: outFiles, noticeTitle } };
+  /* v4.25.2：文件下发与通知同一套文本口径 —— 正文必填、类型、语音与朗读
+     （标题由 createCommand 按操作者身份统一生成，不再接受手填 noticeTitle） */
+  const content = String(p.content == null ? '' : p.content);
+  if (clen(content.trim()) < 1) return bad('文件下发正文不能为空');
+  if (clen(content) > 500) return bad('文件下发正文最多 500 个字');
+  const type = String(p.type == null || p.type === '' ? 'notice' : p.type).toLowerCase();
+  if (type !== 'notice' && type !== 'urgent') return bad('通知类型只能是 notice 或 urgent');
+  const voice = String(p.voice == null || p.voice === '' ? 'both' : p.voice).toLowerCase();
+  if (voice !== 'none' && voice !== 'speech' && voice !== 'both') {
+    return bad('语音方式只能是 none、speech 或 both');
+  }
+  return { payload: { files: outFiles, content, type, voice } };
 }
 
 function normPayload(kind, p) {
@@ -384,11 +393,14 @@ async function createCommand(req, res) {
     expiresAt = d;
   }
 
-  /* 通知标题与朗读文字：按操作者身份 + 是否定时生成，忽略客户端传来的标题与发送者 */
-  if (kind === 'notice') {
+  /* 通知 / 文件下发：标题与朗读文字统一按操作者身份 + 是否定时生成，忽略客户端传来的标题与发送者。
+     v4.25.2：文件下发（file）也走这一套（标题「【身份】发来一条【即时/定时】消息」、正文、朗读），
+     并把标题同步写进 noticeTitle，兼容插件此前按 noticeTitle 弹提醒的读法。 */
+  if (kind === 'notice' || kind === 'file') {
     const title = composeNoticeTitle(me.username, !!executeAt);
     const np = { ...norm.payload, title };
     delete np.sender;
+    if (kind === 'file') np.noticeTitle = title;
     if (np.voice === 'none') delete np.speakText;
     else if (!np.speakText) np.speakText = composeSpeakText(title, np.content);
     norm.payload = np;
@@ -439,7 +451,10 @@ async function createCommand(req, res) {
   function summaryOf(k, p) {
     if (k === 'notice') return String(p.title || '');
     if (k === 'action') return String(p.uriSuffix || '');
-    if (k === 'file') return ((p.files || []).length) + ' 个文件' + (p.noticeTitle ? ' · ' + p.noticeTitle : '');
+    if (k === 'file') {
+      return ((p.files || []).length) + ' 个文件'
+        + (p.title ? ' · ' + p.title : (p.noticeTitle ? ' · ' + p.noticeTitle : ''));
+    }
     return '';
   }
 
@@ -462,6 +477,7 @@ async function createCommand(req, res) {
   if (kind === 'notice' && norm.payload.audio) {
     const filePayload = {
       files: [audioToFileItem(norm.payload.audio)],
+      title: norm.payload.title,
       noticeTitle: norm.payload.title,
     };
     const row = await insertOne('file', filePayload, executeAt);
