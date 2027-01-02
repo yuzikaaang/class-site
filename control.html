@@ -120,11 +120,10 @@ details.more[open] summary{margin-bottom:8px}
 .file-item{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:11px;padding:9px 10px;background:#fff}
 .file-item .fi-main{flex:1;min-width:150px}
 .file-item .fi-meta{font-size:11.5px;color:var(--muted);margin-top:3px;word-break:break-all}
-/* v4.25.5：文件名只改主名，扩展名固定展示；远程电源撤销条；抓拍预览 */
+/* v4.25.5：文件名只改主名，扩展名固定展示；抓拍预览 */
 .fi-name{display:flex;align-items:center;gap:6px}
 .fi-name .inp{flex:1;min-width:0}
 .fi-ext{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);background:#f6efe6;border:1px solid var(--line);border-radius:8px;padding:0 8px;height:38px;display:inline-flex;align-items:center;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.power-undo{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;background:#2a211b;color:#fff;border-radius:999px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:13px;max-width:calc(100vw - 24px)}
 .cap-img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#faf7f3}
 /* v4.25.8：动作下发 —— 搜索列表、已选卡片、参数区、步骤编号 */
 .act-step{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:750;color:var(--ink);margin:14px 0 7px}
@@ -209,7 +208,7 @@ details.more[open] summary{margin-bottom:8px}
 .cfg-box .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;word-break:break-all}
 .sec-title{font-size:14px;font-weight:750;margin:0 0 8px}
 .act-hide{display:none!important}
-/* v4.25.6：设备板块 —— 远程电源 / 远程抓拍 / 在线状态；窄屏收边距、横向不溢出 */
+/* v4.25.6：设备板块 —— 远程抓拍 / 插件在线状态；窄屏收边距、横向不溢出 */
 body{overflow-x:hidden}
 .wrap{max-width:720px}
 .tabs{gap:0}
@@ -219,8 +218,6 @@ body{overflow-x:hidden}
 .cfg-box .row > span:last-child{flex:1 1 auto;min-width:0;text-align:right;word-break:break-word}
 .dev-sec{margin-bottom:12px}
 .sec-tabs-note{font-size:12px;color:var(--muted);margin:-6px 0 12px}
-.power-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.power-grid .btn{width:100%}
 @media(max-width:420px){
   .wrap{padding:16px 11px 56px}
   .card{padding:14px 13px;border-radius:14px}
@@ -229,9 +226,6 @@ body{overflow-x:hidden}
   .tab{padding:10px 10px 11px;font-size:14px}
   .cfg-box{padding:9px 10px}
   .cap-img{max-height:240px}
-}
-@media(max-width:340px){
-  .power-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -261,7 +255,7 @@ body{overflow-x:hidden}
     </div>
   </div>
 </div>
-<script src="./qrcode.js?v=4258"></script>
+<script src="./qrcode.js?v=4259"></script>
 <script>
 (function(){
   'use strict';
@@ -302,7 +296,6 @@ body{overflow-x:hidden}
     capLoaded: false,
     capBusy: false,
     capBusyTip: '',
-    powerUndo: null,
     tabsScroll: 0,
     sync: null,
     syncLoaded: false,
@@ -626,8 +619,9 @@ body{overflow-x:hidden}
     if(S.tab === 'sync' && S.role === 'admin') loadSync();
   }
 
-  /* v4.25.6（站主）：远程电源与抓拍等「远程操作」从「最近指令」里拆出来，单独一个「设备」板块；
-     权限按站主口径放宽为 管理员 + 班主任（科任老师不可） */
+  /* v4.25.6（站主）：抓拍等「远程操作」从「最近指令」里拆出来，单独一个「设备」板块；
+     权限按站主口径放宽为 管理员 + 班主任（科任老师不可）。
+     v4.25.9（站主）：远程电源功能未启用，控制页移除远程电源区块与相关按钮 */
   function canRemote(){
     return S.role === 'admin' || S.role === 'headteacher';
   }
@@ -1002,10 +996,10 @@ body{overflow-x:hidden}
     return h;
   }
 
-  /* ③-2 设备（v4.25.6）：插件在线状态 + 远程抓拍 + 远程电源（管理员 / 班主任） */
+  /* ③-2 设备（v4.25.6）：插件在线状态 + 远程抓拍（管理员 / 班主任）；v4.25.9 移除远程电源 */
   function cardDevice(){
     var h = '<div class="card"><h2>设备</h2>';
-    h += '<p class="hint" style="margin-top:0">班级电脑插件在线状态与远程操作。远程电源与抓拍仅管理员和班主任可以下发，科任老师不可；抓拍每次只取最新一张。</p>';
+    h += '<p class="hint" style="margin-top:0">班级电脑插件在线状态与远程抓拍。抓拍仅管理员和班主任可以下发，科任老师不可；每次只取最新一张。</p>';
     h += '<div id="devBox"></div></div>';
     return h;
   }
@@ -1123,15 +1117,6 @@ body{overflow-x:hidden}
       + '<p class="hint" style="margin:0 0 6px">点击抓拍图可全屏放大（支持 ＋ / － / 适应 与单击切换）；刷新画面时显示加载提示，不会重复点击。</p>'
       + '<div class="msg" id="capMsg">' + esc(S.capMsg || '') + '</div>'
       + '<div id="capBox"></div></div>';
-    /* 远程电源（管理员 / 班主任） */
-    h += '<div class="cfg-box" id="powerBox"><div class="sec-title">远程电源（管理员 / 班主任）</div>'
-      + '<p class="hint" style="margin:0 0 8px">按约定后缀下发到班级电脑：<span class="mono">sys_shutdown</span> 关机 / <span class="mono">sys_reboot</span> 重启 / <span class="mono">sys_sleep</span> 睡眠 / <span class="mono">sys_force_shutdown</span> 强制关机。需在 ClassIsland 自动化里绑定「调用 Uri 时」的对应后缀；下发前会二次确认，发送后 15 秒内可在页面底部点「撤销」。</p>'
-      + '<div class="power-grid">'
-      + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlPower(\'sys_shutdown\',\'关机\')">关机</button>'
-      + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlPower(\'sys_reboot\',\'重启\')">重启</button>'
-      + '<button type="button" class="btn btn-soft btn-sm" onclick="ctlPower(\'sys_sleep\',\'睡眠\')">睡眠</button>'
-      + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlPower(\'sys_force_shutdown\',\'强制关机\')">强制关机</button>'
-      + '</div></div>';
     box.innerHTML = h;
     paintCapture();
   }
@@ -1293,55 +1278,6 @@ body{overflow-x:hidden}
     }).catch(function(e){
       S.capMsg = (e && e.message) ? e.message : '下发失败';
       var el = $('capMsg'); if(el){ el.className = 'msg err'; el.textContent = S.capMsg; }
-    });
-  }
-
-  /* v4.25.5：远程电源（管理员）—— 二次确认 + 发送后 15 秒内可撤销 */
-  function showPowerUndo(id, label){
-    hidePowerUndo();
-    var bar = document.createElement('div');
-    bar.id = 'powerUndo';
-    bar.className = 'power-undo';
-    bar.innerHTML = '<span id="powerUndoTxt">已下发「' + esc(label) + '」，15 秒内可撤销</span>'
-      + '<button type="button" class="btn btn-danger btn-sm" onclick="ctlPowerUndo(\'' + esc(id) + '\')">撤销</button>';
-    document.body.appendChild(bar);
-    var left = 15;
-    S.powerUndo = { id: id, left: left };
-    clearInterval(showPowerUndo._t);
-    showPowerUndo._t = setInterval(function(){
-      left--;
-      S.powerUndo = { id: id, left: left };
-      var el = $('powerUndoTxt');
-      if(el) el.textContent = '已下发「' + label + '」，' + left + ' 秒内可撤销';
-      if(left <= 0){ hidePowerUndo(); toast('撤销时间已过'); }
-    }, 1000);
-  }
-  function hidePowerUndo(){
-    clearInterval(showPowerUndo._t);
-    var b = $('powerUndo');
-    if(b) b.remove();
-    S.powerUndo = null;
-  }
-  function ctlPower(suffix, label){
-    if(!canRemote()){ toast('仅管理员和班主任可下发远程电源'); return; }
-    if(!confirm('确定向班级电脑发送「' + label + '」指令吗？\n发送后 15 秒内可在页面底部撤销。')) return;
-    api('/commands', { method: 'POST', body: { kind: 'action', payload: { uriSuffix: suffix, label: label } } }).then(function(j){
-      var id = (j && j.command && j.command.id) || '';
-      toast('已下发：' + label);
-      if(id) showPowerUndo(id, label);
-      loadConsole();
-    }).catch(function(e){
-      toast((e && e.message) ? e.message : '下发失败');
-    });
-  }
-  function ctlPowerUndo(id){
-    if(!id) return;
-    api('/commands?action=cancel', { method: 'POST', body: { id: id } }).then(function(){
-      hidePowerUndo();
-      toast('已撤销');
-      loadConsole();
-    }).catch(function(e){
-      toast((e && e.message) ? e.message : '撤销失败');
     });
   }
 
@@ -2083,8 +2019,6 @@ body{overflow-x:hidden}
   window.loadCapture = loadCapture;
   window.ctlCapZoom = ctlCapZoom;
   window.ctlCapZoomClose = ctlCapZoomClose;
-  window.ctlPower = ctlPower;
-  window.ctlPowerUndo = ctlPowerUndo;
   window.ctlDropOver = ctlDropOver;
   window.ctlDropLeave = ctlDropLeave;
   window.ctlFileDrop = ctlFileDrop;

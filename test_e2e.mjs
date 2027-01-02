@@ -15225,10 +15225,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.20.0 版本记录仍在',
       /version: '4\.20\.0'/.test(adm3)
       && /全站精致化/.test(adm3));
-    t('★v4.20.0 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(clock));
+    t('★v4.20.0 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(clock));
     /* 主站精致化层：滚动条、侧栏指示条、班徽光环、图标光泽、hover 抬升、焦点环、减弱动效 */
     t('★v4.20.0 主站精致化层齐全',
       /v4\.20\.0 精致化层/.test(idx)
@@ -15282,10 +15282,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 四处版本号已升到 4.21.1：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.0 版本记录仍在',
       /version: '4\.21\.0'/.test(adm3) && /分片上传/.test(adm3));
-    t('★v4.21.0 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.0 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 后端：分片键 / 三个动作 / 仅管理员 / 流式下载 / 老上限保留 */
     t('★v4.21.0 后端分片上传动作齐全且仅管理员',
@@ -15354,10 +15354,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.2：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.1 版本记录仍在',
       /version: '4\.21\.1'/.test(adm3) && /双栏卡片/.test(adm3));
-    t('★v4.21.1 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.1 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部其他作业双栏 */
     t('★v4.21.1 底部其他作业双栏 grid',
@@ -15397,10 +15397,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     /* 版本号已升到 4.21.3：历史记录仍在，缓存参数随当前版本走 */
     t('★v4.21.2 版本记录仍在',
       /version: '4\.21\.2'/.test(adm3) && /右边界|对齐/.test(adm3));
-    t('★v4.21.2 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.2 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心：底部右留白与 .bhw-grid 一致，列距 12px，窄屏收回 16px */
     t('★v4.21.2 底部右留白与两栏网格一致',
@@ -15437,10 +15437,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     /* 版本已升到 4.21.4：4.21.3 的历史记录仍在，缓存参数随当前版本走 */
-    t('★v4.21.3 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.3 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：安静阈值 50dB */
     t('★v4.21.3 安静阈值 50dB',
@@ -15482,15 +15482,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.8'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.8'/.test(adm)
-      && /const SITE_VER = '4\.25\.8'/.test(sw)
-      && /const API_VER = '4\.25\.8'/.test(wk)
-      && ver.v === '4.25.8');
+      /var SITE_VERSION = '4\.25\.9'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.9'/.test(adm)
+      && /const SITE_VER = '4\.25\.9'/.test(sw)
+      && /const API_VER = '4\.25\.9'/.test(wk)
+      && ver.v === '4.25.9');
     t('★v4.21.4 缓存参数随当前版本覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：编辑态重绘按 where 分回两栏，不再全塞左栏 */
     t('★v4.21.4 applyCards 按上一版栏位分回两栏',
@@ -15540,15 +15540,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.8'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.8'/.test(adm)
-      && /const SITE_VER = '4\.25\.8'/.test(sw)
-      && /const API_VER = '4\.25\.8'/.test(wk)
-      && ver.v === '4.25.8');
-    t('★v4.21.5 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.9'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.9'/.test(adm)
+      && /const SITE_VER = '4\.25\.9'/.test(sw)
+      && /const API_VER = '4\.25\.9'/.test(wk)
+      && ver.v === '4.25.9');
+    t('★v4.21.5 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：期末考试重要日期，区间 1/26—1/27，带 scope */
     t('★v4.21.5 期末考试重要日期与区间',
@@ -15630,10 +15630,10 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.21.7 版本记录保留，当前版本随发布升级（version.json）',
       ver.v === CUR_VER && ver.items.length >= 4
       && /version: '4\.21\.7'/.test(adm3) && /作业导出固定A4/.test(adm3));
-    t('★v4.21.7 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+    t('★v4.21.7 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：作业卡强制 A4 + 自适应排版（单栏 → 双栏 → 压间距 → 缩字号） */
     t('★v4.21.7 作业卡强制固定 A4 纸张',
@@ -15706,15 +15706,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.21.8 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.8'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.8'/.test(adm)
-      && /const SITE_VER = '4\.25\.8'/.test(sw)
-      && /const API_VER = '4\.25\.8'/.test(wk)
-      && ver.v === '4.25.8' && /插件|控制页|通知|模板|动作清单/.test(ver.title));
-    t('★v4.21.8 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.9'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.9'/.test(adm)
+      && /const SITE_VER = '4\.25\.9'/.test(sw)
+      && /const API_VER = '4\.25\.9'/.test(wk)
+      && ver.v === '4.25.9' && /插件|控制页|通知|模板|动作清单/.test(ver.title));
+    t('★v4.21.8 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     /* 核心①：周五归入周末作业，周作业周一 ~ 周四 */
     t('★v4.21.8 周五起归周末作业（ensurePeriod）',
@@ -15777,15 +15777,15 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ver = JSON.parse(fs.readFileSync(new URL('./version.json', import.meta.url), 'utf8'));
 
     t('★v4.22.0 版本号四处同步',
-      /var SITE_VERSION = '4\.25\.8'/.test(idx)
-      && /var SITE_VERSION = '4\.25\.8'/.test(adm)
-      && /const SITE_VER = '4\.25\.8'/.test(sw)
-      && /const API_VER = '4\.25\.8'/.test(wk)
-      && ver.v === '4.25.8' && /插件|控制页|通知|模板|动作清单/.test(ver.title));
-    t('★v4.22.0 缓存参数 v=4258 覆盖主站/后台/时钟',
-      (idx.match(/v=4258/g) || []).length >= 6
-      && (adm.match(/v=4258/g) || []).length >= 4
-      && /v=4258/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
+      /var SITE_VERSION = '4\.25\.9'/.test(idx)
+      && /var SITE_VERSION = '4\.25\.9'/.test(adm)
+      && /const SITE_VER = '4\.25\.9'/.test(sw)
+      && /const API_VER = '4\.25\.9'/.test(wk)
+      && ver.v === '4.25.9' && /插件|控制页|通知|模板|动作清单/.test(ver.title));
+    t('★v4.22.0 缓存参数 v=4259 覆盖主站/后台/时钟',
+      (idx.match(/v=4259/g) || []).length >= 6
+      && (adm.match(/v=4259/g) || []).length >= 4
+      && /v=4259/.test(fs.readFileSync(new URL('./clock.html', import.meta.url), 'utf8')));
 
     t('★v4.22.0 页头建站天数徽章与响应式样式就位',
       /<div class="site-age" id="siteAge"/.test(idx)
@@ -15861,7 +15861,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.1'/.test(adm3) && /分栏/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.8';
+          && ver.v === '4.25.9';
       })());
   }
 
@@ -15895,7 +15895,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return a > 0 && /预览/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.8';
+          && ver.v === '4.25.9';
       })());
   }
 
@@ -15931,7 +15931,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /预览/.test(block)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.8';
+          && ver.v === '4.25.9';
       })());
   }
 
@@ -15987,7 +15987,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
         return /version: '4\.22\.2'/.test(adm3) && /预览/.test(adm3)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.8';
+          && ver.v === '4.25.9';
       })());
   }
 
@@ -16034,7 +16034,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /作业/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.8';
+          && ver.v === '4.25.9';
       })());
   }
 
@@ -16074,7 +16074,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
           && /名称/.test(blk) && /日期/.test(blk)
           && texts.length >= 1
           && texts.every(s => (s.match(/[\u4e00-\u9fa5]/g) || []).length <= 28 && !ban.some(w => s.includes(w)))
-          && ver.v === '4.25.8';
+          && ver.v === '4.25.9';
       })());
   }
 
@@ -17808,12 +17808,13 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /普通提醒/.test(controlHtml) && /紧急提醒/.test(controlHtml)
       && /并朗读正文（标题不朗读）/.test(controlHtml)
       && /插件弹出提醒并朗读正文（标题不朗读）/.test(controlHtml));
-    t('★v4.25.5 控制页远程电源（管理员）：二次确认 + 15 秒可撤销 + 四个约定后缀',
-      /function ctlPower\(/.test(controlHtml) && /function showPowerUndo/.test(controlHtml)
-      && /function ctlPowerUndo/.test(controlHtml) && /power-undo\{/.test(controlHtml)
+    t('★v4.25.9 控制页远程电源区块已移除（按钮 / 函数 / 撤销条 / 网格样式）',
+      !/powerBox/.test(controlHtml) && !/power-grid/.test(controlHtml) && !/power-undo/.test(controlHtml)
+      && !/function ctlPower\(/.test(controlHtml) && !/function showPowerUndo/.test(controlHtml)
+      && !/function ctlPowerUndo/.test(controlHtml) && !/远程电源（管理员/.test(controlHtml)
+      && !/发送后 15 秒内可在页面底部撤销/.test(controlHtml)
       && /sys_shutdown/.test(controlHtml) && /sys_reboot/.test(controlHtml)
-      && /sys_sleep/.test(controlHtml) && /sys_force_shutdown/.test(controlHtml)
-      && /发送后 15 秒内可在页面底部撤销/.test(controlHtml));
+      && /sys_sleep/.test(controlHtml) && /sys_force_shutdown/.test(controlHtml));
     t('★v4.25.5 控制页插件在线状态 + 远程抓拍（单次）界面',
       /插件在线状态/.test(controlHtml) && /function loadCapture/.test(controlHtml)
       && /function paintCapture/.test(controlHtml) && /function ctlCapture/.test(controlHtml)
@@ -17836,9 +17837,9 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
       && /const plugin = await getPluginStatus\(\)/.test(cmdJs)
       && /\(snapshot\|capture\)\\?\/\?\$/.test(wkSrc)
       && /image\\\//.test(wkSrc)
-      && /API_VER = '4\.25\.8'/.test(wkSrc));
+      && /API_VER = '4\.25\.9'/.test(wkSrc));
     t('★v4.25.5 发布记录与前台版本同步（4.25.5）',
-      /version: '4\.25\.8'/.test(a3) && /SITE_VERSION = '4\.25\.8'/.test(idxSrc)
+      /version: '4\.25\.9'/.test(a3) && /SITE_VERSION = '4\.25\.9'/.test(idxSrc)
       && /composeFileTitle/.test(noticeJs));
 
     /* ---- 行为：文件标题（管理员 / 多文件） ---- */
@@ -18036,14 +18037,14 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     const ttJs6 = fs.readFileSync(new URL('./api/timetable.js', import.meta.url), 'utf8');
     const snapJs6 = fs.readFileSync(new URL('./api/snapshot.js', import.meta.url), 'utf8');
 
-    t('★v4.25.6 控制页新增「设备」板块：插件状态 / 远程抓拍 / 远程电源移出最近指令',
+    t('★v4.25.6 控制页新增「设备」板块：插件状态 / 远程抓拍移出最近指令（v4.25.9 起无远程电源）',
       /function cardDevice\(\)/.test(controlHtml6)
       && /\{ id:'device', t:'设备' \}/.test(controlHtml6)
       && /function canRemote\(\)/.test(controlHtml6)
       && /S\.role === 'admin' \|\| S\.role === 'headteacher'/.test(controlHtml6)
       && /function paintDevice\(\)/.test(controlHtml6)
       && /远程抓拍（单次，管理员 \/ 班主任）/.test(controlHtml6)
-      && /远程电源（管理员 \/ 班主任）/.test(controlHtml6)
+      && !/远程电源（管理员/.test(controlHtml6)
       && /body \{ id:'device' \}|id:'device'/.test(controlHtml6)
       && /id="devBox"/.test(controlHtml6)
       && !/cmdCfgBox/.test(controlHtml6)
@@ -18056,7 +18057,7 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     t('★v4.25.6 控制页窄屏适配：标签滚动定位到选中项、横向不溢出、安全区',
       /at\.offsetLeft - \(tbx\.clientWidth - at\.offsetWidth\) \/ 2/.test(controlHtml6)
       && /body\{overflow-x:hidden\}/.test(controlHtml6)
-      && /\.power-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(controlHtml6)
+      && /\.cap-img\{max-height:240px\}/.test(controlHtml6)
       && /env\(safe-area-inset-bottom/.test(controlHtml6)
       && /max-height:min\(84vh,84dvh\)/.test(idx6));
     t('★v4.25.6 首页班级岛：只显示四个信息块，点「周数」打开课表，无课表 / 详情按钮',
@@ -18402,6 +18403,49 @@ console.log('\n【96】v4.6.0 抽取动画：盲盒（现抽·单次揭示）/ �
     } finally {
       if (hadTok8) ENV8.COMMANDS_READ_TOKEN = oldTok8; else delete ENV8.COMMANDS_READ_TOKEN;
     }
+  }
+
+  /* ===== v4.25.9：控制页移除远程电源、暗色天气弹层适配 ===== */
+  {
+    const rd9 = (f) => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+    const ctl9 = rd9('control.html');
+    const idx9 = rd9('index.html');
+    t('★v4.25.9 控制页设备板块只留插件在线状态与远程抓拍（远程电源整块删除）',
+      /function cardDevice\(\)/.test(ctl9) && /班级电脑插件在线状态与远程抓拍/.test(ctl9)
+      && /id="powerBox"/.test(ctl9) === false && /power-grid/.test(ctl9) === false
+      && /power-undo/.test(ctl9) === false && /window\.ctlPower/.test(ctl9) === false
+      && /function ctlPowerUndo\(/.test(ctl9) === false && /powerUndo/.test(ctl9) === false
+      && /id="capBoxWrap"/.test(ctl9) && /sys_screenshot/.test(ctl9));
+    t('★v4.25.9 动作列表下发关机 / 重启 / 睡眠仍保留二次确认',
+      /if\(suffix === 'sys_shutdown' \|\| suffix === 'sys_reboot' \|\| suffix === 'sys_sleep' \|\| suffix === 'sys_force_shutdown'\)\{/.test(ctl9)
+      && /if\(!confirm\('确定向班级电脑发送「'/.test(ctl9));
+    t('★v4.25.9 天气弹层色板：--panel / --border 补齐亮暗两套（暗色底 #262220）',
+      /--panel:#fffdfb;--border:rgba\(120,53,15,\.12\)/.test(idx9)
+      && /\.dark\{[^}]*--panel:#262220;--border:rgba\(255,255,255,\.10\)/.test(idx9)
+      && /\.isl-wx-box\{[^}]*background:var\(--panel,#fffdfb\);color:var\(--fg\)/.test(idx9));
+    t('★v4.25.9 自动对比度修复跳过天气总览条（避免暗色下把白字刷成近黑字）',
+      /if\(el\.closest && el\.closest\('\.island-wxbar'\)\) continue;/.test(rd9('app.js'))
+      && /if\(el\.closest && el\.closest\('\.pg-mode-tabs'\)\) continue;/.test(rd9('app.js')));
+    t('★v4.25.9 天气弹层暗色：分隔线 / 关闭按钮 / 降雨概率 / 底栏高对比',
+      /\.dark \.isl-wx-head\{border-bottom-color:rgba\(255,255,255,\.08\)\}/.test(idx9)
+      && /\.dark \.isl-wx-close\{border-color:rgba\(255,255,255,\.14\)\}/.test(idx9)
+      && /\.dark \.isl-wx-row \.rn\{color:#93c5fd\}/.test(idx9)
+      && /\.dark \.isl-wx-tip\{border-top-color:rgba\(255,255,255,\.08\)\}/.test(idx9));
+    t('★v4.25.9 天气弹层亮色：重新获取链接与重试按钮改用强调色（不再用浅色文字）',
+      /\.isl-wx-sub a\{color:var\(--accent-ink\)/.test(idx9)
+      && /\.isl-wx-retry\{[^}]*color:var\(--accent-ink\)/.test(idx9)
+      && !/#ffe0c7/.test(idx9));
+    t('★v4.25.9 版本号与更新记录：4.25.9 条目含 pub 公告口径（移除远程电源 / 暗色天气）',
+      (() => {
+        const a3 = rd9('admin-3.js');
+        const i = a3.indexOf("version: '4.25.9'");
+        const j = a3.indexOf("version: '4.25.8'", i);
+        const block = i >= 0 ? a3.slice(i, j > i ? j : i + 4000) : '';
+        return /pub:\s*\[/.test(block)
+          && /控制页移除远程电源按钮/.test(block)
+          && /暗色模式天气弹层文字清晰可读/.test(block)
+          && /v=4259/.test(block);
+      })());
   }
 
   /* ===== 全量语法自检 =====

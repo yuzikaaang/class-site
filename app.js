@@ -5055,6 +5055,10 @@ function mkFix(root){
        跳过自动修复——否则它按选中态橙底算出近黑字写进 inline style，
        切换后选中态转移，残留的黑字压在深色透明底上会隐形。 */
     if(el.closest && el.closest('.pg-mode-tabs')) continue;
+    /* v4.25.9：天气弹层顶部总览条（.island-wxbar）是半透明渐变底，这里取渐变第一段
+       颜色按 0.92 不透明度算底色，暗色下会误判成亮底、把白字刷成近黑字（反过来
+       暗底深字看不清）；其颜色由 CSS 变量按亮暗主题给好，整条跳过自动修复。 */
+    if(el.closest && el.closest('.island-wxbar')) continue;
     var isField = /^(INPUT|TEXTAREA|SELECT|BUTTON|OPTION)$/.test(el.tagName);
     if(!mkHasText(el) && !isField) continue;
     var cs;

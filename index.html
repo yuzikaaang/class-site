@@ -111,8 +111,9 @@
    这正是「五种字体选了没反应、看起来一模一样」的根因（站主 2026-11-04 反馈）。
    挂到 html 后，全部元素靠继承拿字体，#bigHw 换变量就能整页跟着换。 */
 html{font-family:'Inter','PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',system-ui,-apple-system,'Segoe UI',sans-serif}
-:root{--fg:#292524;--fg-2:#57534e;--fg-3:#6e635a;--fg-muted:#6e635a}
-.dark{--fg:#f5f5f4;--fg-2:#d6d3d1;--fg-3:#a8a29e;--fg-muted:#a8a29e}
+:root{--fg:#292524;--fg-2:#57534e;--fg-3:#6e635a;--fg-muted:#6e635a;--panel:#fffdfb;--border:rgba(120,53,15,.12)}
+/* v4.25.9：补上 --panel / --border 亮暗两套取值 —— 原来 --panel 没有定义，暗色下天气弹层仍用浅底 #fffdfb，而字色跟着 --fg 变成近白，白字白底看不清 */
+.dark{--fg:#f5f5f4;--fg-2:#d6d3d1;--fg-3:#a8a29e;--fg-muted:#a8a29e;--panel:#262220;--border:rgba(255,255,255,.10)}
 /* ============================================================
  * 【设计 token 体系】2026-09-27 立
  * 参照两个站点的做法重构，但色值全部按 WCAG AA 实测重算：
@@ -2358,6 +2359,11 @@ input.pwd-mask.pwd-plain{-webkit-text-security:none;text-security:none}
 @keyframes wxUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 .isl-wx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:14px 16px 10px;border-bottom:1px solid rgba(120,53,15,.10)}
+/* v4.25.9：天气弹层暗色适配 —— 弹窗随主题底色（--panel），分割线 / 关闭按钮 / 降雨概率改用暗色高对比 */
+.dark .isl-wx-head{border-bottom-color:rgba(255,255,255,.08)}
+.dark .isl-wx-close{border-color:rgba(255,255,255,.14)}
+.dark .isl-wx-row .rn{color:#93c5fd}
+.dark .isl-wx-tip{border-top-color:rgba(255,255,255,.08)}
 .isl-wx-head b{font-size:.95rem}
 .isl-wx-sub{font-size:.72rem;color:var(--fg-3);margin-left:8px}
 .isl-wx-close{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid rgba(120,53,15,.14);
@@ -2373,9 +2379,9 @@ input.pwd-mask.pwd-plain{-webkit-text-security:none;text-security:none}
 .isl-wx-day::after{content:'';flex:1;height:1px;background:var(--border)}
 /* v3.9.21：某个小时缺温度、整段缺温度、请求失败时的三个兜底样式 */
 .isl-wx-row.no-t .tp{opacity:.4}
-.isl-wx-sub a{color:#ffe0c7;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.isl-wx-sub a{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .isl-wx-retry{margin-top:10px;height:34px;padding:0 16px;border-radius:10px;cursor:pointer;
-  border:1px solid rgba(251,146,60,.45);background:rgba(251,146,60,.16);color:#ffd7bb;
+  border:1px solid rgba(251,146,60,.45);background:rgba(251,146,60,.16);color:var(--accent-ink);
   font-family:inherit;font-size:.78rem;font-weight:700}
 .isl-wx-retry:hover{background:rgba(251,146,60,.26)}
 .isl-wx-row.now{background:var(--tint);font-weight:700}
@@ -6913,7 +6919,7 @@ html[data-lite="1"] .pfx-btn.pfx-done.ready{box-shadow:none}
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="./pg.css?v=4258">
+<link rel="stylesheet" href="./pg.css?v=4259">
 <!-- ============================================================
  * 开屏动画（v4.19.1）：暖棕曲速菱形星 + 圆环进度
  * 纯内联、零外部依赖：CSS 在 head 最先画，DOM/JS 在 body 顶部最先跑。
@@ -8085,7 +8091,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <!-- v4.16.0（站主）：大屏一打开就是作业看板，看不到首页页脚那行版本号，
            只好先点返回、回首页翻到底才知道有没有新版。左下角补一个，点一下就能查。 -->
       <button type="button" class="bhw-ver" id="bhwVer" onclick="BIG.verCheck()"
-        title="点击检查是否为最新版本">v4.25.8</button>
+        title="点击检查是否为最新版本">v4.25.9</button>
 
       <nav class="bhw-bar" aria-label="页面工具">
         <span class="bhw-bar-tip">字号与锁定仅作用于本页</span>
@@ -9415,22 +9421,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* v3.9.8：版本号留在 HTML 里 —— 部署门禁与 SW 检查都只读这一处，不用去下载 app.js */
-var SITE_VERSION = '4.25.8';
+var SITE_VERSION = '4.25.9';
 var VER_DATE = '2027-01-01';
 </script>
-<script src="./auth-bus.js?v=4258" defer></script>
+<script src="./auth-bus.js?v=4259" defer></script>
 <script src="./tour.js?v=b2cd14" defer></script>
-<script src="./app.min.js?v=4258" defer></script>
+<script src="./app.min.js?v=4259" defer></script>
 <!-- v4.24.0：点名朗读适配层（本地服务端 → ClassSiteHub 插件 /speak，或插件本地接口直连）；
      默认关闭，面板里开启后才发起本机探测与请求。 -->
-<script src="./voice.js?v=4258" defer></script>
+<script src="./voice.js?v=4259" defer></script>
 <!-- v3.19.0：大屏模式（图标墙 / 大屏作业页 / 随机点名）。必须在 app.min.js 之后：
      它要在 app 的首屏渲染完成后接管首页，并调用 openCat / goHomeView。 -->
-<script src="./fs-keep.js?v=4258" defer></script>
-<script src="./big.js?v=4258" defer></script>
+<script src="./fs-keep.js?v=4259" defer></script>
+<script src="./big.js?v=4259" defer></script>
 <!-- v4.5.1：抽取动画（盲盒两段式 / 宝箱转盘）。纯 CSS 绘制 + WebAudio 合成，
      不依赖任何外链资源，断网也能完整播放。 -->
-<script src="./pickfx.js?v=4258" defer></script>
+<script src="./pickfx.js?v=4259" defer></script>
 <script>
 /* v4.19.8（站主 iPad「按钮有动效但点了没反应」）：
    老 iPad 卡顿/弱网时，app.min.js?v=4200 这类带版本参数的脚本若加载失败，
